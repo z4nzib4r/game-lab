@@ -10,6 +10,7 @@ Small browser game prototypes from [Reid Software](https://reidsoftware.com). Ea
 | It'll Fit | [`games/itll-fit`](games/itll-fit) | Station wagon packing puzzle with a Shove mechanic |
 | Load Out | [`games/load-out`](games/load-out) | Moving-truck box packing puzzle |
 | Pack Rat | [`games/pack-rat`](games/pack-rat) | Inventory-grid packing puzzle |
+| Slap Jake | [`games/slap-jake`](games/slap-jake) | Carnival slap-o-meter with a rubber-necked 3D bust |
 | Toadville | [`games/toadville`](games/toadville) | Traversal slice from *We Are The Toadnauts* |
 
 `index.html` at the root is the gallery page that links to every game.
