@@ -249,7 +249,7 @@ function updateNeck(){UP.set(0,1,0).applyQuaternion(pivot.quaternion);
   neck.geometry.dispose();neck.geometry=new T3.TubeGeometry(curve,24,clamp(.2*Math.sqrt(REST_LEN/len),.16,.21),18,false)}
 
 // ---------- slapping hand ----------
-const handRoot=new T3.Group(),hand=new T3.Group();handRoot.add(hand);scene.add(handRoot);handRoot.visible=false;
+const handRoot=new T3.Group(),hand=new T3.Group();hand.rotation.order='ZYX';handRoot.add(hand);scene.add(handRoot);handRoot.visible=false;
 {const m=new T3.MeshStandardMaterial({color:0xd99a76,roughness:.6});
  hand.add(M(SPH,m,[0,0,0],[.15,.17,.05]));
  [[-.1,.15,.15],[-.035,.17,.18],[.035,.165,.17],[.1,.14,.13]].forEach(([x,y,l])=>hand.add(M(new T3.CapsuleGeometry(.032,l,4,10),m,[x,y+l/2,0],null,[0,0,-x*.6])));
@@ -367,10 +367,10 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.033,(now-las
   // hand
   if(mode==='aim'){const show=wp>.01;handRoot.visible=show;if(show){windPos(aimSide,wp,handRoot.position);const tr=Math.max(0,wp-.75)*.06;
       handRoot.position.x+=(Math.random()-.5)*tr;handRoot.position.y+=(Math.random()-.5)*tr;
-      handRoot.rotation.set(0,-aimSide*Math.PI/2+aimSide*.6*wp,0);hand.rotation.z=-aimSide*.45*Math.min(1,wp*3);hand.scale.set(aimSide*1.25,1.25,1.25)}}
-  else if(mode==='swing'){sw.t+=dt;const u=sw.t/sw.dur,s=sw.side;{const w0=Math.min(1,sw.p*3);hand.rotation.z=s*.45*(u<1?-w0+(1+w0)*u*u:1)}hand.scale.set(s*1.25,1.25,1.25);
+      handRoot.rotation.set(0,-aimSide*Math.PI/2,0);hand.rotation.y=-aimSide*.6*wp;hand.rotation.z=aimSide*.45;hand.scale.set(aimSide*1.25,1.25,1.25)}}
+  else if(mode==='swing'){sw.t+=dt;const u=sw.t/sw.dur,s=sw.side;hand.rotation.z=s*.45;hand.scale.set(s*1.25,1.25,1.25);
     if(u<1){const e=u*u,a=1-e;hp.copy(sw.from).multiplyScalar(a*a).addScaledVector(sw.ctrl,2*a*e).addScaledVector(sw.to,e*e);
-      handRoot.position.copy(hp);handRoot.rotation.set(0,-s*Math.PI/2+s*.6*sw.p*(1-e),0)}
+      handRoot.position.copy(hp);handRoot.rotation.set(0,-s*Math.PI/2,0);hand.rotation.y=-s*.6*sw.p*(1-e)}
     else{if(!sw.hit)hit();const u2=(sw.t-sw.dur)/.14;handRoot.position.lerpVectors(sw.to,sw.follow,Math.min(1,u2));
       if(u2>=1){handRoot.visible=false;mode='idle'}}}
   else handRoot.visible=false;
