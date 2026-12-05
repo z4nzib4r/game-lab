@@ -24,8 +24,6 @@ h1 span{color:var(--gold)}
 .game:hover,.game:focus-visible{transform:translateY(-4px);border-color:#4a4466;box-shadow:0 16px 40px rgba(0,0,0,.4)}
 .game:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
 .shot{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden}
-.mobile{position:absolute;top:12px;left:12px;z-index:1;display:flex;align-items:center;gap:6px;font:800 11px/1 Nunito,system-ui;letter-spacing:.06em;text-transform:uppercase;padding:7px 10px 7px 8px;border-radius:99px;background:rgba(19,17,28,.82);color:var(--mint);border:1px solid rgba(94,242,194,.4);backdrop-filter:blur(6px)}
-.mobile svg{width:12px;height:12px;flex:none}
 .shot img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
 .game:hover .shot img{transform:scale(1.04)}
 .body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
@@ -49,7 +47,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--dim);fon
 
   <main class="grid">
     <a class="game" href="games/cat-burglar/">
-      <div class="shot"><span class="mobile"><svg viewBox="0 0 12 16" aria-hidden="true"><rect x="1" y="1" width="10" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="12.2" r="1" fill="currentColor"/></svg>Works on mobile</span><img src="games/cat-burglar/cover.jpg" alt="Cat Burglar title screen over a dark museum" loading="lazy"></div>
+      <div class="shot"><img src="games/cat-burglar/cover.jpg" alt="Cat Burglar title screen over a dark museum" loading="lazy"></div>
       <div class="body">
         <h2>Cat Burglar: Night Shift</h2>
         <p>Pac-Man as a stealth game. Clean out a museum after closing while guards sweep the halls with flashlights. Hide in a box or throw stones to lure them away.</p>
@@ -59,7 +57,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--dim);fon
     </a>
 
     <a class="game" href="games/tiny-orbits/">
-      <div class="shot"><span class="mobile"><svg viewBox="0 0 12 16" aria-hidden="true"><rect x="1" y="1" width="10" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="12.2" r="1" fill="currentColor"/></svg>Works on mobile</span><img src="games/tiny-orbits/cover.jpg" alt="Tiny Orbits title screen with a ship over a little planet" loading="lazy"></div>
+      <div class="shot"><img src="games/tiny-orbits/cover.jpg" alt="Tiny Orbits title screen with a ship over a little planet" loading="lazy"></div>
       <div class="body">
         <h2>Tiny Orbits</h2>
         <p>A pocket solar system with full thrust control. Hunt starlight shards in free flight, or race the Slingshot Cup by diving through each world's gravity.</p>
@@ -69,7 +67,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--dim);fon
     </a>
 
     <a class="game" href="games/chomp-rush/">
-      <div class="shot"><span class="mobile"><svg viewBox="0 0 12 16" aria-hidden="true"><rect x="1" y="1" width="10" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="12.2" r="1" fill="currentColor"/></svg>Built for phones</span><img src="games/chomp-rush/cover.jpg" alt="Chewing Simulator title screen: a giant open mouth" loading="lazy"></div>
+      <div class="shot"><img src="games/chomp-rush/cover.jpg" alt="Chewing Simulator title screen: a giant open mouth" loading="lazy"></div>
       <div class="body">
         <h2>Chewing Simulator: Chomp Rush</h2>
         <p>Food comes flying at a face. Snap the jaw shut at the right moment, chew it down, and spit out what you shouldn't swallow.</p>
@@ -79,7 +77,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--dim);fon
     </a>
 
     <a class="game" href="games/itll-fit/">
-      <div class="shot"><span class="mobile"><svg viewBox="0 0 12 16" aria-hidden="true"><rect x="1" y="1" width="10" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="12.2" r="1" fill="currentColor"/></svg>Works on mobile</span><img src="games/itll-fit/cover.jpg" alt="It'll Fit: a station wagon with luggage on the driveway" loading="lazy"></div>
+      <div class="shot"><img src="games/itll-fit/cover.jpg" alt="It'll Fit: a station wagon with luggage on the driveway" loading="lazy"></div>
       <div class="body">
         <h2>It'll Fit</h2>
         <p>Dad-packing the station wagon for a family road trip. Odd shapes, no clean solution, and a Shove button for when it almost fits. Shove too hard and things fall out.</p>
@@ -89,7 +87,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--dim);fon
     </a>
 
     <a class="game" href="games/load-out/">
-      <div class="shot"><span class="mobile"><svg viewBox="0 0 12 16" aria-hidden="true"><rect x="1" y="1" width="10" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="12.2" r="1" fill="currentColor"/></svg>Built for phones</span><img src="games/load-out/cover.jpg" alt="Load Out: an empty moving truck and boxes on the curb" loading="lazy"></div>
+      <div class="shot"><img src="games/load-out/cover.jpg" alt="Load Out: an empty moving truck and boxes on the curb" loading="lazy"></div>
       <div class="body">
         <h2>Load Out</h2>
         <p>Fit every box into the moving truck. Six solver-checked levels with three-star scoring and a confetti finish.</p>
@@ -100,7 +98,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--dim);fon
 
     <!-- Hidden for now
     <a class="game" href="games/pack-rat/">
-      <div class="shot"><span class="mobile"><svg viewBox="0 0 12 16" aria-hidden="true"><rect x="1" y="1" width="10" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="12.2" r="1" fill="currentColor"/></svg>Works on mobile</span><img src="games/pack-rat/cover.jpg" alt="Pack Rat: an empty leather pack and a loot pile" loading="lazy"></div>
+      <div class="shot"><img src="games/pack-rat/cover.jpg" alt="Pack Rat: an empty leather pack and a loot pile" loading="lazy"></div>
       <div class="body">
         <h2>Pack Rat</h2>
         <p>Inventory Tetris. Drag and rotate swords, shields and potions until the adventurer's pack is filled exactly.</p>
@@ -111,7 +109,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--dim);fon
     -->
 
     <a class="game" href="games/toadville/">
-      <div class="shot"><span class="mobile"><svg viewBox="0 0 12 16" aria-hidden="true"><rect x="1" y="1" width="10" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="12.2" r="1" fill="currentColor"/></svg>Works on mobile</span><img src="games/toadville/cover.jpg" alt="Toadville: a toad on a tiny planet street lined with shops" loading="lazy"></div>
+      <div class="shot"><img src="games/toadville/cover.jpg" alt="Toadville: a toad on a tiny planet street lined with shops" loading="lazy"></div>
       <div class="body">
         <h2>Toadville</h2>
         <p>Walk around a tiny planet town from <em>We Are The Toadnauts</em> while a cast of eccentric locals spots you and gives chase.</p>
