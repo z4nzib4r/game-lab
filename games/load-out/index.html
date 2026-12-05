@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Load Out</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -9,7 +9,7 @@
    IDEA: a toy moving truck parked at the curb, loaded from above like a toy chest
    PICTURE: the 3D truck with rubbery rounded boxes, filling most of the screen
    COLOUR and TYPE: sky blue, truck orange, candy-coloured boxes, chunky ink outlines; Fredoka
-   LAYOUT: title row, level chips, 3D view with floating controls, curb tray of boxes */
+   LAYOUT: title row with level menu, 3D view with floating controls; boxes live in a pop-up tray */
 :root{color-scheme:light dark;--bg:light-dark(#bfe6ff,#161c36);--text:light-dark(#1d2433,#eef2ff);--mute:light-dark(#3d4a63,#aeb8d6);--card:light-dark(#ffffff,#2a3157);--line:light-dark(#1d2433,#070a18);--orange:#ff7a1a;--sun:#ffd23f;--star:light-dark(#d98a00,#ffc23d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -20,55 +20,59 @@ button{font:inherit;color:inherit}
 </style></head><body>
 
 <style>
-.hd{display:flex;align-items:center;gap:4px 12px;padding:10px 14px 2px;flex-wrap:wrap}
+.hd{display:flex;align-items:center;gap:12px;padding:10px 14px 10px;position:relative;z-index:5}
 h1{margin:0;font-size:clamp(28px,5vw,38px);font-weight:700;line-height:1;color:var(--orange);text-shadow:2px 2px 0 var(--line),-1px -1px 0 var(--line),1px -1px 0 var(--line),-1px 1px 0 var(--line)}
-.lv{font-weight:600;font-size:17px;order:3;flex-basis:100%}@media(min-width:700px){.lv{order:0;flex-basis:auto}}
-.hd .r{margin-left:auto;display:flex;align-items:center;gap:8px}
-.best{color:var(--star);font-size:20px;letter-spacing:2px}
-.snd{height:36px;padding:0 10px;border-radius:12px;border:3px solid var(--line);background:var(--card);font-weight:600;font-size:14px;cursor:pointer}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:8px 14px 12px;scrollbar-width:none;flex:none}
-.chip{flex:none;height:46px;min-width:54px;padding:0 10px;border-radius:14px;border:3px solid var(--line);background:var(--card);box-shadow:0 3px 0 var(--line);font-weight:600;cursor:pointer;display:grid;place-items:center;line-height:1}
-.chip small{font-size:11px;color:var(--star);letter-spacing:1px}
-.chip[aria-current=true]{background:var(--orange);color:#1d2433}.chip[aria-current=true] small{color:#1d2433}
-.chip:focus-visible,.btn:focus-visible,.card:focus-visible,.snd:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.lvbtn{margin-left:auto;height:44px;padding:0 10px 0 14px;border-radius:14px;border:3px solid var(--line);background:var(--card);box-shadow:0 3px 0 var(--line);font-weight:600;font-size:16px;cursor:pointer;display:flex;align-items:center;gap:6px;touch-action:manipulation}
+.lvbtn svg{width:20px;height:20px;transition:transform .2s}.lvbtn[aria-expanded=true] svg{transform:rotate(180deg)}
+.menu{position:absolute;top:calc(100% - 2px);right:14px;width:min(300px,calc(100vw - 28px));max-height:calc(100dvh - 90px);overflow-y:auto;background:var(--card);border:3px solid var(--line);border-radius:18px;box-shadow:0 5px 0 var(--line);padding:6px;display:none}
+.menu.on{display:block}
+.mi{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 8px;border:0;background:none;border-radius:12px;text-align:left;cursor:pointer;font-weight:600;font-size:16px;touch-action:manipulation}
+.mi:hover{background:light-dark(#eaf4ff,#353d68)}
+.mi .n{width:32px;height:32px;border-radius:10px;border:2px solid var(--line);display:grid;place-items:center;flex:none}
+.mi .ok{margin-left:auto;color:var(--star);font-size:18px}
+.mi svg{width:22px;height:22px;margin:0 5px;flex:none}
+.mi[aria-current=true]{background:var(--orange);color:#1d2433}.mi[aria-current=true] .ok{color:#1d2433}
+.menu hr{border:0;border-top:2px solid light-dark(#dde5f0,#3a4370);margin:6px 4px}
+.lvbtn:focus-visible,.btn:focus-visible,.card:focus-visible,.mi:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 </style>
-<header class="hd"><h1>Load Out</h1><span class="lv" id="lvname">Loading the truck…</span><div class="r"><span class="best" id="best" aria-label="Best stars"></span><button class="snd" id="snd">Sound on</button></div></header>
-<nav class="chips" id="chips" aria-label="Levels"></nav>
+<header class="hd"><h1>Load Out</h1><button class="lvbtn" id="lvbtn" aria-haspopup="true" aria-expanded="false" aria-controls="menu"><span id="lvlabel">Level 1</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="menu" id="menu"><div id="levels" role="group" aria-label="Levels"></div><hr><button class="mi" id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Unload the truck</button><button class="mi" id="snd"></button></div></header>
 
 <style>
-#view{position:relative;flex:1;min-height:240px;margin:0 10px;border-radius:22px;overflow:hidden;border:3px solid var(--line);box-shadow:0 4px 0 var(--line);touch-action:none;background:linear-gradient(light-dark(#9fd8ff,#232c55),light-dark(#d9f1ff,#39406a))}
+#view{position:relative;flex:1;min-height:240px;margin:0 10px calc(14px + env(safe-area-inset-bottom));border-radius:22px;overflow:hidden;border:3px solid var(--line);box-shadow:0 4px 0 var(--line);touch-action:none;background:linear-gradient(light-dark(#9fd8ff,#232c55),light-dark(#d9f1ff,#39406a))}
 #view canvas{display:block;width:100%;height:100%;outline:none}
 .hud{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
 .pill{background:var(--card);border:3px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:500;max-width:100%}
 .meter{display:flex;align-items:center;gap:8px;font-weight:600}
 .bar{width:90px;height:12px;border-radius:6px;border:2px solid var(--line);background:light-dark(#e8eef7,#151a33);overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--orange);transition:width .35s}
-#tip.warn{background:#ffd9d2;color:#5a1408}
 #load{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;font-size:18px;text-align:center;padding:20px}
 .ctl{position:absolute;left:8px;right:8px;bottom:10px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px;pointer-events:none}.ctl>div:last-child{margin-left:auto}
 .ctl>div{display:flex;gap:6px;pointer-events:auto}
-.btn{min-height:46px;min-width:46px;padding:0 12px;border-radius:14px;border:3px solid var(--line);background:var(--card);box-shadow:0 4px 0 var(--line);font-weight:600;cursor:pointer;touch-action:manipulation}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;min-width:46px;padding:0 12px;border-radius:14px;border:3px solid var(--line);background:var(--card);box-shadow:0 4px 0 var(--line);font-weight:600;cursor:pointer;touch-action:manipulation}
 .btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
 .btn.go{background:var(--orange);color:#1d2433;padding:0 18px;font-size:18px}
 .btn:disabled{opacity:.5;cursor:default}
-@media(max-width:400px){.btn{padding:0 9px;font-size:15px}.btn.go{padding:0 13px}}
+.btn svg{width:24px;height:24px;flex:none}
+.btn .c{position:absolute;top:-10px;right:-10px;background:var(--orange);color:#1d2433;border:3px solid var(--line);border-radius:999px;min-width:28px;height:26px;font-size:13px;display:grid;place-items:center;padding:0 4px}
+.btn[aria-expanded=true]{background:var(--sun);color:#1d2433}
+@media(max-width:560px){.btn{padding:0 10px}.btn:not(.go) .lb{display:none}.btn.go{padding:0 14px}}
+.sheet{position:absolute;left:8px;right:8px;bottom:68px;background:var(--card);border:3px solid var(--line);border-radius:18px;box-shadow:0 4px 0 var(--line);display:none;z-index:2}
+.sheet.on{display:block;animation:shin .22s cubic-bezier(.3,1.5,.5,1)}@keyframes shin{from{transform:translateY(16px);opacity:0}}
+@media(min-width:700px){.sheet{right:auto;max-width:calc(100% - 16px)}}
+.tray{display:flex;gap:12px;overflow-x:auto;padding:14px 12px 12px;scrollbar-width:thin}
+.card{flex:none;width:88px;border-radius:16px;border:3px solid var(--line);background:light-dark(#eef6ff,#1f2647);box-shadow:0 4px 0 var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px;cursor:pointer;position:relative;font-weight:600;font-size:14px;touch-action:manipulation}
+.card svg{width:64px;height:48px}
+.card[aria-pressed=true]{background:var(--sun);color:#1d2433}
+.card b{position:absolute;top:-10px;right:-8px;background:var(--orange);color:#1d2433;border:3px solid var(--line);border-radius:999px;min-width:30px;height:28px;font-size:13px;display:grid;place-items:center;padding:0 4px}
 </style>
 <div id="view">
  <div id="load">Loading the truck…</div>
- <div class="hud"><div class="pill meter"><span id="pct">0%</span><span class="bar"><i id="fill"></i></span><span id="left"></span></div><div class="pill" id="tip"></div></div>
- <div class="ctl"><div><button class="btn" id="undo">Undo</button><button class="btn" id="hint">Hint</button><button class="btn" id="reset" title="Unload every box">Reset</button></div><div><button class="btn" id="turn" title="Turn (R)">Turn</button><button class="btn" id="tipb" title="Tip over (T)">Tip</button><button class="btn go" id="drop" title="Drop (Space)">Drop</button></div></div>
+ <div class="hud"><div class="pill meter"><span id="pct">0%</span><span class="bar"><i id="fill"></i></span></div></div>
+ <div class="sheet" id="sheet" role="group" aria-label="Boxes on the curb"><div class="tray" id="tray"></div></div>
+ <div class="ctl"><div><button class="btn" id="boxes" title="Boxes on the curb" aria-label="Boxes on the curb" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9" /></g></svg><span class="lb">Boxes</span><span class="c" id="nleft"></span></button><button class="btn" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3" /></g></svg><span class="lb">Undo</span></button></div><div><button class="btn" id="turn" title="Turn (R)" aria-label="Turn"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5v19 M8.5 8.4C5.2 9 3 10.4 3 12c0 2.2 4 4 9 4s9-1.8 9-4c0-1.6-2.2-3-5.5-3.6 M13.4 6l2.6 2.4-2.4 2.8" /></g></svg><span class="lb">Turn</span></button><button class="btn" id="tipb" title="Tip over (T)" aria-label="Tip over"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 8.5l6 6-6 6-6-6z M4 17V8a4 4 0 0 1 4-4h4.5 M10 1.5L12.5 4 10 6.5" /></g></svg><span class="lb">Tip</span></button><button class="btn go" id="drop" title="Drop (Space)"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11 M7 9.5l5 5 5-5 M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" /></g></svg><span class="lb">Drop</span></button></div></div>
 </div>
 
-<style>
-.curb{flex:none;padding:6px 10px 12px}
-.tray{display:flex;gap:12px;overflow-x:auto;padding:12px 6px 8px;min-height:118px;align-items:stretch;scrollbar-width:thin}
-.card{flex:none;width:98px;border-radius:16px;border:3px solid var(--line);background:var(--card);box-shadow:0 4px 0 var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px;cursor:pointer;position:relative;font-weight:600;font-size:14px;touch-action:manipulation}
-.card svg{width:72px;height:54px}
-.card[aria-pressed=true]{background:var(--sun);color:#1d2433;transform:translateY(-4px)}
-.card b{position:absolute;top:-10px;right:-8px;background:var(--orange);color:#1d2433;border:3px solid var(--line);border-radius:999px;min-width:30px;height:28px;font-size:13px;display:grid;place-items:center;padding:0 4px}
-.done{margin:auto;color:var(--mute);font-weight:500}
-</style>
-<section class="curb" aria-label="Boxes on the curb"><div class="tray" id="tray"></div></section>
 
 <style>
 .modal{position:fixed;inset:0;background:linear-gradient(transparent 45%,rgba(10,14,30,.4));display:none;place-items:end center;z-index:10;padding:20px 14px 22px}
@@ -81,7 +85,7 @@ h1{margin:0;font-size:clamp(28px,5vw,38px);font-weight:700;line-height:1;color:v
 .mc p{margin:0 0 18px;color:var(--mute)}
 .mc .row{display:flex;gap:8px;justify-content:center}
 </style>
-<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="wt"><div class="mc"><h2 id="wt">Truck's packed!</h2><div class="big" id="wstars"></div><p id="wmsg"></p><div class="row"><button class="btn" id="stay">Admire it</button><button class="btn go" id="next">Next move</button></div></div></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="wt"><div class="mc"><h2 id="wt">Truck's packed!</h2><div class="big" aria-hidden="true">✓</div><p id="wmsg"></p><div class="row"><button class="btn" id="stay">Admire it</button><button class="btn go" id="next">Next move</button></div></div></div>
 
 <script>setTimeout(()=>{if(!window.__LO){const l=document.getElementById('load');if(l)l.textContent='The 3D engine didn’t load. Check your connection and reload.'}},15000)</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -197,7 +201,7 @@ const ghostMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opac
 const ghostLine=new THREE.LineSegments(edges(1,1,1),new THREE.LineBasicMaterial({color:0x1d2433,transparent:true,opacity:.6}));ghost.add(ghostLine);cargo.add(ghost);ghost.visible=false;
 
 /* ---------- game state ---------- */
-let L=0,lv=null,loaded=[],counts={},held=null,hist=[],hints=0,won=false,lastOk=true,warn='';
+let L=0,lv=null,loaded=[],counts={},held=null,hist=[],won=false;
 const ov=(ax,az,aw,ad,bx,bz,bw,bd)=>ax<bx+bw&&bx<ax+aw&&az<bz+bd&&bz<az+ad;
 function restY(w,d,x,z,maxY,ignore){let r=0;for(const b of loaded){if(b===ignore)continue;const top=b.y+b.dims[1];if(top<=maxY&&ov(x,z,w,d,b.x,b.z,b.dims[0],b.dims[2]))r=Math.max(r,top)}return r}
 const onTop=b=>loaded.some(c=>c!==b&&c.y===b.y+b.dims[1]&&ov(b.x,b.z,b.dims[0],b.dims[2],c.x,c.z,c.dims[0],c.dims[2]));
@@ -209,16 +213,15 @@ function restore(s){
   for(const b of loaded)dropBox(b);if(held)dropBox(held);held=null;
   counts=s.c;loaded=s.l.map(([t,w,h,d,x,y,z])=>{const b=makeBox(t,[w,h,d]);Object.assign(b,{x,y,z});b.pos.set(x+w/2,y,z+d/2);b.sqv=2;return b});
 }
-function reset(){if(!loaded.length&&!held)return;push();if(held)putBack();for(const b of loaded){dropBox(b);counts[b.type]++}loaded=[];won=false;warn='';$('modal').classList.remove('on');ui()}
-function undo(){if(!hist.length)return;restore(JSON.parse(hist.pop()));won=false;warn='';ui()}
+function reset(){if(!loaded.length&&!held)return;push();if(held)putBack();for(const b of loaded){dropBox(b);counts[b.type]++}loaded=[];won=false;$('modal').classList.remove('on');ui()}
+function undo(){if(!hist.length)return;restore(JSON.parse(hist.pop()));won=false;ui()}
 
 function load(i){
   L=clamp(i|0,0,DATA.length-1);lv=DATA[L];[W,H,Dp]=lv.size;
   for(const b of loaded)dropBox(b);if(held)dropBox(held);
-  loaded=[];held=null;counts={...lv.boxes};hist=[];hints=0;won=false;warn='';saved.cur=L;save();
+  loaded=[];held=null;counts={...lv.boxes};hist=[];won=false;saved.cur=L;save();
   stopParty();buildTruck();fit();orbit.r=orbit.r0;orbit.th=.62;orbit.el=.66;
-  $('modal').classList.remove('on');ui();
-  const ch=document.querySelector(`.chip[data-l="${L}"]`);if(ch)ch.scrollIntoView({block:'nearest',inline:'nearest'});
+  $('modal').classList.remove('on');closeMenus();ui();
 }
 
 function take(t){
@@ -228,46 +231,29 @@ function take(t){
   counts[t]--;const b=makeBox(t,flat(t)),[w,,d]=b.dims;
   const cx=prev?prev.x+prev.dims[0]/2:W/2,cz=prev?prev.z+prev.dims[2]/2:Dp/2;
   b.x=clamp(Math.round(cx-w/2),0,W-w);b.z=clamp(Math.round(cz-d/2),0,Dp-d);
-  b.pos.set(W+3,-.6,Dp/2+1);b.vel.set(-4,9,0);b.state='held';b.sqv=-6;held=b;warn='';ui();
+  b.pos.set(W+3,-.6,Dp/2+1);b.vel.set(-4,9,0);b.state='held';b.sqv=-6;held=b;ui();
 }
 function putBack(){if(!held)return;counts[held.type]++;dropBox(held);held=null}
 function reclamp(b,cx,cz){const [w,,d]=b.dims;b.x=clamp(Math.round(cx-w/2),0,W-w);b.z=clamp(Math.round(cz-d/2),0,Dp-d)}
-function turn(){if(!held)return;const b=held,[w,h,d]=b.dims,cx=b.x+w/2,cz=b.z+d/2;b.dims=[d,h,w];b.ry=Math.PI/2;b.sqv+=2;setMesh(b);reclamp(b,cx,cz);warn='';ui()}
+function turn(){if(!held)return;const b=held,[w,h,d]=b.dims,cx=b.x+w/2,cz=b.z+d/2;b.dims=[d,h,w];b.ry=Math.PI/2;b.sqv+=2;setMesh(b);reclamp(b,cx,cz);ui()}
 function tip(){if(!held)return;const b=held,[w,h,d]=b.dims,cx=b.x+w/2,cz=b.z+d/2;
   if(w!==h){b.dims=[h,w,d];b.rz=Math.PI/2}else if(h!==d){b.dims=[w,d,h];b.rx=-Math.PI/2}else b.rz=Math.PI/2;
-  b.sqv-=3;setMesh(b);reclamp(b,cx,cz);warn='';ui()}
-function shake(b,msg){b.rzv+=9;b.sqv+=3;if(msg){warn=msg;ui()}}
+  b.sqv-=3;setMesh(b);reclamp(b,cx,cz);ui()}
+function shake(b){b.rzv+=9;b.sqv+=3}
 function drop(){
   if(!held)return;const b=held,[w,h,d]=b.dims,r=restY(w,d,b.x,b.z,Infinity,null);
-  if(r+h>H)return shake(b,'Too tall to fit there. Try Turn, Tip, or another spot.');
-  push();b.y=r;b.state='falling';b.vy=Math.min(b.vel.y,0)-1;loaded.push(b);held=null;warn='';ui();
+  if(r+h>H)return shake(b);
+  push();b.y=r;b.state='falling';b.vy=Math.min(b.vel.y,0)-1;loaded.push(b);held=null;ui();
 }
 function pickUp(b){
   if(won)return;
-  if(onTop(b))return shake(b,'Something’s sitting on that one. Lift the top box first.');
-  push();loaded.splice(loaded.indexOf(b),1);held=b;b.state='held';b.vel.set(0,6,0);b.sqv-=7;warn='';ui();
+  if(onTop(b))return shake(b);
+  push();loaded.splice(loaded.indexOf(b),1);held=b;b.state='held';b.vel.set(0,6,0);b.sqv-=7;ui();
 }
 function land(b){
   const v=-b.vy,amt=clamp(v/13,0,1);b.pos.y=b.y;b.vy=0;b.state='rest';b.sqv+=10*amt+1.5;
   for(const n of loaded)if(n!==b&&n.y+n.dims[1]===b.y&&ov(b.x,b.z,b.dims[0],b.dims[2],n.x,n.z,n.dims[0],n.dims[2]))n.sqv+=5*amt;
   boing(vol(b.dims),amt);checkWin();
-}
-function settle(protect){for(const b of [...loaded].sort((p,q)=>p.y-q.y)){if(protect.has(b))continue;const r=restY(b.dims[0],b.dims[2],b.x,b.z,b.y,b);if(r<b.y){b.y=r;b.state='falling';b.vy=0}}}
-function unload(b){loaded.splice(loaded.indexOf(b),1);dropBox(b);counts[b.type]++}
-function hint(){
-  if(won)return;
-  const match=(b,e)=>b.type===e[0]&&b.x===e[1]&&b.y===e[2]&&b.z===e[3]&&b.dims[0]===e[4]&&b.dims[1]===e[5]&&b.dims[2]===e[6];
-  if(held)putBack();
-  const used=new Set(),protect=new Set();let E=null;
-  for(const e of lv.sol){const b=loaded.find(b=>!used.has(b)&&match(b,e));if(b){used.add(b);if(!E)protect.add(b)}else if(!E)E=e}
-  if(!E)return ui();
-  push();hints++;
-  const [t,x,y,z,w,h,d]=E;
-  if(!counts[t]){const c=loaded.filter(b=>b.type===t&&!protect.has(b)).sort((p,q)=>(used.has(p)-used.has(q))||(q.y-p.y))[0];if(c)unload(c)}
-  for(const b of [...loaded])if(!protect.has(b)&&ov(b.x,b.z,b.dims[0],b.dims[2],x,z,w,d))unload(b);
-  settle(protect);
-  counts[t]--;const nb=makeBox(t,[w,h,d]);Object.assign(nb,{x,y,z});nb.pos.set(x+w/2,H+1.4,z+d/2);nb.state='falling';nb.vy=-1;loaded.push(nb);
-  warn='';ui();
 }
 let bounce=0,bounceV=0;
 const CN=150,conf=new THREE.InstancedMesh(new THREE.PlaneGeometry(.13,.22),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),CN),cp=[],dummy=new THREE.Object3D(),tc=new THREE.Color();
@@ -289,15 +275,14 @@ function celebrate(){
 }
 function checkWin(){
   if(won||held||leftCount()||loaded.some(b=>b.state!=='rest'))return;
-  won=true;const s=Math.max(1,3-hints);if(s>(saved[L]||0)){saved[L]=s;save()}ui();
+  won=true;if(!saved[L]){saved[L]=1;save()}closeMenus();ui();
   const at=L;celebrate();setTimeout(()=>{if(won&&L===at)jingle()},220);setTimeout(()=>{
     if(!won||L!==at)return;
-    $('wt').textContent='Truck’s packed!';$('wstars').innerHTML=[0,1,2].map(i=>`<span style="animation-delay:${.3+i*.17}s">${i<s?'★':'☆'}</span>`).join('');$('wstars').setAttribute('aria-label',s+' of 3 stars');for(let i=0;i<s;i++)setTimeout(()=>blip(i),300+i*170);
-    $('wmsg').textContent=(hints?`Loaded with ${hints} hint${hints>1?'s':''}. `:'No hints. The movers are impressed. ')+(L===DATA.length-1?'That was the last move.':'');
+    $('wt').textContent='Truck’s packed!';blip(2);
+    $('wmsg').textContent=L===DATA.length-1?'That was the last move.':'Every box made it in.';
     $('next').hidden=L===DATA.length-1;$('modal').classList.add('on');($('next').hidden?$('stay'):$('next')).focus();
   },reduce?600:2300+loaded.length*55);
 }
-const starStr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 
 /* ---------- UI ---------- */
 function icon(t){
@@ -308,27 +293,21 @@ function icon(t){
   const tp=w>=d?[P(.12,h,d/2),P(w-.12,h,d/2)]:[P(w/2,h,.12),P(w/2,h,d-.12)];
   return `<svg viewBox="${vb}" aria-hidden="true"><g stroke="#1d2433" stroke-width="2" stroke-linejoin="round">${F([P(0,h,0),P(w,h,0),P(w,h,d),P(0,h,d)],shadeHex(c,.3))}${F([P(w,0,0),P(w,0,d),P(w,h,d),P(w,h,0)],c)}${F([P(0,0,d),P(w,0,d),P(w,h,d),P(0,h,d)],shadeHex(c,-.18))}</g><line x1="${tp[0][0]}" y1="${tp[0][1]}" x2="${tp[1][0]}" y2="${tp[1][1]}" stroke="rgba(255,255,255,.75)" stroke-width="3.5" stroke-linecap="round"/></svg>`;
 }
-const fine=matchMedia('(pointer:fine)');
-function tipText(){
-  if(warn)return warn;
-  if(won)return 'All loaded. Nice packing!';
-  if(held)return fine.matches?'Move over the truck to aim, click to drop. R turns, T tips.':'Drag over the truck to aim. Tap the same spot again, or Drop, to let go.';
-  return `${lv.name}: tap a box on the curb to pick it up. Drag empty sky to look around.`;
-}
 function ui(){
-  $('lvname').textContent=`${L+1}. ${lv.name} · ${W}×${H}×${Dp} truck`;
+  $('lvlabel').textContent=`Level ${L+1}`;$('lvbtn').setAttribute('aria-label',`Level ${L+1}: ${lv.name}. Choose level`);
   const types=Object.keys(lv.boxes).sort((a,b)=>vol(dimsOf(b))-vol(dimsOf(a)));
   const vis=types.filter(t=>counts[t]>0||(held&&held.type===t));
-  $('tray').innerHTML=vis.length?vis.map(t=>`<button class="card" data-t="${t}" aria-pressed="${!!(held&&held.type===t)}" aria-label="${t.replace(/x/g,' by ')} box, ${counts[t]} on the curb">${icon(t)}<span>${t.replace(/x/g,'×')}</span>${counts[t]?`<b>×${counts[t]}</b>`:''}</button>`).join(''):`<p class="done">The curb’s empty.</p>`;
-  const cap=W*H*Dp,p=Math.round(usedVol()/cap*100),n=leftCount();
-  $('pct').textContent=p+'%';$('fill').style.width=p+'%';$('left').textContent=n?`${n} box${n>1?'es':''} left`:'all loaded';
-  $('tip').textContent=tipText();$('tip').classList.toggle('warn',!!warn);
+  $('tray').innerHTML=vis.length?vis.map(t=>`<button class="card" data-t="${t}" aria-pressed="${!!(held&&held.type===t)}" aria-label="${t.replace(/x/g,' by ')} box, ${counts[t]} on the curb">${icon(t)}<span>${t.replace(/x/g,'×')}</span>${counts[t]?`<b>×${counts[t]}</b>`:''}</button>`).join(''):'';
+  const curb=Object.values(counts).reduce((a,n)=>a+n,0);$('nleft').textContent=curb;$('nleft').hidden=!curb;$('boxes').disabled=!vis.length;if(!vis.length)$('sheet').classList.remove('on');
+  const p=Math.round(usedVol()/(W*H*Dp)*100);
+  $('pct').textContent=p+'%';$('fill').style.width=p+'%';
   for(const id of['turn','tipb','drop'])$(id).disabled=!held;
-  $('undo').disabled=!hist.length;$('reset').disabled=!loaded.length&&!held;$('hint').disabled=won;
-  $('best').textContent=starStr(saved[L]||0);
-  $('chips').innerHTML=DATA.map((d,i)=>`<button class="chip" data-l="${i}" aria-current="${i===L}" aria-label="Level ${i+1}: ${d.name}">${i+1}<small>${starStr(saved[i]||0)}</small></button>`).join('');
-  $('snd').textContent=sound?'Sound on':'Sound off';
+  $('undo').disabled=!hist.length;$('reset').disabled=!loaded.length&&!held;
+  $('levels').innerHTML=DATA.map((d,i)=>`<button class="mi" data-l="${i}" aria-current="${i===L}"><span class="n">${i+1}</span>${d.name}${saved[i]?'<span class="ok" aria-label="done">✓</span>':''}</button>`).join('');
+  $('snd').innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>${sound?'<path d="M15.5 9a4 4 0 0 1 0 6 M18.5 6.5a8 8 0 0 1 0 11"/>':'<path d="M16 9.5l5 5 M21 9.5l-5 5"/>'}</g></svg>Sound ${sound?'on':'off'}`;
 }
+function closeMenus(){for(const[m,b]of[['menu','lvbtn'],['sheet','boxes']]){$(m).classList.remove('on');$(b).setAttribute('aria-expanded','false')}}
+function toggleMenu(m,b){const on=!$(m).classList.contains('on');closeMenus();if(on){$(m).classList.add('on');$(b).setAttribute('aria-expanded','true')}}
 
 /* ---------- camera & input ---------- */
 const orbit={th:.62,el:.66,r:14,r0:14},tgt=new THREE.Vector3();
@@ -342,12 +321,13 @@ function aimAt(e){
   const hits=ray.intersectObjects(loaded.map(b=>b.body.children[0]),false),hitF=ray.ray.intersectPlane(floorPlane,tmp);let p=null;
   if(hits.length&&(!hitF||hits[0].distance<ray.ray.origin.distanceTo(tmp))){const h0=hits[0],n=h0.face.normal.clone().transformDirection(h0.object.matrixWorld);p=h0.point.clone().addScaledVector(n,.35)}
   else if(hitF)p=tmp.clone();else return;
-  const ox=held.x,oz=held.z;reclamp(held,p.x+W/2,p.z+Dp/2);if(ox!==held.x||oz!==held.z){if(warn){warn='';ui()}}
+  reclamp(held,p.x+W/2,p.z+Dp/2);
 }
 const ptrs=new Map();let gest=null;
 canvas.addEventListener('pointerdown',e=>{
   ensureAudio();canvas.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===2){const [a,b]=[...ptrs.values()];gest={type:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y),r0:orbit.r};return}
+  if($('menu').classList.contains('on')||$('sheet').classList.contains('on')){closeMenus();ptrs.delete(e.pointerId);return}
   const aim=held&&overTruck(e);
   gest={type:aim?'aim':'orbit',x0:e.clientX,y0:e.clientY,moved:false,th0:orbit.th,el0:orbit.el,px:held?held.x:0,pz:held?held.z:0,mouse:e.pointerType==='mouse'};
   if(aim)aimAt(e);
@@ -375,16 +355,18 @@ addEventListener('keydown',e=>{
   if(e.target.closest&&e.target.closest('button')&&(e.key===' '||e.key==='Enter'))return;
   const k=e.key;
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();return undo()}
-  if(k==='Escape'){if($('modal').classList.contains('on'))$('modal').classList.remove('on');else if(held){putBack();ui()}return}
+  if(k==='Escape'){if($('menu').classList.contains('on')||$('sheet').classList.contains('on'))closeMenus();else if($('modal').classList.contains('on'))$('modal').classList.remove('on');else if(held){putBack();ui()}return}
   if(!held)return;
   if(k==='r'||k==='R')turn();else if(k==='t'||k==='T')tip();
   else if(k===' '||k==='Enter'){e.preventDefault();drop()}
   else if(k.startsWith('Arrow')){e.preventDefault();const [w,,d]=held.dims;if(k==='ArrowLeft')held.x=Math.max(0,held.x-1);if(k==='ArrowRight')held.x=Math.min(W-w,held.x+1);if(k==='ArrowUp')held.z=Math.max(0,held.z-1);if(k==='ArrowDown')held.z=Math.min(Dp-d,held.z+1)}
 });
-$('tray').addEventListener('click',e=>{const c=e.target.closest('.card');if(c){ensureAudio();take(c.dataset.t)}});
-$('chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c)load(+c.dataset.l)});
+$('tray').addEventListener('click',e=>{const c=e.target.closest('.card');if(c){ensureAudio();closeMenus();take(c.dataset.t)}});
+$('levels').addEventListener('click',e=>{const c=e.target.closest('.mi');if(c)load(+c.dataset.l)});
+$('lvbtn').onclick=()=>toggleMenu('menu','lvbtn');$('boxes').onclick=()=>{ensureAudio();toggleMenu('sheet','boxes')};
+document.addEventListener('pointerdown',e=>{if($('menu').classList.contains('on')&&!e.target.closest('#menu,#lvbtn'))closeMenus()});
 $('turn').onclick=turn;$('tipb').onclick=tip;$('drop').onclick=()=>{ensureAudio();drop()};
-$('undo').onclick=undo;$('reset').onclick=reset;$('hint').onclick=()=>{ensureAudio();hint()};
+$('undo').onclick=undo;$('reset').onclick=()=>{closeMenus();reset()};
 $('stay').onclick=()=>$('modal').classList.remove('on');$('next').onclick=()=>load(L+1);
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').classList.remove('on')});
 $('snd').onclick=()=>{sound=!sound;saved.sound=sound;save();if(sound)ensureAudio();ui()};
@@ -420,7 +402,7 @@ function frame(){
   requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),1/30),T=clock.elapsedTime;
   for(const b of [...loaded])step(b,dt,T);if(held)step(held,dt,T);
   if(held){const [w,h,d]=held.dims,r=restY(w,d,held.x,held.z,Infinity,null),ok=r+h<=H;ghost.visible=true;ghost.geometry=geo(w,h,d);ghostLine.geometry=edges(w,h,d);ghost.position.set(held.x+w/2,r,held.z+d/2);ghostMat.color.set(ok?0xffffff:0xff4d4d);ghostMat.opacity=ok?.38:.55;
-    if(ok!==lastOk){lastOk=ok;warn=ok?'':'Too tall to fit there. Try Turn, Tip, or another spot.';ui()}}
+}
   else ghost.visible=false;
   if(bounce>0||bounceV){bounceV-=34*dt;bounce+=bounceV*dt;if(bounce<=0){bounce=0;bounceV=bounceV<-1.2?-bounceV*.38:0;if(bounceV)for(const b of loaded)b.sqv+=2.5}}cargo.position.y=bounce;
   stepConf(dt,T);camUpdate();
@@ -432,7 +414,7 @@ const ro=new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;re
 ro.observe(view);
 load(typeof saved.cur==='number'?saved.cur:0);
 frame();
-window.__game={take,drop,turn,tip,hint,get held(){return held},get loaded(){return loaded},get counts(){return counts},get won(){return won},load};
+window.__game={take,drop,turn,tip,get held(){return held},get loaded(){return loaded},get counts(){return counts},get won(){return won},load};
 }
 </script>
 </body></html>
