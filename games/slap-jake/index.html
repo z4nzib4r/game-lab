@@ -129,7 +129,7 @@ if(T3.ColorManagement)T3.ColorManagement.legacyMode=false;
 const renderer=new T3.WebGLRenderer({canvas:cvs,antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.outputEncoding=T3.sRGBEncoding;renderer.toneMapping=T3.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-const scene=new T3.Scene(),camera=new T3.PerspectiveCamera(32,1,.1,60);
+const scene=new T3.Scene(),camera=new T3.PerspectiveCamera(32,1,.1,60),ZOOM=1.5;camera.zoom=ZOOM;
 scene.add(new T3.HemisphereLight(0xfff0e0,0x3a2018,.75));
 const key=new T3.DirectionalLight(0xfff0dc,1.75);key.position.set(2.5,3.5,4);scene.add(key);
 const fillL=new T3.DirectionalLight(0xa8c8ff,.45);fillL.position.set(-3,1.5,2.5);scene.add(fillL);
@@ -351,8 +351,8 @@ $('#snd').addEventListener('click',e=>{muted=!muted;e.currentTarget.setAttribute
 
 // ---------- sizing ----------
 function fit(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;
-  const th=Math.tan(T3.MathUtils.degToRad(16));camDist=4.5;if(th*camera.aspect*camDist<1.2)camDist=Math.min(8,1.2/(th*camera.aspect));
-  hs=Math.min(1,th*camera.aspect*camDist/2.5);camera.updateProjectionMatrix()}
+  const th=Math.tan(T3.MathUtils.degToRad(16))/ZOOM;camDist=4.5;if(th*camera.aspect*camDist<1)camDist=Math.min(8,1/(th*camera.aspect));
+  hs=clamp(th*camera.aspect*camDist/2.5,.6,1);camera.updateProjectionMatrix()}
 const ro=new ResizeObserver(fit);ro.observe(stage);fit();
 
 // ---------- loop ----------
