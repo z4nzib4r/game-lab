@@ -26,13 +26,9 @@ Then open http://localhost:8000.
 
 ## Publish with GitHub Pages
 
-1. Push this repo to GitHub.
-2. Go to **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, then pick `main` and `/ (root)`.
-3. The gallery goes live at `https://<user>.github.io/<repo>/`, and each game at `https://<user>.github.io/<repo>/games/<folder>/`.
+The lab is served at https://lab.reidsoftware.com, and each game at `https://lab.reidsoftware.com/games/<folder>/`.
 
-The `.nojekyll` file tells Pages to serve the files as they are, without running Jekyll.
-
-To serve the lab from a subdomain such as `lab.reidsoftware.com`, add it under **Settings → Pages → Custom domain**, then point a `CNAME` DNS record at `<user>.github.io`.
+Pages deploys from the `main` branch, `/ (root)`, so pushing to `main` publishes. The `CNAME` file holds the custom domain, and DNS has a `CNAME` record pointing `lab` at `z4nzib4r.github.io`. The `.nojekyll` file tells Pages to serve the files as they are, without running Jekyll.
 
 ## Dependencies
 
