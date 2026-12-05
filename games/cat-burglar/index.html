@@ -279,6 +279,8 @@ const sfx={
  clear(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,.24,'triangle',.06,0,i*.1));},
  box(){tone(200,.08,'square',.05,.7);},
  vent(){tone(260,.18,'triangle',.06,.5);tone(180,.25,'triangle',.05,2,.18);},
+ grate(){tone(950,.05,'square',.035,.6);tone(520,.1,'triangle',.05,.7,.03);},
+ land(){tone(170,.12,'triangle',.07,.5);tone(90,.15,'sine',.06,.6,.02);},
  siren(hi){tone(hi?820:620,.25,'square',.018);},
  tick(hi){tone(hi?1900:1300,.05,'square',.045,.5);tone(hi?3800:2600,.025,'sine',.03);}
 };
@@ -380,7 +382,17 @@ const exitS=new T.Sprite(new T.SpriteMaterial({map:exitTex}));exitS.scale.set(.8
 const exitG=glow(0x4dff8a,1.6);exitG.position.copy(exitS.position);exitG.material.opacity=.4;scene.add(exitG);
 // air vents
 const ventTex=canvasTex(64,64,(x)=>{x.fillStyle='#8a8f99';x.fillRect(0,0,64,64);x.fillStyle='#14161b';for(let i=0;i<6;i++)x.fillRect(8,7+i*9,48,5);x.strokeStyle='#555a63';x.lineWidth=3;x.strokeRect(2,2,60,60);});
-for(const k of Object.keys(VENTS)){const c=k%W,r=(k/W)|0;const v=new T.Mesh(new T.PlaneGeometry(.78,.78),mat(0xffffff,{map:ventTex,metalness:.5,roughness:.4}));v.rotation.x=-PI/2;v.position.set(wx(c),.015,wz(r));v.receiveShadow=true;scene.add(v);}
+const holeTex=canvasTex(64,64,(x)=>{const g=x.createRadialGradient(32,30,2,32,32,44);g.addColorStop(0,'#000');g.addColorStop(.55,'#08070c');g.addColorStop(1,'#33363e');x.fillStyle=g;x.fillRect(0,0,64,64);x.strokeStyle='#555a63';x.lineWidth=4;x.strokeRect(2,2,60,60);});
+const ventM=mat(0xffffff,{map:ventTex,metalness:.5,roughness:.4,side:T.DoubleSide}),holeM=new T.MeshBasicMaterial({map:holeTex});
+// each grate hinges on its hallway-side edge and flips over onto the floor like a trapdoor
+const ventAt={};
+for(const k of Object.keys(VENTS)){const c=k%W,r=(k/W)|0,sx=Math.sign(13-c);
+ const hole=new T.Mesh(new T.PlaneGeometry(.78,.78),holeM);hole.rotation.x=-PI/2;hole.position.set(wx(c),.012,wz(r));hole.visible=false;
+ const hinge=new T.Group();hinge.position.set(wx(c)+sx*.39,.015,wz(r));
+ const v=new T.Mesh(new T.PlaneGeometry(.78,.78),ventM);v.rotation.x=-PI/2;v.position.x=-sx*.39;v.receiveShadow=true;v.castShadow=true;hinge.add(v);
+ scene.add(hole,hinge);ventAt[k]={hole,hinge,sx};}
+const ventDust=[0,1].map(()=>{const s=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0x9a94a8,transparent:true,opacity:0,depthWrite:false}));s.life=9;scene.add(s);return s;});
+function dustAt(i,c,r){const s=ventDust[i];s.position.set(wx(c),.25,wz(r));s.life=0;}
 
 /* paintings in the gallery, hallway and lobby */
 function paintingTex(i){return canvasTex(96,72,(x)=>{
@@ -581,7 +593,7 @@ function drawBolts(a,b){const pts=[];let k=0;
   for(let i=0;i<SEGS;i++){vD.subVectors(pts[i+1],pts[i]);const l=vD.length();qT.setFromUnitVectors(vX,vD.normalize());
    dummy.position.addVectors(pts[i],pts[i+1]).multiplyScalar(.5);dummy.quaternion.copy(qT);const th=bI?.022:.045;dummy.scale.set(l,th,th);dummy.updateMatrix();boltMesh.setMatrixAt(k++,dummy.matrix);}}
  boltMesh.instanceMatrix.needsUpdate=true;dummy.quaternion.set(0,0,0,1);}
-const P={x:0,y:0,vx:0,vy:0,bashT:0,bashDir:0,stepT:0,steps:0,face:-PI/2,faceT:-PI/2,box:false,blown:false,sneak:false,moving:false,anim:0,noiseT:0,vented:false};
+const P={x:0,y:0,vx:0,vy:0,bashT:0,bashDir:0,stepT:0,steps:0,face:-PI/2,faceT:-PI/2,box:false,blown:false,sneak:false,moving:false,anim:0,noiseT:0,vented:false,vent:null};
 const guards=GDEF.map((def,i)=>{const ind=new T.Sprite(new T.SpriteMaterial({map:TX.q,depthTest:false,transparent:true}));ind.renderOrder=20;ind.visible=false;scene.add(ind);
  const spot=new T.SpotLight(0xfff0c8,0,6,.5,.45,1.2);spot.castShadow=true;spot.shadow.mapSize.set(512,512);spot.shadow.camera.near=.1;spot.shadow.camera.far=9;spot.shadow.bias=-.002;spot.shadow.normalBias=.02;scene.add(spot,spot.target);
  return{i,def,m:makeGuard(def.acc),cone:makeCone(.32),spot,ind,x:0,y:0,tx:0,ty:0,dx:0,dy:0,face:0,faceT:0,state:'house',timer:0,sus:0,seeing:false,lost:0,lastC:0,lastR:0,tc:0,tr:0,wi:0,wpT:0,noiseCd:0,bumpT:0,lookT:0,baseFace:0,anim:0,pop:0};});
@@ -603,7 +615,7 @@ function camAlarm(k){k.cool=5;k.pop=0;alerts++;alarmT=4;sfx.alert();toast('Camer
 function camUpdate(dt){for(const k of CAMS){if(k.cool>0)k.cool-=dt;
  if(bombT>0){k.seeing=false;k.sus=0;continue;}
  const dx=P.x-k.x,dy=P.y-k.y,d=Math.hypot(dx,dy);
- k.seeing=!(P.box&&!P.blown)&&d<CAMR&&Math.abs(ad(Math.atan2(dy,dx),k.face))<CAMHALF&&los(k.x,k.y,P.x,P.y);
+ k.seeing=!P.vent&&!(P.box&&!P.blown)&&d<CAMR&&Math.abs(ad(Math.atan2(dy,dx),k.face))<CAMHALF&&los(k.x,k.y,P.x,P.y);
  if(k.seeing){k.sus=Math.min(1.5,k.sus+dt*2.4);if(k.sus>=1&&k.cool<=0)camAlarm(k);}
  else{k.sus=Math.max(0,k.sus-dt*.8);k.t+=dt;k.face=k.ang+Math.sin(k.t*.6+k.ph)*.85;}}}
 function camVis(t){for(const k of CAMS){k.g.rotation.y=-k.face;
@@ -622,7 +634,7 @@ const hearRings=[0,1].map(()=>{const m=new T.Mesh(new T.RingGeometry(.94,1,64),n
 let aiming=false,thrCd=0,dropT=0;
 function throwPlan(){const a=P.face,sx=P.x+Math.cos(a)*.3,sy=P.y+Math.sin(a)*.3,L=rayLen(sx,sy,a,TRANGE,true);return{a,sx,sy,L,hit:L<TRANGE-1e-3,ix:sx+Math.cos(a)*L,iy:sy+Math.sin(a)*L};}
 function arcPt(pl,f,out){const h=.35+pl.L*.1,y1=pl.hit?.45:.06;out.set(wx(pl.sx+Math.cos(pl.a)*pl.L*f),.6+(y1-.6)*f+4*h*f*(1-f),wz(pl.sy+Math.sin(pl.a)*pl.L*f));return out;}
-function startAim(){if(state!=='play'||thrCd>0)return;aiming=true;}
+function startAim(){if(state!=='play'||thrCd>0||P.vent)return;aiming=true;}
 function cancelAim(){aiming=false;}
 function releaseThrow(){if(!aiming)return;aiming=false;if(state!=='play'||thrCd>0)return;
  const st=stones.find(k=>!k.live&&k.rest<=0)||stones[0];st.pl=throwPlan();st.t=0;st.dur=.18+st.pl.L*.075;st.live=true;st.rest=0;st.m.visible=true;thrCd=1.2;P.throwT=.25;sfx.whoosh();}
@@ -712,7 +724,7 @@ function guardUpdate(g,dt){
  g.seeing=false;
  if(VIS.has(g.state)){
   const R=range()+(g.state==='chase'?1:0),dx=P.x-g.x,dy=P.y-g.y,d=Math.hypot(dx,dy);
-  if(!(P.box&&!P.blown)&&d<R&&(d<1.1||Math.abs(ad(Math.atan2(dy,dx),g.face))<HALF_A)&&los(g.x,g.y,P.x,P.y))g.seeing=true;
+  if(!P.vent&&!(P.box&&!P.blown)&&d<R&&(d<1.1||Math.abs(ad(Math.atan2(dy,dx),g.face))<HALF_A)&&los(g.x,g.y,P.x,P.y))g.seeing=true;
   if(g.seeing){
    g.sus=Math.min(1.5,g.sus+dt*(1.3+3.6*(1-d/R)));g.faceT=Math.atan2(dy,dx);
    const pc=Math.round(P.x),pr=Math.round(P.y);
@@ -726,7 +738,48 @@ function guardUpdate(g,dt){
  }
  g.face+=ad(g.faceT,g.face)*Math.min(1,dt*(g.state==='chase'?14:7));}
 
+/* vent ride: pry the grate, hop in head first, crawl across, pop out the far grate.
+   The cat is out of sight (and out of reach) for the whole ride. */
+const VT={pry:.2,dive:.62,shut:.72,open2:.88,out:1.05,land:1.42,end:1.62};
+const ramp=(t,a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a)));
+function startVent(k,c,r){const d=VENTS[k];
+ P.vent={t:0,k:+k,sx:P.x,sy:P.y,c,r,tc:d[0],tr:d[1],tk:d[1]*W+d[0],cue:0};P.vented=true;P.moving=false;P.stepT=0;
+ sfx.grate();toast('Through the vents');for(const g of guards)if(g.state==='chase')g.lost=Math.max(g.lost,2);}
+function ventUpdate(dt){const V=P.vent,pt=V.t;V.t+=dt;const t=V.t,cross=x=>pt<x&&t>=x;
+ if(t<VT.dive){const k=ramp(t,0,VT.pry),e=k*(2-k);P.x=V.sx+(V.c-V.sx)*e;P.y=V.sy+(V.r-V.sy)*e;}
+ if(cross(.5)){sfx.vent();dustAt(0,V.c,V.r);}
+ if(cross(VT.shut))sfx.grate();
+ if(cross(VT.dive)){P.x=V.tc;P.y=V.tr;const ri=regAt(V.tc,V.tr);if(ri>=0)room=REGDEF[ri].name;
+  // come out facing down the hallway
+  const a=Math.atan2(0,13-V.tc);P.face=P.faceT=a;P.vx=Math.cos(a);P.vy=0;}
+ if(cross(VT.open2))sfx.grate();
+ if(cross(VT.out))dustAt(1,V.tc,V.tr);
+ if(cross(VT.land))sfx.land();
+ if(cross(1.5))sfx.grate();
+ if(t>=VT.end)P.vent=null;}
+const sstep=x=>x*x*(3-2*x);
+function ventVis(){const V=P.vent;
+ for(const k in ventAt){let o=0;
+  if(V){const t=V.t,eo=x=>1-(1-x)*(1-x)*(1-x),ei=x=>x*x;
+   if(+k===V.k)o=eo(ramp(t,0,VT.pry))*(1-ei(ramp(t,VT.shut,VT.open2)));
+   else if(+k===V.tk)o=eo(ramp(t,VT.open2,VT.out))*(1-ei(ramp(t,1.42,1.52)));}
+  const A=ventAt[k];A.hinge.rotation.z=-A.sx*o*3.02;A.hole.visible=o>.01;}
+ if(!V)return;
+ const c=catM,b=c.body,t=V.t;let y=0,rz=0,rx=0,sy=1,sxz=1;
+ // pry: crouch over the grate and tug at it
+ if(t<VT.pry){const k=ramp(t,0,VT.pry);sy=1-.25*k;sxz=1+.1*k;rz=-.35*k;rx=Math.sin(t*70)*.07*k;}
+ // dive: spring up, tip over at the top of the arc and drop in head first
+ else if(t<VT.dive){const u=ramp(t,VT.pry,VT.dive);y=2.2*u-2.5*u*u;rz=-.35-(PI-.35)*sstep(ramp(u,.12,.85));sy=1+.18*Math.sin(PI*u);}
+ else if(t<VT.out){b.visible=false;return;}
+ // hop out feet first, leaning into the leap
+ else if(t<VT.land){const u=ramp(t,VT.out,VT.land);y=-1+4.33*u-3.33*u*u;rz=-.3*Math.sin(PI*u);sy=1+.15*Math.sin(PI*u);}
+ // land with a squash
+ else{const k=Math.sin(PI*ramp(t,VT.land,VT.end));sy=1-.25*k;sxz=1+.12*k;}
+ // pitch pivots at the feet, so slide the cat back under its head to keep it over the shaft
+ const off=.45*Math.sin(rz);c.g.position.x+=Math.cos(P.face)*off;c.g.position.z+=Math.sin(P.face)*off;
+ c.g.position.y=y;b.position.y=0;b.rotation.set(rx,0,rz);b.scale.set(sxz,sy,sxz);b.visible=true;}
 function playerUpdate(dt){
+ if(P.vent){ventUpdate(dt);return;}
  P.sneak=shiftHeld||sneakToggle;
  if(dropT>0)dropT-=dt;
  if(aiming){const v=inputVec();if(v&&dropT<=0)P.faceT=Math.atan2(v.y,v.x);P.moving=false;P.stepT=0;return;}
@@ -738,8 +791,7 @@ function playerUpdate(dt){
  P.moving=Math.hypot(P.x-ox,P.y-oy)>1e-4;if(P.moving&&dropT<=0){P.vx=v.x;P.vy=v.y;}
  let c=Math.round(P.x),r=Math.round(P.y);
  const vk=r*W+c;
- if(VENTS[vk]){if(!P.vented&&Math.hypot(P.x-c,P.y-r)<.34){const t=VENTS[vk];P.x=t[0];P.y=t[1];c=t[0];r=t[1];P.vented=true;sfx.vent();toast('Through the vents');
-  for(const g of guards)if(g.state==='chase')g.lost=Math.max(g.lost,2);}}else P.vented=false;
+ if(VENTS[vk]){if(!P.vented&&Math.hypot(P.x-c,P.y-r)<.34){startVent(vk,c,r);return;}}else P.vented=false;
  const ri=regAt(c,r);if(ri>=0)room=REGDEF[ri].name;
  if(Math.hypot(P.x-c,P.y-r)<.45)collect(c,r);
  if(state!=='play')return;
@@ -757,7 +809,7 @@ function smoke(){bombT=7;combo=0;tickT=0;alarmT=0;sfx.bomb();toast('Smoke bomb! 
 function ko(g){combo++;const pts=200*2**(combo-1);score+=pts;g.state='down';g.timer=1.5;g.fallT=0;g.upT=0;
  g.face=g.faceT=Math.atan2(P.y-g.y,P.x-g.x);P.bashT=.3;P.bashDir=Math.atan2(g.y-P.y,g.x-P.x);shakeT=.28;
  hit.position.set((wx(P.x)+wx(g.x))/2,.7,(wz(P.y)+wz(g.y))/2);hit.life=0;toast('Shoulder check!  +'+pts);sfx.bash();sfx.ko();}
-function collisions(){if(state!=='play')return;
+function collisions(){if(state!=='play'||P.vent)return;
  for(const g of guards){if(g.state==='house'||g.state==='out'||g.state==='down')continue;
   const d=Math.hypot(P.x-g.x,P.y-g.y);
   if(g.state==='dazed'){if(d<.7)ko(g);continue;}
@@ -856,6 +908,8 @@ function visuals(dt){
  if(!zapping&&!down){c.body.rotation.x=0;c.body.scale.x=c.body.scale.z=1;}
  if(down){const k=Math.min(1,(1.2-timer)/.25);c.body.rotation.set(k*PI/2,0,0);c.body.scale.set(1,1,1);c.body.position.y=k*.12;
   koStars.position.set(wx(P.x),.95,wz(P.y));koStars.scale.set(.7,.7,1);koStars.material.rotation=t*3;}
+ c.g.position.y=0;ventVis();
+ for(const s of ventDust){if(s.life<.7){s.life+=dt;const k=s.life/.7;s.scale.set(.6+k*1.8,.4+k*1.2,1);s.position.y=.25+k*.35;s.material.opacity=.55*(1-k);}else s.material.opacity=0;}
  for(const g of guards)guardVis(g,dt,t);
  for(const r of rings){if(r.life>.6){r.material.opacity=0;continue;}r.life+=dt;const k=r.life/.6;r.scale.setScalar(1+k*6.5);r.material.opacity=.14*(1-k)*(1-k);}
  if(puff.life<1.2){puff.life+=dt;const k=puff.life/1.2;puff.scale.set(1+k*9,1+k*9,1);puff.material.opacity=.7*(1-k);}else puff.material.opacity=0;
@@ -883,7 +937,7 @@ function updCam(dt){
  if(mapMode&&!(state==='caught'&&tazer)||state==='title'||state==='over'||state==='clear'){const D=Math.max(25,30/asp)*1.04;const o=state==='title'?Math.sin(vclock*.15)*3:0;tx=o;ty=D*.94;tz=D*.36;lx=0;lz=.4;}
  else if(state==='caught'&&tazer){const k=asp<.8?.75:.55,px=(wx(P.x)+wx(tazer.x))/2,pz=(wz(P.y)+wz(tazer.y))/2;tx=px;ty=11*k;tz=pz+5.5*k;lx=px;lz=pz;}
  else{const k=asp<.8?1.3:1,px=wx(P.x),pz=wz(P.y);tx=px;ty=11*k;tz=pz+4.6*k;lx=px;lz=pz;}
- const far=Math.hypot(tx-cam.position.x,ty-cam.position.y,tz-cam.position.z),rate=state==='caught'?4.5*Math.max(1,far/6):4.5;
+ const far=Math.hypot(tx-cam.position.x,ty-cam.position.y,tz-cam.position.z),rate=state==='caught'?4.5*Math.max(1,far/6):P.vent?7:4.5;
  const a=1-Math.exp(-dt*rate);cam.position.x+=(tx-cam.position.x)*a;cam.position.y+=(ty-cam.position.y)*a;cam.position.z+=(tz-cam.position.z)*a;
  if(shakeT>0){shakeT-=dt;cam.position.x+=(Math.random()-.5)*shakeT*.9;cam.position.z+=(Math.random()-.5)*shakeT*.9;}
  camL.x+=(lx-camL.x)*a;camL.z+=(lz-camL.z)*a;cam.lookAt(camL.x,0,camL.z);
@@ -903,7 +957,7 @@ function big(txt,cls){const el=$('big');if(txt)el.textContent=txt;el.className=t
 function syncBtns(){$('bSneak').classList.toggle('on',sneakToggle);$('bBox').classList.toggle('on',P.box);$('bMap').classList.toggle('on',mapMode);}
 
 function resetPositions(){
- joy=null;aiming=false;thrCd=0;for(const st of stones){st.live=false;st.rest=0;st.m.visible=false;}Object.assign(P,{throwT:0,bashT:0,x:PSTART[0],y:PSTART[1],vx:0,vy:-1,face:-PI/2,faceT:-PI/2,box:false,blown:false,stepT:0,vented:false,moving:false});bombT=0;room='Lobby';
+ joy=null;aiming=false;thrCd=0;for(const st of stones){st.live=false;st.rest=0;st.m.visible=false;}Object.assign(P,{throwT:0,bashT:0,x:PSTART[0],y:PSTART[1],vx:0,vy:-1,face:-PI/2,faceT:-PI/2,box:false,blown:false,stepT:0,vented:false,vent:null,moving:false});bombT=0;room='Lobby';
  const rs=Math.max(.4,1-.15*(level-1));
  for(const g of guards){const[h0,h1]=g.def.home;Object.assign(g,{x:h0,y:h1,tx:h0,ty:h1,dx:0,dy:0,state:g.i===0?'patrol':'house',timer:g.def.rel*rs,sus:0,seeing:false,lost:0,wi:0,wpT:0,noiseCd:0,bumpT:0,face:g.i===0?PI:-PI/2,faceT:g.i===0?PI:-PI/2});}
  alarmT=0;for(const k of CAMS){k.sus=0;k.cool=0;k.seeing=false;}
@@ -936,7 +990,7 @@ function showCard(kind){
 let last=performance.now();
 function resume(){$('ov').hidden=true;state='play';last=performance.now();if(AC&&AC.state==='suspended')AC.resume();}
 function togglePause(){if(state==='play'){state='paused';showCard('pause');if(AC)AC.suspend();}else if(state==='paused')resume();}
-function toggleBox(){if(state!=='play'&&state!=='ready')return;P.box=!P.box;sfx.box();
+function toggleBox(){if((state!=='play'&&state!=='ready')||P.vent)return;P.box=!P.box;sfx.box();
  if(P.box){P.blown=guards.some(g=>g.seeing&&g.sus>.4);if(P.blown)toast('They saw you climb in!');}else P.blown=false;syncBtns();}
 function toggleSneak(){sneakToggle=!sneakToggle;syncBtns();}
 function toggleMap(){mapMode=!mapMode;syncBtns();}
