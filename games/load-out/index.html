@@ -221,9 +221,11 @@ function load(i){
   for(const b of loaded)dropBox(b);if(held)dropBox(held);
   loaded=[];held=null;counts={...lv.boxes};hist=[];won=false;saved.cur=L;save();
   stopParty();buildTruck();fit();orbit.r=orbit.r0;orbit.th=.62;orbit.el=.66;
-  $('modal').classList.remove('on');closeMenus();ui();
+  $('modal').classList.remove('on');closeMenus();ui();takeNext();
 }
 
+const order=()=>Object.keys(lv.boxes).sort((a,b)=>vol(dimsOf(b))-vol(dimsOf(a)));
+function takeNext(){if(held||won)return;const t=order().find(t=>counts[t]>0);if(t)take(t)}
 function take(t){
   if(won||!counts[t])return;
   const prev=held;if(held)putBack();
@@ -243,7 +245,7 @@ function shake(b){b.rzv+=9;b.sqv+=3}
 function drop(){
   if(!held)return;const b=held,[w,h,d]=b.dims,r=restY(w,d,b.x,b.z,Infinity,null);
   if(r+h>H)return shake(b);
-  push();b.y=r;b.state='falling';b.vy=Math.min(b.vel.y,0)-1;loaded.push(b);held=null;ui();
+  push();b.y=r;b.state='falling';b.vy=Math.min(b.vel.y,0)-1;loaded.push(b);held=null;ui();takeNext();
 }
 function pickUp(b){
   if(won)return;
@@ -295,7 +297,7 @@ function icon(t){
 }
 function ui(){
   $('lvlabel').textContent=`Level ${L+1}`;$('lvbtn').setAttribute('aria-label',`Level ${L+1}: ${lv.name}. Choose level`);
-  const types=Object.keys(lv.boxes).sort((a,b)=>vol(dimsOf(b))-vol(dimsOf(a)));
+  const types=order();
   const vis=types.filter(t=>counts[t]>0||(held&&held.type===t));
   $('tray').innerHTML=vis.length?vis.map(t=>`<button class="card" data-t="${t}" aria-pressed="${!!(held&&held.type===t)}" aria-label="${t.replace(/x/g,' by ')} box, ${counts[t]} on the curb">${icon(t)}<span>${t.replace(/x/g,'×')}</span>${counts[t]?`<b>×${counts[t]}</b>`:''}</button>`).join(''):'';
   const curb=Object.values(counts).reduce((a,n)=>a+n,0);$('nleft').textContent=curb;$('nleft').hidden=!curb;$('boxes').disabled=!vis.length;if(!vis.length)$('sheet').classList.remove('on');
