@@ -1,4 +1,4 @@
-# Game Lab
+# Code Lab
 
 Small browser game prototypes from [Reid Software](https://reidsoftware.com). Each game lives in its own folder under `games/` and runs as a static page, with no build step and nothing to install.
 
