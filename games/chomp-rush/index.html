@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Chewing Simulator: Chomp Rush</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a loud, gooey cartoon arcade game; the face is the whole screen.
+   IDEA: a toy dentist's model of a mouth that catches food thrown at it: chunky teeth, wet tongue, deep throat.
+   PICTURE: the 3D face fills a 9:19.5 portrait stage, letterboxed on a dark plum surround.
+   COLOUR and TYPE: skin, lip red, gum pink; menus on plum rgb(31,26,36); Nunito heavy + Barlow Condensed black titles.
+   LAYOUT: fixed 393x852 logical stage scaled to fit; score on top, mouthful + buttons at the bottom, HTML overlays for menus. */
+:root{color-scheme:dark;--menu:rgb(31,26,36);--ink:#fff;--green:#2fb54c;--orange:#f08a1e;--yellow:#ffd23f;--red:#ff4d4d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:radial-gradient(120% 90% at 50% 40%,#2b2030 0%,#120d15 70%);color:var(--ink);overflow:hidden;
+  font:16px/1.4 "Nunito",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:absolute;left:0;top:0;width:393px;height:852px;transform-origin:0 0;overflow:hidden;background:#1b0d12;box-shadow:0 20px 80px rgba(0,0,0,.6)}
+#view{position:absolute;inset:0;will-change:transform}
+#gl{position:absolute;left:0;top:0;width:393px;height:852px;display:block;touch-action:none}
+.hud{position:absolute;pointer-events:none}
+.sh{text-shadow:0 2px 0 rgba(0,0,0,.25),0 3px 12px rgba(0,0,0,.35)}
+#score{left:16px;top:10px;font:900 34px/1 "Nunito",system-ui;color:#fff;font-variant-numeric:tabular-nums}
+#combo{left:18px;top:48px;font:900 15px/1 "Nunito";color:#3b1a10;background:var(--yellow);padding:4px 8px;border-radius:999px;transform-origin:0 50%;transition:transform .15s}
+#combo.bump{transform:scale(1.25)}
+#course{left:50%;top:50px;transform:translateX(-50%);background:rgba(40,16,24,.55);border-radius:999px;padding:6px 12px 8px;text-align:center;width:150px}
+#course b{display:block;font:900 13px/1.1 "Barlow Condensed",system-ui;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+#course i{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.2);margin-top:4px;overflow:hidden}
+#course i s{display:block;height:100%;width:0;background:#fff;text-decoration:none}
+#fire{left:50%;top:94px;transform:translateX(-50%);font:900 15px/1 "Nunito";color:#fff;padding:6px 12px;border-radius:999px;background:linear-gradient(90deg,#ff3d1f,#ffb21f);box-shadow:0 0 18px rgba(255,90,20,.7);display:none}
+#lives{left:14px;top:750px;display:flex;gap:3px}
+#lives svg{display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+#lives svg.lost{opacity:.35}
+#bar{left:128px;top:750px;width:251px;height:28px;border-radius:9px;background:#3a3a3e;box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
+#barFill{position:absolute;left:2px;top:2px;height:24px;width:247px;border-radius:7px;transform-origin:0 50%;transform:scaleX(0);background:#3c3}
+#barLabel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 12px "Nunito";color:rgba(255,255,255,.9);letter-spacing:.06em;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+#bar.over{animation:throb .25s infinite alternate}
+@keyframes throb{to{box-shadow:0 0 0 3px #ff4d4d,0 0 18px #ff4d4d}}
+.btn{position:absolute;width:112px;height:48px;border-radius:12px;border:2px solid #fff;color:#fff;font:900 19px "Nunito",system-ui;
+  display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;pointer-events:auto;box-shadow:0 4px 0 rgba(0,0,0,.28);touch-action:none}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.btn kbd{font:800 10px "Nunito";opacity:.75;border:1px solid rgba(255,255,255,.6);border-radius:4px;padding:0 4px}
+.btn.off{filter:saturate(.35) brightness(.85)}
+#spitBtn{left:14px;top:792px;background:var(--orange)}
+#gulpBtn{left:267px;top:792px;background:var(--green)}
+#gulpBtn.ready{animation:ready 1s infinite}
+@keyframes ready{50%{box-shadow:0 4px 0 rgba(0,0,0,.28),0 0 0 4px rgba(255,255,255,.55)}}
+#hint{left:130px;top:796px;width:133px;text-align:center;font:800 13px/1.25 "Nunito";color:#3b1a10;opacity:.85;transition:opacity .5s}
+.topbtn{position:absolute;top:12px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.28);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:30}
+.topbtn:focus-visible{outline:3px solid #fff}
+#mute{right:12px}#pauseBtn{right:58px}
+#flash{position:absolute;inset:0;background:#f00;opacity:0;pointer-events:none}
+#pops{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pop{position:absolute;transform:translate(-50%,-50%);font:900 20px/1 "Nunito";color:#fff;white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.35),0 0 10px rgba(0,0,0,.35);animation:rise .9s ease-out forwards}
+.pop.snap{color:var(--yellow);font-size:26px}
+.pop.bad{color:#ff6a6a;font-size:24px}
+.pop.good{color:#8dff9a}
+.pop.small{font-size:15px}
+.pop.banner{font:900 40px/1 "Barlow Condensed";letter-spacing:.02em;animation:banner 1.8s ease-out forwards;text-align:center}
+.pop.banner small{display:block;font:800 16px "Nunito";letter-spacing:.08em;opacity:.85;margin-bottom:4px}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}30%{transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-140%) scale(1)}}
+@keyframes banner{0%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%)}}
+.ov{position:absolute;inset:0;display:none}
+.ov.on{display:block}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:var(--menu);z-index:50;font:800 20px "Nunito",system-ui}
+#loading small{font:600 14px "Nunito";opacity:.7}
+</style>
+<div id="stage">
+  <div id="view">
+    <canvas id="gl" width="393" height="852"></canvas>
+    <div id="hud">
+      <div id="score" class="hud sh">0</div>
+      <div id="combo" class="hud">×1</div>
+      <div id="course" class="hud"><b id="courseName">Appetizer</b><i><s id="courseBar"></s></i></div>
+      <div id="fire" class="hud">FIRE ×2</div>
+      <div id="lives" class="hud" aria-label="Teeth left"></div>
+      <div id="bar" class="hud"><div id="barFill"></div><div id="barLabel">MOUTHFUL</div></div>
+      <div id="hint" class="hud">Hold anywhere<br>to bite</div>
+      <button id="spitBtn" class="btn" type="button">Spit <kbd>S</kbd></button>
+      <button id="gulpBtn" class="btn" type="button">Gulp <kbd>G</kbd></button>
+      <div id="pops"></div>
+    </div>
+    <div id="flash"></div>
+  </div>
+  <button id="pauseBtn" class="topbtn" type="button" aria-label="Pause" title="Pause (P)"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
+  <button id="mute" class="topbtn" type="button" aria-label="Mute sound" title="Mute (M)"></button>
+  <div id="loading">Warming up the jaw…<small>loading 3D engine</small></div>
+
+  <!-- WELCOME -->
+  <style>
+  #welcome .gap{position:absolute;left:0;right:0;top:290px;height:349px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+  .title{font:900 64px/52px "Barlow Condensed","Avenir Next Condensed",system-ui;text-align:center;color:#fff;text-shadow:0 4px 14px rgba(0,0,0,.45),0 2px 0 rgba(0,0,0,.25);letter-spacing:.01em}
+  .title span{display:block}
+  .title em{display:block;font:900 22px/1 "Nunito";font-style:normal;color:var(--yellow);letter-spacing:.12em;margin-top:6px}
+  .cap{width:100%;max-width:220px;padding:14px 0;border-radius:999px;border:0;background:var(--green);color:#fff;font:900 22px "Nunito",system-ui;cursor:pointer;box-shadow:0 5px 0 #1c7b31,0 10px 24px rgba(0,0,0,.35)}
+  .cap:active{transform:translateY(3px);box-shadow:0 2px 0 #1c7b31}
+  .cap.alt{background:rgba(255,255,255,.14);box-shadow:none;font-size:18px;padding:12px 0}
+  .cap:focus-visible,.link:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  .link{background:none;border:0;color:rgba(255,255,255,.85);font:800 16px "Nunito",system-ui;text-decoration:underline;cursor:pointer;padding:6px 12px}
+  .best{font:800 14px "Nunito";color:rgba(255,255,255,.75)}
+  </style>
+  <div id="welcome" class="ov">
+    <div class="gap">
+      <div class="title"><span>CHEWING</span><span>SIMULATOR</span><em>CHOMP RUSH</em></div>
+      <button class="cap" id="startBtn" type="button">Play</button>
+      <button class="link" id="howBtn" type="button">How to play</button>
+      <div class="best" id="bestLine"></div>
+    </div>
+  </div>
+
+  <!-- HOW TO PLAY -->
+  <style>
+  #howto{background:rgba(0,0,0,.62);cursor:pointer}
+  #howto svg{position:absolute;inset:0;width:393px;height:852px;pointer-events:none}
+  #howto .layer{transition:opacity .25s}
+  .card{position:absolute;left:50%;background:#fff;color:#1d1720;border-radius:18px;padding:20px;box-shadow:0 14px 40px rgba(0,0,0,.45);transform:translate(-50%,-50%)}
+  .card h2{margin:0 0 6px;font:900 28px/1 "Barlow Condensed",system-ui;text-transform:uppercase}
+  .card p{margin:0 0 14px;font:600 17px/1.35 "Nunito",system-ui}
+  .card .foot{display:flex;justify-content:space-between;align-items:center;font:700 13px "Nunito";color:#7b7080}
+  .card .icons{display:flex;gap:6px;margin:-4px 0 12px}.card .icons img{width:44px;height:44px;object-fit:contain}
+  .dots{display:flex;gap:6px}.dots i{width:7px;height:7px;border-radius:50%;background:#d8d0dc}.dots i.on{background:#1d1720}
+  #skip{position:absolute;right:104px;top:14px;background:none;border:0;color:rgba(255,255,255,.85);font:800 16px "Nunito";cursor:pointer;padding:10px}
+  </style>
+  <div id="howto" class="ov">
+    <div class="layer" id="howLayer"><svg id="howSvg" viewBox="0 0 393 852"></svg><div id="howCard"></div></div>
+    <button id="skip" type="button">Skip</button>
+  </div>
+
+  <!-- COUNTDOWN -->
+  <style>
+  #countdown{background:rgba(0,0,0,.4);pointer-events:none;display:none;align-items:center;justify-content:center}
+  #countdown.on{display:flex}
+  .num{position:absolute;font:900 120px/1 "Nunito","Arial Rounded MT Bold",system-ui;color:#fff;text-shadow:0 8px 30px rgba(0,0,0,.4);animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+  .num.go{color:#47d266}
+  .num.out{animation:fade .25s forwards}
+  @keyframes pop{from{transform:scale(1.8);opacity:0}to{transform:scale(1);opacity:1}}
+  @keyframes fade{to{opacity:0;transform:scale(.8)}}
+  </style>
+  <div id="countdown" class="ov"></div>
+
+  <!-- PAUSE -->
+  <style>
+  #pause{background:rgba(20,10,16,.72);z-index:40}
+  #pause .box{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px}
+  #pause h2{margin:0 0 6px;font:900 48px/1 "Barlow Condensed"}
+  </style>
+  <div id="pause" class="ov"><div class="box"><h2>PAUSED</h2><button class="cap" id="resumeBtn" type="button">Resume</button><button class="cap alt" id="quitBtn" type="button">Quit to menu</button></div></div>
+
+  <!-- GAME OVER -->
+  <style>
+  #over{background:rgba(0,0,0,.66)}
+  #over .stack{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px}
+  #over h2{margin:0;font:900 44px/1 "Barlow Condensed";text-align:center}
+  #over .quip{margin:-8px 0 0;font:600 17px/1.3 "Nunito";color:rgba(255,255,255,.8);text-align:center;max-width:320px}
+  .big{font:900 64px/1 "Nunito";color:var(--yellow);font-variant-numeric:tabular-nums;text-shadow:0 4px 18px rgba(0,0,0,.4)}
+  .newbest{font:900 14px "Nunito";color:#3b1a10;background:var(--yellow);padding:4px 10px;border-radius:999px;margin-top:-6px;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+  .rcard{width:100%;max-width:330px;background:rgba(255,255,255,.1);border-radius:14px;padding:14px 16px}
+  .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
+  .stats div{display:flex;justify-content:space-between;font:700 15px "Nunito";color:rgba(255,255,255,.8)}
+  .stats b{color:#fff;font-weight:900;font-variant-numeric:tabular-nums}
+  .eaten{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.15)}
+  .eaten span{display:flex;align-items:center;gap:2px;font:900 15px "Nunito"}
+  .eaten img{width:34px;height:34px;object-fit:contain}
+  .eaten em{font:700 14px "Nunito";color:rgba(255,255,255,.6);font-style:normal}
+  .row2{display:flex;gap:12px;width:100%;max-width:330px}.row2 .cap{flex:1}
+  </style>
+  <div id="over" class="ov"><div class="stack" id="overStack"></div></div>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/planck@1.0.6/dist/planck.min.js"></script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+{
+const pl = window.planck;
+
+/* =====================================================================
+   CONFIG — every tuning number lives here
+   ===================================================================== */
+const W = 393, H = 852, OFFSET = 120;
+const CFG = {
+  foodRadius: 0.06 * W,
+  pxPerMeter: 30,
+  gravity: 1300,
+  maxSpeed: 250,                       // px/s cap on food in the mouth
+  food: { restitution: .3, friction: .3, damping: .1, density: 1, bullet: false },
+  jawBody: { restitution: .2, friction: .5, heightFrac: .95 },
+  jaw: { closeSpeed: 3000, openSpeed: 1900, grindAmp: .05 * W, grindFreq: 13 },
+  bite: { padExtra: 4, gapMax: 4, impactSlack: 6, settle: .03 },
+  grindHit: .3,                        // seconds of held grinding per hit on chewy food
+  snap: { after: .2, before: .06, bounceFrac: .7, points: 30 },
+  points: { split: 10, mush: 5, bigGulp: 12, megaGulp: 25 },
+  comboMax: 5,
+  capacity: 26,                        // mouthful capacity, in units of foodRadius² (area / π)
+  choke: { grace: .7, flashAlpha: .32, flashHold: .25, flashFade: .3 },
+  gulp: { duration: .65, fade: .55, cooldown: .25 },
+  spit: { cooldown: .5 },
+  fire: { duration: 6, mult: 2 },
+  lives: 5,
+  courseLen: 26,                       // seconds per course
+  loopSpeedup: .84,                    // toss interval multiplier each time the menu loops
+  flight: { dur: 1.05, minDur: .72, startZ: 380, arc: 120, hoverZ: 175, dive: .2 }, // stays in front of the face (eyes ≈ z 120) until over the mouth, then dives in for the last 20%
+  frontZ: 130,                         // flyers (bounces, spits) start in front of teeth and lips
+  countdown: { step: .7, go: .5 },
+  shatter: { resultsDelay: 2.0, shakeDur: .8, shakeAmp: 5 },
+  crumbs: { radiusFrac: .2, speedMin: 25, speedMax: 45, spreadDeg: 126, maxLive: 36, burstsPerSec: 4, burstBank: 3, perBurst: [2, 3] },
+  split: { areaKeep: .8 },             // every split keeps at most 80% of the area: food visibly shrinks
+  physics: { maxSubsteps: 2, velIters: 6, posIters: 2, ccd: false },
+  render: { maxPixelRatio: 2, minPixelRatio: .6, shadowMap: 1024 },
+};
+const fr = CFG.foodRadius, S = CFG.pxPerMeter;
+
+/* Layout (y-down logical px) */
+const L = {};
+L.throat = { x: W / 2, y: .54 * H };
+L.tongueW = .48 * W; L.tongueH = L.tongueW * 835 / 857;
+L.tongueAnchor = { x: W / 2, y: .67 * H - OFFSET };
+L.lowerW = 1.30 * W; L.lowerH = L.lowerW * 2444 / 2048; L.lowerRest = { x: W / 2, y: 1.20 * H - OFFSET };
+L.upperW = 1.15 * W; L.upperH = L.upperW * 1979 / 2048; L.upperC = { x: W / 2, y: .25 * H - OFFSET };
+L.eyes = { x: W / 2, y: .305 * H - OFFSET, w: .75 * W };
+L.lowerBody = { w: L.lowerW, h: L.lowerH * CFG.jawBody.heightFrac };
+L.upperBody = { w: L.upperW, h: L.upperH * CFG.jawBody.heightFrac };
+L.mouthFloorY = L.lowerRest.y - L.lowerBody.h / 2;
+L.mouthCeilingY = L.upperC.y + L.upperBody.h / 2;
+L.wallL = .10 * W; L.wallR = .90 * W;
+L.jawMinY = L.mouthCeilingY + fr + L.lowerBody.h / 2;
+L.landY = L.mouthCeilingY + 58;
+
+/* =====================================================================
+   FOODS — each level is what one more break turns the piece into; the last level is "mush"
+   hp: bites a piece absorbs at that level before breaking (default 1)
+   chewy: only grinding (holding the bite shut) breaks it
+   ===================================================================== */
+const rgb = (r, g, b) => [r, g, b];
+const GUMMY_COLORS = [{ name: 'green', color: rgb(.45, .85, .3) }, { name: 'orange', color: rgb(1, .55, .15) }, { name: 'yellow', color: rgb(1, .85, .2) }];
+const FOODS = {
+  lettuce: { name: 'Lettuce', size: 1.25, pts: 20, color: rgb(.55, .85, .45), crunch: 'lettuce',
+    levels: [{ art: 'lettuce1', wh: .5 }, { n: 3, art: 'lettuce2', wh: .667 }, { n: 2, art: 'lettuce4' }] },
+  carrot: { name: 'Carrot', size: .8, pts: 30, color: rgb(.95, .55, .2), pile: 'carrot',
+    levels: [{ art: 'carrot1', wh: 3 }, { variants: [{ art: 'carrot2', wh: 2 }, { art: 'carrot3' }] }, { n: 2, art: 'carrot5' }, { n: 2, art: 'carrot6' }] },
+  almond: { name: 'Almond', size: .85, pts: 25, color: rgb(.4, .25, .15), pile: 'carrot',
+    levels: [{ art: 'almond', hp: 2 }, { n: 2, art: 'almondBit' }, { n: 2, art: 'almondBit' }] },
+  gummy: { name: 'Gummy bear', size: .9, pts: 30, chewy: true, color: rgb(1, .55, .15), colors: GUMMY_COLORS, rotateWholeBody: true, pile: 'gummy',
+    levels: [{ art: 'gummy1', wh: .67 }, { variants: [{ art: 'gummy2a' }, { art: 'gummy2b' }] }, { n: 2, alts: [{ art: 'gummy3a' }, { art: 'gummy3b' }] }, { n: 1, art: 'gummy6' }] },
+  steak: { name: 'Steak', size: 1.9, pts: 80, chewy: true, color: rgb(.55, .2, .2),
+    levels: [{ art: 'steak1', wh: 1.45, rot: 0, hp: 2 }, { n: 3, art: 'steakChunk' }, { n: 2, art: 'steakChunk' }, { n: 2, art: 'steakChunk' }] },
+  ice: { name: 'Ice', size: .95, pts: 25, melts: 5, color: rgb(.78, .9, 1), pile: 'carrot',
+    levels: [{ art: 'ice', hp: 2 }, { n: 2, art: 'iceBit' }, { n: 2, art: 'iceBit' }] },
+  jawbreaker: { name: 'Jawbreaker', size: 1.35, pts: 100, color: rgb(.9, .9, .94), rotateWholeBody: true,
+    levels: [{ art: 'jb1', hp: 4 }, { variants: [{ art: 'jbHalf', wh: 1.19 }, { art: 'jbHalf', wh: 1.27 }], hp: 2 }, { n: 2, art: 'jbChunk' }, { n: 2, art: 'jbChunk' }] },
+  chili: { name: 'Chili', size: .62, pts: 20, power: 'fire', color: rgb(.9, .15, .1),
+    levels: [{ art: 'chili', wh: 2.4 }, { n: 3, art: 'chiliBit' }] },
+  bone: { name: 'Bone', size: .7, pts: 0, hazard: true, color: rgb(.95, .9, .8), rotateWholeBody: true,
+    levels: [{ art: 'bone', wh: 2.6 }] },
+};
+for (const [id, f] of Object.entries(FOODS)) f.id = id;
+const MENU_ORDER = ['lettuce', 'carrot', 'almond', 'gummy', 'steak', 'ice', 'jawbreaker', 'chili', 'bone'];
+const PILES = {
+  carrot: [{ x: -.145, y: .164, deg: -14 }, { x: .145, y: .182, deg: 11 }, { x: 0, y: -.109, deg: -4 }],
+  gummy: [{ x: -.23, y: .17, deg: -18 }, { x: .23, y: .19, deg: 15 }, { x: 0, y: -.109, deg: -4 }],
+};
+/* Courses: a weighted menu, how often food is thrown (start → end of course), bone chance, and handfuls */
+const COURSES = [
+  { name: 'Appetizer', menu: { lettuce: 3, carrot: 3, almond: 2 }, every: [1.9, 1.4], bones: 0, multi: { almond: [2, 3] } },
+  { name: 'Snacks', menu: { gummy: 4, almond: 2, ice: 2, chili: 1 }, every: [1.6, 1.15], bones: .08, multi: { gummy: [2, 3], almond: [2, 3] } },
+  { name: 'Main course', menu: { steak: 2, carrot: 3, lettuce: 2, chili: 1 }, every: [1.8, 1.25], bones: .13, multi: { carrot: [1, 2] } },
+  { name: 'Dessert', menu: { jawbreaker: 2, gummy: 3, ice: 3, chili: 1 }, every: [1.5, 1.05], bones: .15, multi: { gummy: [2, 3] } },
+];
+
+/* =====================================================================
+   helpers
+   ===================================================================== */
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const randInt = (a, b) => Math.floor(rand(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = t => 1 - (1 - t) * (1 - t);
+const easeInOut = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const mulberry = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const X = px => px - W / 2, Y = py => H / 2 - py;      // logical px -> world
+const srgb = (c) => new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace);
+const hex = h => new THREE.Color(h);
+const rectC = (cx, cy, w, h) => ({ x0: cx - w / 2, x1: cx + w / 2, y0: cy - h / 2, y1: cy + h / 2 });
+const hit = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+const inside = (x, y, r) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
+
+/* =====================================================================
+   RENDERER / SCENE
+   ===================================================================== */
+const canvas = document.getElementById('gl');
+const stageEl = document.getElementById('stage');
+const viewEl = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = hex(0x1b0d12);
+const FOV = 28, CAMD = (H / 2) / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+const camera = new THREE.PerspectiveCamera(FOV, W / H, 50, 6000);
+camera.position.set(0, 0, CAMD);
+
+scene.add(new THREE.HemisphereLight(0xfff3ea, 0x6a2a38, 1.35));
+const key = new THREE.DirectionalLight(0xfff0dd, 2.1);
+key.position.set(-380, 560, 1300);
+key.castShadow = true;
+key.shadow.mapSize.set(CFG.render.shadowMap, CFG.render.shadowMap);
+Object.assign(key.shadow.camera, { left: -360, right: 360, top: 520, bottom: -520, near: 200, far: 3200 });
+key.shadow.bias = -0.0006; key.shadow.normalBias = 1.2;
+scene.add(key);
+const rim = new THREE.DirectionalLight(0xffc6b8, .6); rim.position.set(500, -200, 600); scene.add(rim);
+const mouthLight = new THREE.PointLight(0xffb39c, 9000, 900, 1.6); mouthLight.position.set(0, Y(470), 260); scene.add(mouthLight);
+
+function resize() {
+  const vw = innerWidth, vh = innerHeight;
+  const s = Math.min(vw / W, vh / H);
+  stageEl.style.transform = `translate(${(vw - W * s) / 2}px,${(vh - H * s) / 2}px) scale(${s})`;
+  stageEl.dataset.scale = s;
+  PR.max = Math.min(CFG.render.maxPixelRatio, (devicePixelRatio || 1) * s);
+  PR.cur = PR.cur ? Math.min(PR.cur, PR.max) : PR.max;
+  applyPR();
+}
+/* dynamic resolution: drop pixel ratio when frames run long, creep back up when there's headroom */
+const PR = { max: 1, cur: 0, ema: 16.7, lastAdj: 0, lastDrop: -1e9 };
+function applyPR() { renderer.setPixelRatio(PR.cur); renderer.setSize(W, H, false); }
+function adaptResolution(now, ms) {
+  if (ms > 250 || G.fixedSteps) return;
+  PR.ema += (ms - PR.ema) * .05;
+  if (now - PR.lastAdj < 1200) return;
+  if (PR.ema > 22 && PR.cur > CFG.render.minPixelRatio) { PR.cur = Math.max(CFG.render.minPixelRatio, PR.cur * .8); PR.lastDrop = PR.lastAdj = now; applyPR(); }
+  else if (PR.ema < 17.5 && PR.cur < PR.max && now - PR.lastDrop > 10000) { PR.cur = Math.min(PR.max, PR.cur * 1.1); PR.lastAdj = now; applyPR(); }
+}
+addEventListener('resize', resize); resize();
+
+/* ---------- materials ---------- */
+const M = {
+  skin: new THREE.MeshStandardMaterial({ color: 0xf2ad86, roughness: .55}),
+  lip: new THREE.MeshStandardMaterial({ color: 0xd24a5c, roughness: .3}),
+  gum: new THREE.MeshStandardMaterial({ color: 0xe56a7d, roughness: .45 }),
+  tooth: new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: .22}),
+  eye: new THREE.MeshStandardMaterial({ color: 0xfbfbf7, roughness: .15}),
+  iris: new THREE.MeshStandardMaterial({ color: 0x3f87d8, roughness: .3 }),
+  pupil: new THREE.MeshStandardMaterial({ color: 0x0d0a10, roughness: .2 }),
+  glint: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+  brow: new THREE.MeshStandardMaterial({ color: 0x5a3322, roughness: .8 }),
+  tongue: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42}),
+  cavity: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, side: THREE.BackSide }),
+  throatHole: new THREE.MeshBasicMaterial({ color: 0x14030a }),
+  uvula: new THREE.MeshStandardMaterial({ color: 0xc8475d, roughness: .35}),
+  blush: new THREE.MeshBasicMaterial({ color: 0xff6f7f, transparent: true, opacity: .25, depthWrite: false }),
+  sweat: new THREE.MeshStandardMaterial({ color: 0x9fd8ff, roughness: .05, transparent: true, opacity: .85 }),
+  nostril: new THREE.MeshStandardMaterial({ color: 0x9c4b3e, roughness: .8 }),
+  shard: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .25}),
+  backdrop: new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(89 / 255, 48 / 255, 64 / 255, THREE.SRGBColorSpace) }),
+};
+M.backdrop.toneMapped = false;
+
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function crackTex(seed) {
+  const R = mulberry(seed);
+  return canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(70,50,45,.85)'; g.lineCap = 'round';
+    const branch = (x, y, a, len, lw) => {
+      g.lineWidth = lw; g.beginPath(); g.moveTo(x, y);
+      for (let i = 0; i < 6; i++) { a += (R() - .5) * 1.1; x += Math.cos(a) * len / 6; y += Math.sin(a) * len / 6; g.lineTo(x, y); if (R() < .3 && lw > 1.2) branch(x, y, a + (R() - .5) * 2, len * .45, lw * .6); }
+      g.stroke();
+    };
+    branch(30 + R() * 70, 0, Math.PI / 2 + (R() - .5) * .6, 120, 3.2);
+    branch(R() * 128, 128, -Math.PI / 2 + (R() - .5) * .8, 70, 2.2);
+  });
+}
+const CRACK = [crackTex(3), crackTex(11), crackTex(29)].map(t => { t.offset.set(.5, .5); return t; });
+const toothCracked = CRACK.map(t => { const m = M.tooth.clone(); m.map = t; return m; });
+
+/* vertex color helper */
+function paint(geo, fn) {
+  const p = geo.attributes.position, c = new Float32Array(p.count * 3), col = new THREE.Color();
+  for (let i = 0; i < p.count; i++) { fn(col, p.getX(i), p.getY(i), p.getZ(i), i); c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b; }
+  geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); return geo;
+}
+function mergeGeos(parts) { // [{g, m}] -> non-indexed merged geometry (keeps color attr if all have it)
+  const gs = parts.map(({ g, m }) => { const n = (g.index ? g.toNonIndexed() : g.clone()); if (m) n.applyMatrix4(m); return n; });
+  let total = 0; gs.forEach(g => total += g.attributes.position.count);
+  const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), hasC = gs.every(g => g.attributes.color), col = hasC ? new Float32Array(total * 3) : null;
+  let o = 0;
+  gs.forEach(g => { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); if (hasC) col.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; g.dispose(); });
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  if (hasC) out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return out;
+}
+const mat4 = (x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) =>
+  new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
+function roundRectShape(w, h, r) {
+  const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r);
+  s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+
+/* =====================================================================
+   FACE
+   ===================================================================== */
+const faceRoot = new THREE.Group(); scene.add(faceRoot);
+
+// --- mouth cavity (throat) ---
+const cavityGeo = new THREE.SphereGeometry(1, 56, 36, 0, Math.PI * 2, 0, Math.PI / 2);
+cavityGeo.rotateX(-Math.PI / 2);
+paint(cavityGeo, (c, x, y, z) => { const d = -z; c.copy(hex(0xc2475a)).lerp(hex(0x3a0a16), Math.pow(d, 1.4)); if (y > .5) c.lerp(hex(0xd96a78), (y - .5) * .5); });
+const cavity = new THREE.Mesh(cavityGeo, M.cavity);
+cavity.scale.set(215, 270, 330); cavity.position.set(0, Y(455), 24); cavity.receiveShadow = true;
+faceRoot.add(cavity);
+const hole = new THREE.Mesh(new THREE.CircleGeometry(1, 40), M.throatHole);
+hole.scale.set(46, 60, 1); hole.position.set(0, Y(L.throat.y + 10), -292); faceRoot.add(hole);
+const uvula = new THREE.Mesh(new THREE.SphereGeometry(16, 24, 18), M.uvula);
+uvula.scale.set(1, 1.7, .9); uvula.position.set(0, Y(338), -240); uvula.castShadow = true; faceRoot.add(uvula);
+const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(W + 40, 520), M.backdrop);
+backdrop.position.set(0, Y(470), -4); backdrop.visible = false; faceRoot.add(backdrop);
+
+// --- tongue ---
+function tongueGeo(under) {
+  const g = new THREE.SphereGeometry(1, 48, 32);
+  g.translate(0, -1, 0);
+  const R = mulberry(under ? 7 : 5);
+  paint(g, (c, x, y, z) => {
+    c.copy(hex(under ? 0xf09aa8 : 0xe2707f));
+    if (z > 0) {
+      if (!under && Math.abs(x) < .07 && y < -.15 && y > -1.75) c.lerp(hex(0xb44658), .55 * (1 - Math.abs(x) / .07));
+      if (under) {
+        const v1 = Math.abs(x - .32 - .05 * Math.sin(y * 6)), v2 = Math.abs(x + .32 + .05 * Math.sin(y * 6));
+        if (Math.min(v1, v2) < .035 && y < -.3) c.lerp(hex(0x7f6aa8), .55);
+        if (Math.abs(x) < .05 && y < -1.0) c.lerp(hex(0xd8687a), .6);
+      } else c.offsetHSL(0, 0, (R() - .5) * .05);
+    } else c.multiplyScalar(.75);
+  });
+  return g;
+}
+const tongueGroup = new THREE.Group(); faceRoot.add(tongueGroup);
+const tongueTop = new THREE.Mesh(tongueGeo(false), M.tongue);
+const tongueUnder = new THREE.Mesh(tongueGeo(true), M.tongue);
+for (const t of [tongueTop, tongueUnder]) { t.scale.set(L.tongueW / 2, L.tongueH / 2, 24); t.receiveShadow = true; t.castShadow = true; t.rotation.x = -.06; tongueGroup.add(t); }
+tongueUnder.visible = false;
+tongueGroup.position.set(X(L.tongueAnchor.x), Y(L.tongueAnchor.y), -66);
+
+// --- teeth builder ---
+const toothShape = roundRectShape(1, 1, .32);
+const toothGeo = new THREE.ExtrudeGeometry(toothShape, { depth: .5, bevelEnabled: true, bevelThickness: .25, bevelSize: .12, bevelSegments: 3, curveSegments: 8 });
+toothGeo.translate(0, -.5, -.25); // pivot at root (top)
+function teethRow(n, x0, x1, tipY, rootY, z, upper) {
+  const grp = new THREE.Group(), teeth = [];
+  const span = x1 - x0, tw = span / n;
+  for (let i = 0; i < n; i++) {
+    const cx = x0 + tw * (i + .5), dx = cx - W / 2;
+    const big = upper && (i === n / 2 - 1 || i === n / 2) ? 1.08 : 1;
+    const len = (Math.abs(tipY - rootY)) * big;
+    const m = new THREE.Mesh(toothGeo, M.tooth);
+    m.castShadow = true; m.receiveShadow = true;
+    // root at rootY, tip at tipY
+    m.scale.set(tw - 3, len, 18);
+    m.position.set(X(cx), Y(rootY) + (upper ? 0 : 0), z - .00011 * dx * dx);
+    if (!upper) { m.rotation.z = Math.PI; }
+    if (upper && big > 1) m.position.y += (len - Math.abs(tipY - rootY)); // keep tip at the collision line
+    m.rotation.y = -dx * .0016;
+    m.userData = { baseLen: len, baseY: m.position.y };
+    grp.add(m); teeth.push(m);
+  }
+  return { grp, teeth };
+}
+
+// --- upper face ---
+const upperGroup = new THREE.Group(); faceRoot.add(upperGroup);
+const openMouth = [];   // lips, gums and teeth of the open mouth; swapped for closedMouth during a gulp
+let upperSlab = null;
+{
+  const s = new THREE.Shape();
+  const P = (px, py) => [X(px), Y(py)];
+  s.moveTo(...P(-90, -330)); s.lineTo(...P(W + 90, -330)); s.lineTo(...P(W + 90, 760)); s.lineTo(...P(.955 * W, 760));
+  s.quadraticCurveTo(...P(.93 * W, 380), ...P(.86 * W, 268));
+  s.quadraticCurveTo(...P(.5 * W, 236), ...P(.14 * W, 268));
+  s.quadraticCurveTo(...P(.07 * W, 380), ...P(.045 * W, 760));
+  s.lineTo(...P(-90, 760)); s.lineTo(...P(-90, -330));
+  const g = new THREE.ExtrudeGeometry(s, { depth: 50, bevelEnabled: true, bevelThickness: 14, bevelSize: 13, bevelSegments: 5, curveSegments: 40 });
+  const m = new THREE.Mesh(g, M.skin); m.position.z = -14; m.castShadow = true; m.receiveShadow = true; upperGroup.add(m);
+  upperSlab = m;
+  // lip along the mouth edge
+  const lipPath = new THREE.CatmullRomCurve3([
+    [.05 * W, 690], [.07 * W, 470], [.105 * W, 330], [.16 * W, 268], [.32 * W, 250], [.5 * W, 247], [.68 * W, 250], [.84 * W, 268], [.895 * W, 330], [.93 * W, 470], [.95 * W, 690],
+  ].map(([x, y]) => new THREE.Vector3(X(x), Y(y), 52)));
+  const lip = new THREE.Mesh(new THREE.TubeGeometry(lipPath, 120, 14, 14, false), M.lip); lip.castShadow = true; upperGroup.add(lip);
+  // upper gum behind teeth
+  const gum = new THREE.Mesh(new THREE.CapsuleGeometry(16, .78 * W, 6, 20), M.gum);
+  gum.rotation.z = Math.PI / 2; gum.position.set(0, Y(262), 22); gum.scale.set(1, 1, 1); upperGroup.add(gum);
+  openMouth.push(lip, gum);
+}
+const upperTeeth = teethRow(8, .125 * W, .875 * W, L.mouthCeilingY, 248, 36, true);
+upperGroup.add(upperTeeth.grp);
+openMouth.push(upperTeeth.grp);
+
+// --- closed mouth (shown while gulping): a skin plate over the opening and one pair of pressed lips ---
+function taperTube(pts, z, rMax, rMin, squashY) {
+  const curve = new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(X(x), Y(y), z)));
+  const segs = 64, radial = 16, geo = new THREE.TubeGeometry(curve, segs, 1, radial, false), pos = geo.attributes.position;
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs, c = curve.getPointAt(u), r = rMin + (rMax - rMin) * Math.pow(Math.sin(Math.PI * u), .55);
+    for (let j = 0; j <= radial; j++) {
+      const k = i * (radial + 1) + j;
+      pos.setXYZ(k, c.x + (pos.getX(k) - c.x) * r, c.y + (pos.getY(k) - c.y) * r * squashY, c.z + (pos.getZ(k) - c.z) * r * .8);
+    }
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+const closedMouth = new THREE.Group(); closedMouth.visible = false; upperGroup.add(closedMouth);
+{
+  // one seamless face with no mouth hole: no slab edges anywhere while the mouth is shut
+  const s = new THREE.Shape(), P = (px, py) => [X(px), Y(py)];
+  s.moveTo(...P(-90, -330)); s.lineTo(...P(W + 90, -330)); s.lineTo(...P(W + 90, 1300)); s.lineTo(...P(-90, 1300)); s.lineTo(...P(-90, -330));
+  const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 50, bevelEnabled: true, bevelThickness: 14, bevelSize: 13, bevelSegments: 3 }), M.skin);
+  slab.position.z = -14; slab.receiveShadow = true; closedMouth.add(slab);
+}
+{
+  // pressed, slightly smiling lips
+  const seam = [[.24 * W, 287], [.37 * W, 293], [.5 * W, 295], [.63 * W, 293], [.76 * W, 287]];
+  const upLip = new THREE.Mesh(taperTube(seam.map(([x, y]) => [x, y - 10]), 60, 13, 3.5, .85), M.lip);
+  const loLip = new THREE.Mesh(taperTube(seam.map(([x, y]) => [x, y + 11]), 59, 15.5, 3.5, .85), M.lip);
+  upLip.castShadow = loLip.castShadow = true;
+  const line = new THREE.Mesh(taperTube(seam, 64, 2.4, 1, 1), new THREE.MeshBasicMaterial({ color: 0x6a1626 }));
+  closedMouth.add(upLip, loLip, line);
+}
+// nose
+{
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(30, 32, 24), M.skin);
+  nose.scale.set(1.25, .9, 1); nose.position.set(0, Y(208), 78); nose.castShadow = true; upperGroup.add(nose);
+  for (const sx of [-1, 1]) {
+    const wing = new THREE.Mesh(new THREE.SphereGeometry(15, 20, 16), M.skin); wing.position.set(sx * 30, Y(218), 64); upperGroup.add(wing);
+    const n = new THREE.Mesh(new THREE.SphereGeometry(7, 14, 10), M.nostril); n.scale.set(1.3, .7, .5); n.position.set(sx * 14, Y(228), 92); upperGroup.add(n);
+  }
+}
+// blush + cheeks (cheeks puff during a gulp)
+const blushes = [], cheeks = [];
+for (const sx of [-1, 1]) {
+  const b = new THREE.Mesh(new THREE.CircleGeometry(34, 32), M.blush); b.scale.set(1.25, .8, 1); b.position.set(sx * 138, Y(218), 52); upperGroup.add(b); blushes.push(b);
+  const ch = new THREE.Mesh(new THREE.SphereGeometry(70, 32, 24), M.skin); ch.position.set(sx * (W / 2 + 6), Y(430), -10); ch.scale.set(.9, 1.4, .5); ch.castShadow = true; upperGroup.add(ch); cheeks.push(ch);
+}
+// eyes
+const EYE_R = 54;
+const eyes = [];
+for (const sx of [-1, 1]) {
+  const g = new THREE.Group(); g.position.set(sx * 76, Y(L.eyes.y), 58); upperGroup.add(g);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(EYE_R, 40, 30), M.eye); ball.castShadow = true; g.add(ball);
+  const pivot = new THREE.Group(); g.add(pivot);
+  const iris = new THREE.Mesh(new THREE.SphereGeometry(EYE_R * 1.006, 36, 10, 0, Math.PI * 2, 0, .5), M.iris); iris.rotation.x = Math.PI / 2; pivot.add(iris);
+  const pupil = new THREE.Mesh(new THREE.SphereGeometry(EYE_R * 1.012, 28, 8, 0, Math.PI * 2, 0, .24), M.pupil); pupil.rotation.x = Math.PI / 2; pivot.add(pupil);
+  const pupilSmall = new THREE.Mesh(new THREE.SphereGeometry(EYE_R * 1.012, 28, 8, 0, Math.PI * 2, 0, .14), M.pupil); pupilSmall.rotation.x = Math.PI / 2; pupilSmall.visible = false; pivot.add(pupilSmall);
+  const glint = new THREE.Mesh(new THREE.SphereGeometry(6, 12, 8), M.glint); glint.position.set(-14, 16, EYE_R * .95); pivot.add(glint);
+  const lidU = new THREE.Mesh(new THREE.SphereGeometry(EYE_R * 1.07, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), M.skin); lidU.material = M.skin; g.add(lidU);
+  const lidL = new THREE.Mesh(new THREE.SphereGeometry(EYE_R * 1.065, 40, 20, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.skin); g.add(lidL);
+  lidU.castShadow = true;
+  const brow = new THREE.Mesh(new THREE.CapsuleGeometry(7, 56, 6, 12), M.brow); brow.rotation.z = Math.PI / 2; brow.position.set(0, EYE_R + 26, 6); g.add(brow);
+  eyes.push({ g, pivot, lidU, lidL, brow, sx, pupil, pupilSmall, iris });
+}
+M.skin.side = THREE.DoubleSide;
+const sweat = new THREE.Mesh(new THREE.SphereGeometry(10, 20, 16), M.sweat);
+sweat.scale.set(1, 1.5, .7); sweat.position.set(X(.86 * W), Y(78), 70); sweat.visible = false; upperGroup.add(sweat);
+
+// --- lower jaw ---
+const lowerGroup = new THREE.Group(); faceRoot.add(lowerGroup);
+const LT = -L.lowerBody.h / 2; // local y (y-down px, relative to jaw center) of the teeth top line
+{
+  const s = new THREE.Shape();
+  const P = (lx, ly) => [lx, -ly];  // local px (y-down) -> local world
+  const hw = L.lowerW / 2 + 30;
+  s.moveTo(...P(-hw, 380)); s.lineTo(...P(hw, 380)); s.lineTo(...P(hw, LT + 6));
+  s.quadraticCurveTo(...P(.42 * W, LT + 18), ...P(.38 * W, LT + 44));
+  s.quadraticCurveTo(...P(0, LT + 58), ...P(-.38 * W, LT + 44));
+  s.quadraticCurveTo(...P(-.42 * W, LT + 18), ...P(-hw, LT + 6));
+  s.lineTo(...P(-hw, 380));
+  const g = new THREE.ExtrudeGeometry(s, { depth: 50, bevelEnabled: true, bevelThickness: 14, bevelSize: 13, bevelSegments: 5, curveSegments: 40 });
+  const m = new THREE.Mesh(g, M.skin); m.position.z = -8; m.castShadow = true; m.receiveShadow = true; lowerGroup.add(m);
+  const lipPath = new THREE.CatmullRomCurve3([[-.47 * W, LT + 8], [-.4 * W, LT + 32], [-.25 * W, LT + 48], [0, LT + 52], [.25 * W, LT + 48], [.4 * W, LT + 32], [.47 * W, LT + 8]]
+    .map(([x, y]) => new THREE.Vector3(x, -y, 58)));
+  const lip = new THREE.Mesh(new THREE.TubeGeometry(lipPath, 80, 15, 14, false), M.lip); lip.castShadow = true; lowerGroup.add(lip);
+  const gum = new THREE.Mesh(new THREE.CapsuleGeometry(15, .74 * W, 6, 20), M.gum); gum.rotation.z = Math.PI / 2; gum.position.set(0, -(LT + 40), 18); lowerGroup.add(gum);
+  openMouth.push(lip, gum);
+  const chin = new THREE.Mesh(new THREE.SphereGeometry(60, 28, 20), M.skin); chin.scale.set(1.5, .55, .22); chin.position.set(0, -(LT + 160), 48); lowerGroup.add(chin);
+}
+const lowerTeethObj = (() => {
+  const grp = new THREE.Group(), teeth = [], n = 8, x0 = -.36 * W, span = .72 * W, tw = span / n;
+  for (let i = 0; i < n; i++) {
+    const cx = x0 + tw * (i + .5);
+    const m = new THREE.Mesh(toothGeo, M.tooth); m.castShadow = true; m.receiveShadow = true;
+    const len = 48;
+    m.scale.set(tw - 3, len, 17); m.rotation.z = Math.PI; m.rotation.y = cx * .0016;
+    m.position.set(cx, -(LT + len), 30 - .00011 * cx * cx);
+    m.userData = { baseLen: len, baseY: m.position.y };
+    grp.add(m); teeth.push(m);
+  }
+  return { grp, teeth };
+})();
+lowerGroup.add(lowerTeethObj.grp);
+openMouth.push(lowerTeethObj.grp);
+for (const t of [...upperTeeth.teeth, ...lowerTeethObj.teeth]) { t.userData.basePos = t.position.clone(); t.userData.baseRot = t.rotation.clone(); }
+
+function setTeethState(st) {
+  for (const [i, t] of [...upperTeeth.teeth, ...lowerTeethObj.teeth].entries()) {
+    t.visible = true;
+    t.scale.y = t.userData.baseLen; t.position.copy(t.userData.basePos); t.rotation.copy(t.userData.baseRot);
+    if (st === 'normal') t.material = M.tooth;
+    else t.material = toothCracked[i % 3];
+    if (st === 'broken') {
+      const R = mulberry(i * 17 + 3);
+      if (R() < .22) t.visible = false;
+      t.scale.y = t.userData.baseLen * (.32 + R() * .3);
+    }
+  }
+}
+
+/* =====================================================================
+   FOOD ART (3D models fit into the spec's 2D silhouettes)
+   ===================================================================== */
+const geoCache = new Map();
+const cached = (k, fn) => { if (!geoCache.has(k)) geoCache.set(k, fn()); return geoCache.get(k); };
+const FM = {
+  leaf: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, side: THREE.DoubleSide }),
+  carrot: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5 }),
+  greens: new THREE.MeshStandardMaterial({ color: 0x4caf3c, roughness: .6, side: THREE.DoubleSide }),
+  chunk: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, flatShading: true }),
+  chunkGloss: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .2, flatShading: true }),
+  almond: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 }),
+  ice: new THREE.MeshStandardMaterial({ color: 0xd6eefb, roughness: .04, transparent: true, opacity: .78, emissive: 0x335566, emissiveIntensity: .25 }),
+  iceBit: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .05, transparent: true, opacity: .8, flatShading: true, emissive: 0x335566, emissiveIntensity: .25 }),
+  steakSide: new THREE.MeshStandardMaterial({ color: 0x6a2c1c, roughness: .7 }),
+  plain: new THREE.MeshStandardMaterial({ color: 0x888888 }),
+  coinSide: new THREE.MeshStandardMaterial({ color: 0xe87a1f, roughness: .5 }),
+  chili: new THREE.MeshStandardMaterial({ color: 0xd8261b, roughness: .22 }),
+  bone: new THREE.MeshStandardMaterial({ color: 0xefe3c8, roughness: .55 }),
+};
+const gummyMat = {};
+for (const c of GUMMY_COLORS) {
+  const col = srgb(c.color);
+  gummyMat[c.name] = new THREE.MeshStandardMaterial({ color: col, roughness: .26, emissive: col, emissiveIntensity: .2});
+}
+FM.steakTop = new THREE.MeshStandardMaterial({ roughness: .65, map: canvasTex(256, 256, (g, w, h) => {
+  const R = mulberry(42);
+  g.fillStyle = '#7d3a24'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 260; i++) { g.fillStyle = R() < .5 ? 'rgba(60,22,12,.35)' : 'rgba(150,74,44,.3)'; g.beginPath(); g.arc(R() * w, R() * h, 2 + R() * 9, 0, 7); g.fill(); }
+  g.fillStyle = '#efd8bb'; g.beginPath(); g.moveTo(0, 0); for (let x = 0; x <= w; x += 16) g.lineTo(x, 30 + Math.sin(x * .05) * 8 + R() * 4); g.lineTo(w, 0); g.fill();
+  g.strokeStyle = 'rgba(205,160,120,.7)'; g.lineWidth = 3; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(R() * w, 60 + R() * 120); g.bezierCurveTo(R() * w, R() * h, R() * w, R() * h, R() * w, R() * h); g.stroke(); }
+  g.strokeStyle = 'rgba(28,10,6,.85)'; g.lineWidth = 11; g.lineCap = 'round';
+  for (let i = 0; i < 5; i++) { const o = -60 + i * 70; g.beginPath(); g.moveTo(o, 60); g.lineTo(o + 160, 250); g.stroke(); }
+}) });
+FM.steakTop.map.offset.set(.5, .5);
+const JB_COLS = [0xff4f7b, 0xffd23f, 0x4fb3ff, 0x63d471, 0xb07cff, 0xffffff, 0xff8a3d];
+FM.jbOuter = new THREE.MeshStandardMaterial({ roughness: .15, map: canvasTex(256, 128, (g, w, h) => {
+  const R = mulberry(9); g.fillStyle = '#f7f3fa'; g.fillRect(0, 0, w, h);
+  const cs = ['#ff4f7b', '#ffd23f', '#4fb3ff', '#63d471', '#b07cff', '#ff8a3d'];
+  for (let i = 0; i < 520; i++) { g.fillStyle = cs[Math.floor(R() * cs.length)]; g.beginPath(); g.ellipse(R() * w, R() * h, 1.2 + R() * 2.6, 1 + R() * 1.6, R() * 3, 0, 7); g.fill(); }
+}) });
+FM.jbRings = new THREE.MeshStandardMaterial({ roughness: .2, map: canvasTex(256, 256, (g, w, h) => {
+  const cs = ['#ff4f7b', '#ffd23f', '#4fb3ff', '#ffffff', '#63d471', '#b07cff', '#ff8a3d', '#ffffff', '#ff4f7b', '#fff3a0'];
+  for (let i = 0; i < cs.length; i++) { g.fillStyle = cs[i]; g.beginPath(); g.arc(w / 2, h / 2, (w / 2) * (1 - i / cs.length), 0, 7); g.fill(); }
+}) });
+FM.carrotCap = new THREE.MeshStandardMaterial({ roughness: .5, map: canvasTex(128, 128, (g, w, h) => {
+  const gr = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2);
+  gr.addColorStop(0, '#fcd08a'); gr.addColorStop(.35, '#f8b45a'); gr.addColorStop(.42, '#f39a36'); gr.addColorStop(.9, '#ee8022'); gr.addColorStop(1, '#d9671a');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+}) });
+
+function leafGeo(w, h, seed, ruffle) {
+  const R = mulberry(seed), ph = R() * 6;
+  const g = new THREE.PlaneGeometry(w, h, 18, 22), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let u = p.getX(i) / (w / 2), v = p.getY(i) / (h / 2);
+    const a = Math.atan2(v, u), rr = .86 + .1 * Math.sin(7 * a + ph) + .05 * Math.sin(13 * a + ph * 2);
+    const d = Math.hypot(u, v); if (d > rr) { u *= rr / d; v *= rr / d; }
+    const dd = Math.min(1, Math.hypot(u, v));
+    const z = ruffle * Math.min(w, h) * (.09 * Math.sin(11 * a + ph) * dd * dd) - .16 * w * u * u + .05 * h * Math.sin(v * 2 + ph);
+    p.setXYZ(i, u * w / 2, v * h / 2, z);
+  }
+  g.computeVertexNormals();
+  const base = hex(0x5fbf48), edge = hex(0x2f8a2e), rib = hex(0xd8f3b0);
+  paint(g, (c, x, y) => {
+    const u = x / (w / 2), v = y / (h / 2), d = Math.min(1, Math.hypot(u, v));
+    c.copy(base).lerp(edge, d * d * .8);
+    if (Math.abs(u) < .07) c.lerp(rib, .75 * (1 - Math.abs(u) / .07) * (1 - Math.abs(v) * .4));
+    const vein = Math.abs(Math.sin((v - Math.abs(u) * .9) * 9)); if (vein < .12) c.lerp(rib, .25);
+  });
+  return g;
+}
+function carrotLathe(len, R0, opts) {
+  const pts = [], N = 26;
+  if (opts.cutStart) { pts.push(new THREE.Vector2(.01, -len / 2)); pts.push(new THREE.Vector2(R0 * .98, -len / 2)); }
+  else { pts.push(new THREE.Vector2(.01, -len / 2 - R0 * .15)); pts.push(new THREE.Vector2(R0 * .7, -len / 2 - R0 * .06)); }
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, taper = opts.taper ? (1 - opts.taper * Math.pow(t, 1.25)) : 1;
+    pts.push(new THREE.Vector2(Math.max(.6, R0 * taper * (1 + .035 * Math.sin(t * 46))), -len / 2 + t * len));
+  }
+  if (opts.cutEnd) pts.push(new THREE.Vector2(.01, len / 2));
+  else pts.push(new THREE.Vector2(.01, len / 2 + R0 * .05));
+  const g = new THREE.LatheGeometry(pts, 20);
+  const np = pts.length;
+  paint(g, (c, x, y, z, i) => {
+    const j = i % np;
+    c.copy(hex(0xef8224));
+    if (Math.abs(Math.sin(y * .9)) < .18) c.lerp(hex(0xc65d13), .5);
+    if ((opts.cutStart && j <= 1) || (opts.cutEnd && j === np - 1)) c.copy(hex(0xf8b55c));
+  });
+  g.rotateZ(-Math.PI / 2);
+  return g;
+}
+function greensGeo(R0) {
+  const parts = [];
+  for (let k = 0; k < 4; k++) parts.push({ g: new THREE.ConeGeometry(R0 * .22, R0 * 1.6, 5), m: mat4(-R0 * .7, 0, 0, 1, 1, 1, (k - 1.5) * .45, 0, Math.PI / 2 + (k - 1.5) * .35) });
+  return mergeGeos(parts);
+}
+function chunkGeo(seed, colorFn, detail = 1, jit = .3) {
+  const R = mulberry(seed);
+  const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position, map = new Map();
+  for (let i = 0; i < p.count; i++) {
+    const k = p.getX(i).toFixed(3) + ',' + p.getY(i).toFixed(3) + ',' + p.getZ(i).toFixed(3);
+    let f = map.get(k); if (f === undefined) { f = 1 - jit * R(); map.set(k, f); }
+    p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f);
+  }
+  g.computeVertexNormals();
+  const c = new Float32Array(p.count * 3);
+  for (let f = 0; f < p.count / 3; f++) { const cc = colorFn(R, f); for (let v = 0; v < 3; v++) { c[(f * 3 + v) * 3] = cc.r; c[(f * 3 + v) * 3 + 1] = cc.g; c[(f * 3 + v) * 3 + 2] = cc.b; } }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return g;
+}
+function blobGeo(seed) {
+  const R = mulberry(seed), ph = R() * 9;
+  const g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const n = 1 + .13 * Math.sin(v.x * 3 + ph) * Math.cos(v.y * 2.6 + ph) + .07 * Math.sin(v.z * 5 + ph * 2);
+    v.multiplyScalar(n); p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals(); return g;
+}
+function bearParts(which) {
+  const sp = (r) => new THREE.SphereGeometry(r, 20, 14);
+  const all = {
+    head: { g: sp(.2), m: mat4(0, .26, 0, 1, .92, .85) },
+    earL: { g: sp(.075), m: mat4(-.15, .42, -.01) }, earR: { g: sp(.075), m: mat4(.15, .42, -.01) },
+    snout: { g: sp(.085), m: mat4(0, .2, .14, 1.1, .8, .8) },
+    body: { g: sp(.25), m: mat4(0, -.12, 0, 1, 1.18, .8) },
+    armL: { g: sp(.085), m: mat4(-.24, .0, .02, 1, 1.25, 1, 0, 0, -.5) }, armR: { g: sp(.085), m: mat4(.24, .0, .02, 1, 1.25, 1, 0, 0, .5) },
+    legL: { g: sp(.11), m: mat4(-.14, -.38, .02, 1, 1.05, .9) }, legR: { g: sp(.11), m: mat4(.14, -.38, .02, 1, 1.05, .9) },
+    belly: { g: sp(.14), m: mat4(0, -.12, .12, 1, 1.1, .5) },
+  };
+  const keys = which === 'top' ? ['head', 'earL', 'earR', 'snout', 'armL', 'armR'] : which === 'bottom' ? ['body', 'legL', 'legR', 'belly'] : Object.keys(all);
+  const g = mergeGeos(keys.map(k => all[k]));
+  g.computeBoundingBox(); const c = new THREE.Vector3(); g.boundingBox.getCenter(c); g.translate(-c.x, -c.y, -c.z);
+  return g;
+}
+
+/* Build a mesh (or group) for an art key, sized to the 2D silhouette w×h around a circle radius r */
+function buildArt(art, r, colorName, opts = {}) {
+  const wh = art.wh || 1;
+  const w = wh > 1 ? 2 * r * wh : 2 * r, h = wh < 1 ? 2 * r / wh : 2 * r;
+  const v = randInt(0, 2), key = `${art.art}|${r.toFixed(2)}|${wh}|${v}`;
+  const root = new THREE.Group(), inner = new THREE.Group(); root.add(inner);
+  const add = (geo, mat, setup) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; if (setup) setup(m); inner.add(m); return m; };
+  const tiltX = rand(-.25, .25), tiltY = rand(-.25, .25);
+  switch (art.art) {
+    case 'lettuce1': case 'lettuce2': case 'lettuce3': case 'lettuce4':
+      add(cached(key, () => leafGeo(w * 1.08, h * 1.08, v * 13 + art.art.length * 7, art.art === 'lettuce1' ? 1 : 1.4)), FM.leaf);
+      inner.rotation.set(tiltX * .8, tiltY * .8, 0); break;
+    case 'carrot1':
+      add(cached(key, () => carrotLathe(w * .92, h / 2, { taper: .86 })), FM.carrot);
+      add(cached('greens' + r.toFixed(1), () => greensGeo(h / 2)), FM.greens, m => m.position.x = -w * .46);
+      inner.rotation.set(rand(0, 6), 0, 0); break;
+    case 'carrot2':
+      add(cached(key, () => carrotLathe(w * .96, h / 2, { taper: .82, cutStart: true })), FM.carrot);
+      inner.rotation.set(rand(0, 6), tiltY, 0); break;
+    case 'carrot3':
+      add(cached(key, () => carrotLathe(w * .9, h * .44, { cutEnd: true })), FM.carrot);
+      add(cached('greens' + r.toFixed(1), () => greensGeo(h * .44)), FM.greens, m => m.position.x = -w * .42);
+      inner.rotation.set(rand(0, 6), .5, 0); break;
+    case 'carrot5': case 'carrot6': {
+      const g = cached(key, () => new THREE.CylinderGeometry(r * .97, r * .92, r * (art.art === 'carrot5' ? .6 : .5), 20));
+      add(g, [FM.coinSide, FM.carrotCap, FM.carrotCap], m => { m.rotation.x = Math.PI / 2; });
+      inner.rotation.set(rand(-.55, .55), rand(-.55, .55), 0); break;
+    }
+    case 'gummy1': add(cached('bear', () => bearParts('all')), gummyMat[colorName], m => m.scale.set(h, h, h * .75)); inner.rotation.set(tiltX * .5, tiltY * .6, 0); break;
+    case 'gummy2a': case 'gummy2b': {
+      const g = cached(art.art, () => bearParts(art.art === 'gummy2a' ? 'top' : 'bottom'));
+      if (!g.boundingBox) g.computeBoundingBox();
+      const sz = new THREE.Vector3(); g.boundingBox.getSize(sz);
+      add(g, gummyMat[colorName], m => m.scale.setScalar(2 * r / Math.max(sz.x, sz.y)));
+      inner.rotation.set(tiltX, tiltY, 0); break;
+    }
+    case 'gummy3a': case 'gummy3b': case 'gummy4': case 'gummy5': case 'gummy6':
+      add(cached('blob' + v + art.art, () => blobGeo(v * 7 + art.art.length)), gummyMat[colorName], m => m.scale.set(r * .98, r * .86, r * .65)); inner.rotation.z = rand(0, 6); break;
+    case 'steak1': {
+      const g = cached('steak', () => {
+        const s = new THREE.Shape(), Rn = mulberry(77), N = 28;
+        for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, n = i === N ? 0 : 1; const rr = .5 * (.92 + .08 * Math.sin(a * 3 + 1) + .03 * (Rn() - .5) * n); const pt = [Math.cos(a) * rr * (1 + .06 * Math.cos(a * 2)), Math.sin(a) * rr]; i ? s.lineTo(...pt) : s.moveTo(...pt); }
+        return new THREE.ExtrudeGeometry(s, { depth: 22, bevelEnabled: true, bevelThickness: 7, bevelSize: .035, bevelSegments: 4, curveSegments: 6 });
+      });
+      add(g, [FM.steakTop, FM.steakSide], m => { m.scale.set(w * .98, h * .98, 1); m.position.z = -11; });
+      inner.rotation.set(tiltX * .4, tiltY * .4, 0); break;
+    }
+    case 'steakChunk':
+      add(cached(key, () => chunkGeo(v * 31 + 5, (R, f) => R() < .3 ? hex(0xc55a5a) : hex(0x6e2f1d).offsetHSL(0, 0, (R() - .5) * .08))), FM.chunk, m => m.scale.set(r * 1.02, r * .95, r * .7));
+      inner.rotation.set(rand(0, 6), rand(0, 6), rand(0, 6)); break;
+    case 'almond': {
+      const g = cached('almond', () => {
+        const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24; pts.push(new THREE.Vector2(Math.max(.002, Math.sin(Math.PI * t) * (1 - .45 * t) * .62), t * 2 - 1)); }
+        const gg = new THREE.LatheGeometry(pts, 24);
+        const p = gg.attributes.position, Rn = mulberry(4);
+        for (let i = 0; i < p.count; i++) { const k = 1 + .035 * Math.sin(p.getY(i) * 30 + Math.atan2(p.getZ(i), p.getX(i)) * 4); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k * .62); }
+        gg.computeVertexNormals();
+        return paint(gg, (c, x, y) => c.copy(hex(0x9c6238)).offsetHSL(0, 0, .05 * Math.sin(y * 22) + (Rn() - .5) * .04));
+      });
+      add(g, FM.almond, m => { m.scale.setScalar(r * .98); m.rotation.z = Math.PI / 2; });
+      inner.rotation.set(tiltX, tiltY, 0); break;
+    }
+    case 'almondBit':
+      add(cached(key, () => chunkGeo(v * 19 + 2, (R) => R() < .45 ? hex(0xf1e0c0) : hex(0x8d5530))), FM.chunk, m => m.scale.set(r * .78, r * .66, r * .55));   // sized to the whole almond's footprint
+      inner.rotation.set(rand(0, 6), rand(0, 6), rand(0, 6)); break;
+    case 'ice': {
+      const g = cached('ice', () => new THREE.ExtrudeGeometry(roundRectShape(1.42, 1.42, .3), { depth: .9, bevelEnabled: true, bevelThickness: .22, bevelSize: .18, bevelSegments: 4 }).translate(0, 0, -.45));
+      add(g, FM.ice, m => m.scale.setScalar(r * .98));
+      inner.rotation.set(tiltX * 1.4, tiltY * 1.4, 0); break;
+    }
+    case 'iceBit':
+      add(cached(key, () => chunkGeo(v * 23 + 9, (R) => hex(0xe6f6ff).lerp(hex(0xa8d8f5), R() * .7), 0, .22)), FM.iceBit, m => m.scale.set(r * 1.05, r, r * .8));
+      inner.rotation.set(rand(0, 6), rand(0, 6), rand(0, 6)); break;
+    case 'jb1':
+      add(cached('jbBall', () => new THREE.SphereGeometry(1, 40, 28)), FM.jbOuter, m => m.scale.set(r, r, r * .62));
+      inner.rotation.set(rand(0, 6), rand(0, 6), 0); break;
+    case 'jbHalf': {
+      const hemi = cached('jbHemi', () => new THREE.SphereGeometry(1, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(-Math.PI / 2));
+      add(hemi, FM.jbOuter, m => m.scale.set(w / 2, h / 2, r * .55));
+      add(cached('jbCap', () => new THREE.CircleGeometry(1, 40)), FM.jbRings, m => { m.scale.set(w / 2, h / 2, 1); m.position.z = .5; });
+      inner.rotation.set(tiltX * .7, tiltY * .7, 0); break;
+    }
+    case 'jbChunk':
+      add(cached(key, () => chunkGeo(v * 37 + 1, (R) => hex(pick(JB_COLS)))), FM.chunkGloss, m => m.scale.set(w / 2, h / 2, Math.min(w, h) * .3));
+      inner.rotation.z = rand(0, 6); break;
+    case 'chili': {
+      const g = cached('chili' + r.toFixed(2), () => {
+        const len = w * .86, R0 = h * .42;
+        const curve = new THREE.CatmullRomCurve3([[-.5, .05], [-.25, .12], [0, .08], [.25, -.06], [.5, -.3]].map(([x, y]) => new THREE.Vector3(x * len, y * len * .45, 0)));
+        const segs = 40, radial = 14, gg = new THREE.TubeGeometry(curve, segs, 1, radial, false), pos = gg.attributes.position;
+        for (let i = 0; i <= segs; i++) {
+          const u = i / segs, c = curve.getPointAt(u), rr = Math.max(.6, R0 * (u < .08 ? .75 + u * 3 : 1 - Math.pow((u - .08) / .92, 1.6) * .93));
+          for (let j = 0; j <= radial; j++) { const k = i * (radial + 1) + j; pos.setXYZ(k, c.x + (pos.getX(k) - c.x) * rr, c.y + (pos.getY(k) - c.y) * rr, c.z + (pos.getZ(k) - c.z) * rr); }
+        }
+        gg.computeVertexNormals(); return gg;
+      });
+      add(g, FM.chili);
+      add(cached('chiliStem' + r.toFixed(2), () => new THREE.CylinderGeometry(h * .09, h * .12, h * .55, 8).rotateZ(Math.PI / 2 - .4)), FM.greens, m => m.position.set(-w * .47, h * .14, 0));
+      add(cached('chiliCap' + r.toFixed(2), () => new THREE.SphereGeometry(h * .3, 12, 8)), FM.greens, m => { m.scale.set(.5, 1, 1); m.position.set(-w * .4, h * .06, 0); });
+      inner.rotation.set(tiltX, tiltY, 0); break;
+    }
+    case 'chiliBit':
+      add(cached(key, () => chunkGeo(v * 41 + 3, (R) => R() < .25 ? hex(0xf7d36a) : hex(0xd8261b).offsetHSL(0, 0, (R() - .5) * .1))), FM.chunkGloss, m => m.scale.set(r, r * .8, r * .6));
+      inner.rotation.set(rand(0, 6), rand(0, 6), rand(0, 6)); break;
+    case 'bone': {
+      const g = cached('bone' + r.toFixed(2), () => {
+        const k = h * .3, parts = [{ g: new THREE.CylinderGeometry(h * .2, h * .2, w * .72, 14).rotateZ(Math.PI / 2), m: null }];
+        for (const sx of [-1, 1]) for (const sy of [-1, 1]) parts.push({ g: new THREE.SphereGeometry(k, 16, 12), m: mat4(sx * (w / 2 - k), sy * h * .2, 0) });
+        return mergeGeos(parts);
+      });
+      add(g, FM.bone);
+      inner.rotation.set(tiltX * .5, tiltY * .5, 0); break;
+    }
+    default:
+      add(cached('plain' + r.toFixed(2), () => new THREE.CircleGeometry(r, 24)), FM.plain);
+  }
+  if (opts.inner) inner.rotation.copy(opts.inner);
+  if (opts.extraZ) inner.rotation.z += opts.extraZ;
+  root.updateMatrixWorld(true);
+  return inner.children.map(m => ({ geo: m.geometry, mat: m.material, m: m.matrixWorld.clone() }));
+}
+
+/* =====================================================================
+   PHYSICS
+   ===================================================================== */
+const world = new pl.World({ gravity: pl.Vec2(0, CFG.gravity / S), continuousPhysics: CFG.physics.ccd });
+const V = (x, y) => pl.Vec2(x / S, y / S);
+{ const e = world.createBody(); e.createFixture(pl.Chain([V(0, 0), V(W, 0), V(W, H), V(0, H)], true), { friction: .3 }); }
+const upperBodyP = world.createBody({ type: 'static', position: V(L.upperC.x, L.upperC.y) });
+upperBodyP.createFixture(pl.Box(L.upperBody.w / 2 / S, L.upperBody.h / 2 / S), { restitution: CFG.jawBody.restitution, friction: CFG.jawBody.friction });
+const lowerBodyP = world.createBody({ type: 'kinematic', position: V(L.lowerRest.x, L.lowerRest.y) });
+lowerBodyP.createFixture(pl.Box(L.lowerBody.w / 2 / S, L.lowerBody.h / 2 / S), { restitution: CFG.jawBody.restitution, friction: CFG.jawBody.friction });
+
+/* =====================================================================
+   GAME STATE
+   ===================================================================== */
+const state = { phase: 'welcome', paused: false, countdown: false, last: null };
+const G = {
+  time: 0, timers: [], food: [], crumbs: [], shards: [], flyers: [], incoming: [], flyingTeeth: [],
+  jaw: { x: L.lowerRest.x, y: L.lowerRest.y, prevX: L.lowerRest.x },
+  biting: false, biteDownAt: -9, impactPending: false, chewyPinned: false, grindSound: 0,
+  impactAt: -1, gulp: 0, gulpTarget: 0, gulping: false, gulpCD: 0, spitCD: 0, pose: 1,
+  lives: CFG.lives, missing: [], cracked: false, shattered: false, shatterAt: 0,
+  score: 0, combo: 1, fireUntil: -1, fullness: 0, overT: 0,
+  course: 0, loop: 0, courseT: 0, playT: 0, nextToss: 1, itemSeq: 0,
+  stats: null, shakeStart: -1, shakeAmp: 8, flashStart: -1,
+  pointers: new Set(), keyBite: false, crumbTokens: 0, fixedSteps: 0,
+  perf: { sim: 0, vis: 0, draw: 0, calls: 0 }, chokeBag: [], hintShown: true,
+};
+const newStats = () => ({ snaps: 0, gulps: 0, biggestGulp: 0, bestCombo: 1, eaten: {}, bonesBitten: 0, chokes: 0, time: 0, courses: 1 });
+function later(sec, fn) { const t = { at: G.time + sec, fn }; G.timers.push(t); return t; }
+function runTimers() {
+  if (!G.timers.length) return;
+  const due = G.timers.filter(t => t.at <= G.time); if (!due.length) return;
+  G.timers = G.timers.filter(t => t.at > G.time);
+  due.sort((a, b) => a.at - b.at).forEach(t => t.fn());
+}
+const firing = () => G.time < G.fireUntil;
+const mult = () => G.combo * (firing() ? CFG.fire.mult : 1);
+const lastLevel = f => f.levels.length - 1;
+const isMush = p => !p.food.hazard && p.level === lastLevel(p.food);
+
+/* ---------- instanced rendering: one draw call per (geometry, material) ---------- */
+
+/* Instanced rendering: every (geometry, material) pair is ONE InstancedMesh, so 160 carrot
+   coins cost one draw call (plus one in the shadow pass) instead of hundreds. */
+class Batch {
+  constructor(geo, mat) { this.geo = geo; this.mat = mat; this.items = []; this.cap = 0; this.mesh = null; this.grow(16); }
+  grow(cap) {
+    const old = this.mesh, m = new THREE.InstancedMesh(this.geo, this.mat, cap);
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.visible = false;
+    if (old) { scene.remove(old); old.dispose(); }
+    scene.add(m); this.mesh = m; this.cap = cap;
+  }
+  add() { if (this.items.length >= this.cap) this.grow(this.cap * 2); const it = { b: this, i: this.items.length, m: new THREE.Matrix4() }; this.items.push(it); return it; }
+  remove(it) { const last = this.items.pop(); if (last !== it) { this.items[it.i] = last; last.i = it.i; } it.b = null; }
+  flush() {
+    const n = this.items.length, arr = this.mesh.instanceMatrix.array;
+    for (let i = 0; i < n; i++) this.items[i].m.toArray(arr, i * 16);
+    this.mesh.count = n; this.mesh.visible = n > 0; if (n) this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+const batches = new Map();
+function batchFor(geo, mat) {
+  const k = geo.uuid + '|' + (Array.isArray(mat) ? mat.map(m => m.uuid).join(',') : mat.uuid);
+  let b = batches.get(k); if (!b) { b = new Batch(geo, mat); batches.set(k, b); } return b;
+}
+const attachParts = parts => parts.map(pt => ({ local: pt.m, item: batchFor(pt.geo, pt.mat).add() }));
+const releaseParts = parts => { for (const pt of parts) if (pt.item.b) pt.item.b.remove(pt.item); };
+const _pm = new THREE.Matrix4(), _pq = new THREE.Quaternion(), _pp = new THREE.Vector3(), _ps = new THREE.Vector3(), _pz = new THREE.Vector3(0, 0, 1);
+function placeParts(parts, x, y, z, ang, sx, sy, sz) {
+  _pm.compose(_pp.set(X(x), Y(y), z), _pq.setFromAxisAngle(_pz, -ang), _ps.set(sx, sy, sz));
+  for (const pt of parts) pt.item.m.multiplyMatrices(_pm, pt.local);
+}
+const areaOf = wh => (wh || 1) >= 1 ? (wh || 1) : 1 / wh;          // shape area for radius 1, divided by π
+const pieceArea = p => (p.r / fr) * (p.r / fr) * areaOf(p.art.wh);  // in foodRadius² units
+
+function makePiece(food, level, art, r, x, y, angle, colorName, vel, item, parts) {
+  const wh = art.wh || 1;
+  const fixedRot = !food.rotateWholeBody && wh !== 1;     // elongated foods keep their orientation (keeps piles tidy)
+  const body = world.createBody({ type: 'dynamic', position: V(x, y), angle: fixedRot ? 0 : angle, bullet: CFG.food.bullet, linearDamping: CFG.food.damping, fixedRotation: fixedRot });
+  const fx = { density: CFG.food.density, friction: CFG.food.friction, restitution: CFG.food.restitution };
+  const rr = r / S;
+  if (wh === 1) body.createFixture(pl.Circle(pl.Vec2(0, 0), rr), fx);
+  else if (wh > 1) { const off = (r * wh - r) / S; body.createFixture(pl.Circle(pl.Vec2(-off, 0), rr), fx); body.createFixture(pl.Circle(pl.Vec2(off, 0), rr), fx); body.createFixture(pl.Box(off, rr * .98), fx); }
+  else { const off = (r / wh - r) / S; body.createFixture(pl.Circle(pl.Vec2(0, -off), rr), fx); body.createFixture(pl.Circle(pl.Vec2(0, off), rr), fx); body.createFixture(pl.Box(rr * .98, off), fx); }
+  if (vel) body.setLinearVelocity(pl.Vec2(vel.x / S, vel.y / S));
+  if (!parts) parts = attachParts(buildArt(art, r, colorName, { extraZ: fixedRot && art.rot === undefined ? rand(-.3, .3) : 0 }));
+  const crumbCol = food.colors ? food.colors.find(c => c.name === colorName).color : food.color;
+  const lv = food.levels[level];
+  const p = { food, level, art, r, body, parts, ang: angle, colorName, crumbColor: srgb(crumbCol), hp: lv.hp || 1, grind: 0, age: 0,
+    item, swallowing: null, arrivedAt: -9, snapped: false, x, y };
+  G.food.push(p);
+  return p;
+}
+function removePiece(p, keepParts) {
+  if (p.body) { world.destroyBody(p.body); p.body = null; }
+  if (!keepParts) releaseParts(p.parts);
+  const i = G.food.indexOf(p); if (i >= 0) G.food.splice(i, 1);
+}
+function clearFood() { while (G.food.length) removePiece(G.food[0]); }
+function readPos(p) { const q = p.body.getPosition(); p.x = q.x * S; p.y = q.y * S; }
+function halfExtents(r, wh) { return { hw: wh > 1 ? r * wh : r, hh: wh < 1 ? r / wh : r }; }
+
+/* Break a piece into its next level. Children together keep at most areaKeep of the parent's area. */
+function splitPiece(p, toLevel, forceKids) {
+  const food = p.food, level = toLevel ?? p.level + 1, spec = food.levels[level];
+  let kids = [];
+  if (forceKids) for (let i = 0; i < forceKids; i++) kids.push({ art: spec.art || (spec.alts ? pick(spec.alts).art : spec.variants[0].art), wh: spec.wh });
+  else if (spec.variants) kids = spec.variants.slice();
+  else { const n = spec.n || 1; for (let i = 0; i < n; i++) kids.push(spec.alts ? pick(spec.alts) : { art: spec.art, wh: spec.wh }); }
+  const kidsArea = kids.reduce((a, k) => a + areaOf(k.wh), 0);
+  const steps = level - p.level;
+  const cr = p.r * Math.sqrt(Math.pow(CFG.split.areaKeep, steps) * areaOf(p.art.wh) / kidsArea);
+  readPos(p);
+  const v = p.body.getLinearVelocity(), v0 = { x: v.x * S, y: v.y * S };
+  const { x, y, colorName, item } = p;
+  removePiece(p);
+  item.pieces += kids.length - 1;
+  return kids.map((art, i) => {
+    const cx = clamp(x + (i - (kids.length - 1) / 2) * 1.5 * cr, L.wallL + fr, L.wallR - fr);
+    return makePiece(food, level, art, cr, cx, y, rand(0, Math.PI * 2), colorName, { x: v0.x + rand(-40, 40), y: v0.y - rand(0, 60) }, item);
+  });
+}
+/* One bite's worth of damage. Extra damage (fire mode, snaps) carries into the children. */
+function hitPiece(p, n) {
+  if (n <= 0 || !p.body || p.food.hazard || isMush(p)) return;
+  p.hp -= 1;
+  if (p.hp > 0) { hitPiece(p, n - 1); squash(p); return; }
+  crumbBurst(p);
+  addScore(CFG.points.split, p.x, p.y, 'small');
+  const kids = splitPiece(p);
+  if (n > 1) kids.forEach(k => hitPiece(k, n - 1));
+}
+function squash(p) { p.squashT = G.time; }
+
+/* =====================================================================
+   EFFECTS: crumbs, shards
+   ===================================================================== */
+const CRUMB_MAX = CFG.crumbs.maxLive;
+const crumbMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(fr * CFG.crumbs.radiusFrac, 0), new THREE.MeshLambertMaterial(), CRUMB_MAX);
+crumbMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); crumbMesh.count = 0; crumbMesh.frustumCulled = false;
+crumbMesh.setColorAt(0, new THREE.Color()); crumbMesh.instanceColor.setUsage(THREE.DynamicDrawUsage); scene.add(crumbMesh);
+// Every pinned piece still asks for a burst on its own 0.5–2 s timer, but bursts draw from one
+// shared token bucket, so 160 pinned pieces make about as many crumbs as a dozen do.
+function crumbBurst(p) {
+  if (G.crumbTokens < 1 || G.crumbs.length >= CRUMB_MAX) return;
+  G.crumbTokens -= 1;
+  const n = randInt(CFG.crumbs.perBurst[0], CFG.crumbs.perBurst[1]);
+  for (let i = 0; i < n && G.crumbs.length < CRUMB_MAX; i++) {
+    const a = THREE.MathUtils.degToRad(rand(-CFG.crumbs.spreadDeg, CFG.crumbs.spreadDeg)), sp = rand(CFG.crumbs.speedMin, CFG.crumbs.speedMax);
+    G.crumbs.push({ x: p.x + rand(-.4, .4) * p.r, y: p.y + rand(-.3, .5) * p.r, vx: Math.sin(a) * sp, vy: Math.cos(a) * sp, rot: rand(0, 6), s: rand(.7, 1.2), color: p.crumbColor });
+  }
+}
+const shardGeo = (() => { const s = new THREE.Shape(); s.moveTo(0, 18); s.lineTo(-15.3, -9); s.lineTo(15.3, -9); s.lineTo(0, 18); return new THREE.ExtrudeGeometry(s, { depth: 5, bevelEnabled: false }); })();
+const shardMesh = new THREE.InstancedMesh(shardGeo, M.shard, 66);
+shardMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); shardMesh.count = 0; shardMesh.frustumCulled = false; shardMesh.castShadow = true; scene.add(shardMesh);
+
+/* =====================================================================
+   AUDIO (synthesised — the original .caf files are not available here)
+   ===================================================================== */
+const AU = { ctx: null, master: null, noise: null, muted: store.get('soundMuted') === 'true' };
+function unlockAudio() {
+  try {
+    if (!AU.ctx) {
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      AU.ctx = new C(); AU.master = AU.ctx.createGain(); AU.master.gain.value = .8; AU.master.connect(AU.ctx.destination);
+      const len = AU.ctx.sampleRate * 2, b = AU.ctx.createBuffer(1, len, AU.ctx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      AU.noise = b;
+    }
+    if (AU.ctx.state === 'suspended') AU.ctx.resume().catch(() => { });
+  } catch (e) { }
+}
+function envGain(t, a, peak, d, dest) { const g = AU.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); g.connect(dest || AU.master); return g; }
+function noise(t, dur, filterType, freq, Q, gainNode, freqEnd) {
+  const s = AU.ctx.createBufferSource(); s.buffer = AU.noise; const f = AU.ctx.createBiquadFilter(); f.type = filterType; f.frequency.setValueAtTime(freq, t); if (freqEnd) f.frequency.exponentialRampToValueAtTime(freqEnd, t + dur); f.Q.value = Q;
+  s.connect(f); f.connect(gainNode); s.start(t, Math.random() * 1.5, dur + .05); return s;
+}
+function tone(t, type, f0, f1, dur, gainNode) { const o = AU.ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); o.connect(gainNode); o.start(t); o.stop(t + dur + .05); return o; }
+const SFX = {
+  chomp(t, v) { noise(t, .12, 'bandpass', rand(800, 1700), 1.1, envGain(t, .004, .9 * v, .1)); for (let k = 0; k < 3; k++) noise(t + .015 + k * rand(.015, .03), .03, 'highpass', rand(2200, 3800), .7, envGain(t + .015 + k * .02, .002, .35 * v, .03)); tone(t, 'sine', rand(140, 180), 55, .1, envGain(t, .004, .7 * v, .1)); },
+  chompLettuce(t, v) { for (let k = 0; k < 6; k++) { const tt = t + k * rand(.012, .025); noise(tt, .03, 'highpass', rand(3000, 6000), .8, envGain(tt, .002, .4 * v, .035)); } noise(t, .1, 'bandpass', 2200, 1, envGain(t, .005, .3 * v, .09)); },
+  slurp(t, v) { noise(t, .38, 'bandpass', rand(280, 420), 7, envGain(t, .05, .6 * v, .33), rand(1300, 1900)); noise(t + .06, .25, 'bandpass', rand(600, 900), 9, envGain(t + .06, .04, .35 * v, .22), rand(1800, 2600)); },
+  swallow(t, v) { tone(t, 'sine', 260, 80, .2, envGain(t, .01, .9 * v, .2)); noise(t, .15, 'lowpass', 500, .7, envGain(t, .01, .4 * v, .14)); },
+  ahhh(t, v) { const g = AU.ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.5 * v, t + .08); g.gain.setValueAtTime(.5 * v, t + .55); g.gain.exponentialRampToValueAtTime(.0001, t + 1.0); g.connect(AU.master);
+    for (const [f, q] of [[750, 5], [1150, 7], [2600, 9]]) { const bp = AU.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; bp.connect(g); const o = AU.ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(175, t); o.frequency.exponentialRampToValueAtTime(125, t + 1); o.connect(bp); o.start(t); o.stop(t + 1.05); }
+    noise(t, .9, 'bandpass', 1400, 1, envGain(t, .05, .12 * v, .85)); },
+  choke(t, v, k) { const n = 3, gap = [.2, .24, .17][k % 3]; for (let i = 0; i < n; i++) { const tt = t + i * gap; noise(tt, .2, 'bandpass', rand(450, 750) - i * 60, 1.4, envGain(tt, .008, .9 * v, .18)); tone(tt, 'square', 120 + k * 15, 80, .12, envGain(tt, .01, .08 * v, .1)); } },
+  crack(t, v) { noise(t, .09, 'highpass', 1500, .8, envGain(t, .001, 1 * v, .08)); noise(t + .05, .06, 'highpass', 2500, .8, envGain(t + .05, .001, .6 * v, .05)); tone(t, 'triangle', 2400, 700, .06, envGain(t, .001, .4 * v, .06)); },
+  shatter(t, v) { noise(t, 1, 'highpass', 2500, .7, envGain(t, .003, .9 * v, 1)); for (let i = 0; i < 18; i++) { const tt = t + rand(0, .35); tone(tt, 'sine', rand(2500, 7000), rand(2000, 6000), rand(.15, .45), envGain(tt, .002, .14 * v, rand(.15, .45))); } tone(t, 'sine', 200, 50, .3, envGain(t, .003, .8 * v, .3)); },
+};
+function play(name, vol = 1, arg) { if (AU.muted || !AU.ctx || AU.ctx.state !== 'running') return; try { SFX[name](AU.ctx.currentTime + .005, vol, arg); } catch (e) { } }
+function playChoke() { if (!G.chokeBag.length) G.chokeBag = [0, 1, 2].sort(() => Math.random() - .5); play('choke', 1, G.chokeBag.pop()); }
+const muteBtn = document.getElementById('mute');
+function drawMute() {
+  muteBtn.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/>${AU.muted ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'}</svg>`;
+  muteBtn.setAttribute('aria-label', AU.muted ? 'Unmute sound' : 'Mute sound');
+}
+function toggleMute() { AU.muted = !AU.muted; store.set('soundMuted', String(AU.muted)); drawMute(); }
+muteBtn.addEventListener('click', () => { unlockAudio(); toggleMute(); });
+drawMute();
+Object.assign(SFX, {
+  snap(t, v) { tone(t, 'square', 1900, 700, .035, envGain(t, .001, .35 * v, .04)); SFX.chomp(t + .01, v); tone(t + .02, 'sine', 1320, 1760, .09, envGain(t + .02, .004, .25 * v, .1)); },
+  clack(t, v) { noise(t, .04, 'bandpass', 2600, 5, envGain(t, .001, .6 * v, .04)); tone(t, 'triangle', 900, 600, .03, envGain(t, .001, .2 * v, .03)); },
+  bonk(t, v) { tone(t, 'sine', 320, 140, .14, envGain(t, .002, .7 * v, .14)); noise(t, .06, 'bandpass', 900, 2, envGain(t, .001, .4 * v, .05)); },
+  spit(t, v) { noise(t, .05, 'bandpass', 2400, 2, envGain(t, .002, .7 * v, .05)); noise(t + .04, .18, 'bandpass', 1600, 3, envGain(t + .04, .01, .6 * v, .16), 500); tone(t + .03, 'sine', 500, 180, .1, envGain(t + .03, .003, .4 * v, .1)); },
+  tooth(t, v) { SFX.crack(t, v); for (let i = 0; i < 4; i++) tone(t + .05 + i * .05, 'sine', 3200 - i * 400, 2400 - i * 300, .08, envGain(t + .05 + i * .05, .002, .18 * v, .08)); },
+  fire(t, v) { noise(t, .6, 'lowpass', 300, .8, envGain(t, .08, .8 * v, .5), 3500); tone(t, 'sawtooth', 110, 220, .5, envGain(t, .05, .08 * v, .45)); },
+  chime(t, v) { tone(t, 'sine', 660, 660, .18, envGain(t, .005, .3 * v, .25)); tone(t + .12, 'sine', 990, 990, .25, envGain(t + .12, .005, .3 * v, .35)); },
+  grind(t, v) { noise(t, .09, 'bandpass', rand(500, 900), 2, envGain(t, .01, .35 * v, .08)); },
+  nope(t, v) { tone(t, 'square', 220, 180, .1, envGain(t, .005, .12 * v, .1)); },
+});
+
+/* ---------- popups ---------- */
+const popsEl = document.getElementById('pops');
+let lastSmallPop = 0;
+function pop(text, x, y, cls = '') {
+  if (cls.includes('small')) { if (G.time - lastSmallPop < .15) return; lastSmallPop = G.time; }
+  if (popsEl.childElementCount > 14) popsEl.firstElementChild.remove();
+  const d = document.createElement('div'); d.className = 'pop ' + cls;
+  d.style.left = clamp(x, 50, W - 50) + 'px'; d.style.top = clamp(y, 40, H - 60) + 'px';
+  if (cls.includes('banner')) d.innerHTML = text; else d.textContent = text;
+  popsEl.appendChild(d); setTimeout(() => d.remove(), cls.includes('banner') ? 1900 : 950);
+}
+function addScore(base, x, y, cls) {
+  const pts = Math.round(base * mult());
+  G.score += pts;
+  if (x !== undefined) pop('+' + pts, x, y, cls || 'small');
+  return pts;
+}
+function bumpCombo() {
+  G.combo = Math.min(CFG.comboMax, G.combo + 1);
+  G.stats.bestCombo = Math.max(G.stats.bestCombo, G.combo);
+  comboEl.classList.remove('bump'); void comboEl.offsetWidth; comboEl.classList.add('bump');
+}
+function breakCombo() { G.combo = 1; }
+function shake(amp) { G.shakeStart = G.time; G.shakeAmp = amp; }
+function flash(color, alpha) { flashEl.style.background = color; G.flashStart = G.time; G.flashAlpha = alpha; }
+
+/* ---------- throwing food ---------- */
+const ringGeo = new THREE.RingGeometry(.86, 1, 48);
+const ringPool = [];
+function getRing() {
+  let r = ringPool.find(o => !o.visible);
+  if (!r) { r = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, depthWrite: false })); r.renderOrder = 5; scene.add(r); ringPool.push(r); }
+  r.visible = true; return r;
+}
+function pickWeighted(menu) {
+  const e = Object.entries(menu), tot = e.reduce((a, [, w]) => a + w, 0);
+  let x = Math.random() * tot; for (const [k, w] of e) { x -= w; if (x <= 0) return k; } return e[0][0];
+}
+function scheduleToss() {
+  const C = COURSES[G.course];
+  const id = Math.random() < C.bones + G.loop * .03 ? 'bone' : pickWeighted(C.menu);
+  const m = C.multi && C.multi[id], n = m ? randInt(m[0], m[1]) : 1;
+  for (let i = 0; i < n; i++) throwFood(FOODS[id], i * .16, n);
+  const k = clamp(G.courseT / CFG.courseLen, 0, 1);
+  G.nextToss = lerp(C.every[0], C.every[1], k) * Math.pow(CFG.loopSpeedup, G.loop) * (n > 1 ? 1.25 : 1);
+}
+function throwFood(food, delay, n) {
+  const art = food.levels[0], r = food.size * fr, colorName = food.colors ? pick(food.colors).name : null;
+  const speed = Math.pow(CFG.loopSpeedup, G.loop * .7);
+  const dur = Math.max(CFG.flight.minDur, CFG.flight.dur * speed) * rand(.92, 1.08);
+  const { hw } = halfExtents(r, art.wh || 1);
+  const lx = clamp(W / 2 + rand(-.3, .3) * W, L.wallL + hw * .6 + 4, L.wallR - hw * .6 - 4);
+  const item = { id: ++G.itemSeq, food, pieces: 1, swallowed: 0 };
+  const parts = attachParts(buildArt(art, r, colorName, {}));
+  const { hh } = halfExtents(r, art.wh || 1);
+  G.incoming.push({ food, art, r, colorName, item, parts, t0: G.time + delay, dur, sx: rand(.15, .85) * W, sy: -90, lx, ly: Math.max(L.landY, L.mouthCeilingY + hh + 8), spin: rand(-6, 6), ring: null });
+}
+function jawClosedFrac() { return clamp((L.lowerRest.y - G.jaw.y) / (L.lowerRest.y - L.jawMinY), 0, 1); }
+function arrive(inc) {
+  if (inc.ring) inc.ring.visible = false;
+  const blocked = G.gulping || G.shattered || jawClosedFrac() > CFG.snap.bounceFrac;
+  if (blocked) {
+    G.flyers.push({ parts: inc.parts, x: inc.lx, y: inc.ly - 20, z: CFG.frontZ, vx: rand(-160, 160), vy: -rand(240, 340), vz: rand(300, 450), a: 0, w: rand(-8, 8), g: 1300 });
+    if (!inc.food.hazard) { pop('BLOCKED', inc.lx, inc.ly - 40, 'bad'); breakCombo(); play('bonk'); }
+    return;
+  }
+  const p = makePiece(inc.food, 0, inc.art, inc.r, inc.lx, inc.ly, 0, inc.colorName, { x: 0, y: 220 }, inc.item, inc.parts);
+  p.arrivedAt = G.time;
+  if (inc.food.hazard) { pop('BONE! SPIT IT', inc.lx, inc.ly - 40, 'bad'); play('nope'); }
+  // pressed bite a hair early, but the jaw hadn't shut yet: still a snap
+  if (G.biting && G.time - G.biteDownAt <= CFG.snap.before) snap(p);
+}
+function snap(p) {
+  if (p.snapped || !p.body) return;
+  p.snapped = true;
+  if (p.food.hazard) { biteBone([p]); return; }
+  G.stats.snaps++;
+  bumpCombo();
+  play('snap');
+  addScore(CFG.snap.points, p.x, p.y - 30, 'snap');
+  pop('SNAP!', p.x, p.y - 64, 'snap');
+  hitPiece(p, firing() ? 2 : 1);
+}
+
+/* ---------- the jaw ---------- */
+function setBite(on) {
+  if (on === G.biting) return;
+  G.biting = on;
+  if (!on) return;
+  if (state.phase !== 'playing' || state.countdown || state.paused || G.shattered) return;
+  G.biteDownAt = G.time;
+  if (!G.gulping) G.impactPending = true;
+  if (G.hintShown) { G.hintShown = false; hintEl.style.opacity = 0; }
+  for (const p of G.food) if (!p.snapped && G.time - p.arrivedAt <= CFG.snap.after) snap(p);
+}
+function jawStep(dt) {
+  const j = G.jaw; j.prevX = j.x;
+  const closing = G.biting && !G.gulping && !G.shattered && !state.countdown;
+  const ty = closing ? L.jawMinY : L.lowerRest.y;
+  const sp = (ty < j.y ? CFG.jaw.closeSpeed : CFG.jaw.openSpeed) * dt;
+  j.y = Math.abs(ty - j.y) <= sp ? ty : j.y + Math.sign(ty - j.y) * sp;
+  const grinding = closing && G.chewyPinned && jawClosedFrac() > .95;
+  const tx = grinding ? L.lowerRest.x + CFG.jaw.grindAmp * Math.sin(CFG.jaw.grindFreq * G.time) : L.lowerRest.x;
+  j.x += (tx - j.x) * Math.min(1, dt * (grinding ? 30 : 10));
+  // teeth meet: resolve the bite a moment later, once physics has pushed food out of the moving jaw
+  if (G.impactPending && j.y <= L.jawMinY + CFG.bite.impactSlack) { G.impactPending = false; G.impactAt = G.time + CFG.bite.settle; }
+}
+function jawRect() { return rectC(G.jaw.x, G.jaw.y, L.lowerBody.w, L.lowerBody.h); }
+const upperRect = rectC(L.upperC.x, L.upperC.y, L.upperBody.w, L.upperBody.h);
+
+/* Which pieces are squeezed between the jaws, directly or through a pile (flood fill over touching pieces). */
+function pinnedPieces() {
+  const U = upperRect, Lo = jawRect(), pad = fr * .343 + CFG.bite.padExtra;
+  let bite = null;
+  const ix0 = Math.max(U.x0, Lo.x0), ix1 = Math.min(U.x1, Lo.x1), iy0 = Math.max(U.y0, Lo.y0), iy1 = Math.min(U.y1, Lo.y1);
+  if (ix0 < ix1 && iy0 < iy1) bite = { x0: ix0 - pad, x1: ix1 + pad, y0: iy0 - pad, y1: iy1 + pad };
+  else if (ix0 < ix1 && (Lo.y0 - U.y1) - 2 * pad < CFG.bite.gapMax * fr) bite = { x0: ix0 - pad, x1: ix1 + pad, y0: U.y1 - pad, y1: Lo.y0 + pad };
+  const ps = G.food.filter(p => p.body && !p.swallowing), n = ps.length;
+  for (const p of ps) {
+    readPos(p);
+    const b = p._b || (p._b = {}); b.x0 = p.x - p.r - 1; b.x1 = p.x + p.r + 1; b.y0 = p.y - p.r - 1; b.y1 = p.y + p.r + 1;
+    p._bite = bite ? inside(p.x, p.y, bite) : false;
+    (p._adj || (p._adj = [])).length = 0;
+  }
+  ps.sort((a, b) => a._b.x0 - b._b.x0);
+  for (let i = 0; i < n; i++) {
+    const a = ps[i], A = a._b;
+    for (let j = i + 1; j < n; j++) { const b = ps[j], B = b._b; if (B.x0 > A.x1) break; if (A.y0 < B.y1 && A.y1 > B.y0) { a._adj.push(b); b._adj.push(a); } }
+  }
+  const fill = (R, flag) => {
+    const q = [];
+    for (const p of ps) { p[flag] = p._bite || hit(p._b, R); if (p[flag]) q.push(p); }
+    while (q.length) { const a = q.pop(); for (const b of a._adj) if (!b[flag]) { b[flag] = true; q.push(b); } }
+  };
+  fill(U, '_u'); fill(Lo, '_l');
+  return ps.filter(p => p._u && p._l);
+}
+/* The moment the teeth meet. Crunchy food breaks, chewy food just squishes, bones break teeth. */
+function impact() {
+  const pinned = pinnedPieces();
+  if (!pinned.length) { play('clack', .7); return; }
+  const bones = pinned.filter(p => p.food.hazard);
+  if (bones.length) { biteBone(bones); return; }
+  const dmg = firing() ? 2 : 1;
+  let crunched = 0, lettuce = 0;
+  for (const p of pinned) {
+    if (!p.body) continue;
+    if (p.food.chewy) { squash(p); continue; }
+    if (!isMush(p)) { crunched++; if (p.food.crunch === 'lettuce') lettuce++; }
+    hitPiece(p, dmg);
+  }
+  play(lettuce > crunched / 2 ? 'chompLettuce' : 'chomp', crunched ? 1 : .5);
+  if (crunched) shake(1.5);
+}
+function grindStep(dt) {
+  G.chewyPinned = false;
+  if (!G.biting || G.gulping || jawClosedFrac() < .95) return;
+  const pinned = pinnedPieces().filter(p => p.food.chewy && !isMush(p));
+  G.chewyPinned = pinned.length > 0;
+  if (!G.chewyPinned) return;
+  G.grindSound -= dt;
+  if (G.grindSound <= 0) { play('grind'); G.grindSound = .14; }
+  for (const p of pinned) {
+    p.grind += dt * (firing() ? CFG.fire.mult : 1);
+    if (p.grind >= CFG.grindHit) { p.grind = 0; hitPiece(p, 1); play('chomp', .5); }
+  }
+}
+
+/* ---------- hazards, choking, lives ---------- */
+function ejectPiece(p, strong) {
+  if (!p.body) return;
+  readPos(p);
+  removePiece(p, true);
+  p.item.pieces--;
+  G.flyers.push({ parts: p.parts, x: p.x, y: p.y, z: CFG.frontZ * .6, vx: (p.x - W / 2) * 1.2 + rand(-80, 80), vy: -rand(strong ? 380 : 260, strong ? 520 : 380), vz: rand(650, 900), a: p.ang, w: rand(-9, 9), g: 900 });
+}
+function biteBone(bones) {
+  G.stats.bonesBitten++;
+  bones.forEach(b => ejectPiece(b, true));
+  loseTooth('OUCH! BONE', bones[0].x, bones[0].y);
+}
+function choke() {
+  G.stats.chokes++;
+  playChoke();
+  for (const p of G.food.slice()) if (p.body && !isMush(p)) ejectPiece(p, true);
+  loseTooth('CHOKED!', W / 2, 420);
+  G.overT = 0;
+}
+const TOOTH_ORDER = [['u', 3], ['l', 4], ['u', 5], ['l', 3], ['u', 2], ['l', 5], ['u', 4], ['l', 2]];
+function loseTooth(msg, x, y) {
+  G.lives = Math.max(0, G.lives - 1);
+  breakCombo();
+  play('tooth'); shake(9); flash('#f00', CFG.choke.flashAlpha);
+  pop(msg, x, y - 40, 'bad');
+  const [row, i] = TOOTH_ORDER[G.missing.length % TOOTH_ORDER.length];
+  const t = (row === 'u' ? upperTeeth : lowerTeethObj).teeth[i];
+  G.missing.push(t);
+  if (t.visible) G.flyingTeeth.push({ t, vx: rand(-200, 200), vy: row === 'u' ? 260 : 320, vz: 500, w: rand(-10, 10), life: 1.2 });
+  if (G.lives <= 2 && !G.cracked) { G.cracked = true; setTeethState('cracked'); hideMissing(); }
+  if (G.lives <= 0) gameOver();
+}
+function hideMissing() { for (const t of G.missing) if (!G.flyingTeeth.some(f => f.t === t)) t.visible = false; }
+
+/* ---------- gulp & spit ---------- */
+function gulp() {
+  if (state.phase !== 'playing' || state.countdown || state.paused || G.gulping || G.shattered || G.gulpCD > 0) return;
+  const mush = G.food.filter(p => p.body && isMush(p));
+  if (!mush.length) { pop('Chew it first!', W / 2, 430, 'small'); play('nope'); G.gulpCD = .3; return; }
+  G.gulping = true; G.gulpTarget = 1; G.impactPending = false;
+  play('slurp'); later(.12, () => play('swallow', .6));
+  const n = mush.length, bonus = n >= CFG.points.megaGulp ? 3 : n >= CFG.points.bigGulp ? 2 : 1;
+  for (const p of mush) {
+    readPos(p); world.destroyBody(p.body); p.body = null;
+    p.swallowing = { t: 0, x: p.x, y: p.y };
+    p.item.pieces--; p.item.swallowed++;
+  }
+  const pts = addScore(CFG.points.mush * n * bonus);
+  pop((bonus === 3 ? 'MEGA GULP! ' : bonus === 2 ? 'BIG GULP! ' : 'GULP ') + '+' + pts, W / 2, 360, bonus > 1 ? 'snap' : 'good');
+  G.stats.gulps++; G.stats.biggestGulp = Math.max(G.stats.biggestGulp, n);
+  // finished foods: every piece of them is now down the hatch
+  const done = new Set(mush.map(p => p.item).filter(it => it.pieces <= 0 && it.swallowed > 0));
+  let k = 0;
+  for (const it of done) {
+    G.stats.eaten[it.food.id] = (G.stats.eaten[it.food.id] || 0) + 1;
+    const fp = addScore(it.food.pts);
+    later(.15 + k++ * .12, () => pop(`${it.food.name} +${fp}`, W / 2 + rand(-60, 60), 300, 'good'));
+    if (it.food.power === 'fire') later(.3, startFire);
+  }
+  later(CFG.gulp.duration, () => { G.gulpTarget = 0; G.gulping = false; G.gulpCD = CFG.gulp.cooldown; if (bonus > 1) play('ahhh', .7); });
+}
+function spit() {
+  if (state.phase !== 'playing' || state.countdown || state.paused || G.gulping || G.shattered || G.spitCD > 0) return;
+  const out = G.food.filter(p => p.body && (p.food.hazard || p.level === 0));
+  if (!out.length) { play('nope'); G.spitCD = .2; return; }
+  out.forEach(p => ejectPiece(p));
+  play('spit'); pop('PTOO!', W / 2, 420, '');
+  G.spitCD = CFG.spit.cooldown;
+}
+function startFire() {
+  G.fireUntil = G.time + CFG.fire.duration;
+  play('fire'); flash('#ff7a00', .25);
+  pop('<small>CHILI POWER</small>FIRE ×2', W / 2, 330, 'banner');
+}
+
+/* ---------- courses ---------- */
+function announceCourse() {
+  const C = COURSES[G.course];
+  pop(`<small>${G.loop ? 'SECONDS! · ' : ''}COURSE ${G.course + 1}</small>${C.name.toUpperCase()}`, W / 2, 400, 'banner');
+  play('chime');
+}
+function courseStep(dt) {
+  G.courseT += dt;
+  if (G.courseT >= CFG.courseLen) {
+    G.courseT = 0; G.course++;
+    if (G.course >= COURSES.length) { G.course = 0; G.loop++; }
+    G.stats.courses++;
+    announceCourse();
+    G.nextToss = Math.max(G.nextToss, 1.2);
+  }
+  G.nextToss -= dt;
+  if (G.nextToss <= 0) scheduleToss();
+}
+
+/* ---------- run lifecycle ---------- */
+function resetFace() {
+  G.cracked = false; G.shattered = false; G.missing = []; G.flyingTeeth = [];
+  setTeethState('normal');
+  eyeState.mode = 'idle';
+}
+function hardReset() {
+  G.timers = [];
+  clearFood();
+  for (const inc of G.incoming) { releaseParts(inc.parts); if (inc.ring) inc.ring.visible = false; }
+  G.incoming.length = 0;
+  for (const f of G.flyers) releaseParts(f.parts); G.flyers.length = 0;
+  G.crumbs.length = 0; G.shards.length = 0; G.crumbTokens = CFG.crumbs.burstBank;
+  resetFace();
+  Object.assign(G, { lives: CFG.lives, score: 0, combo: 1, fireUntil: -1, fullness: 0, overT: 0, course: 0, loop: 0, courseT: 0, playT: 0, nextToss: .6,
+    gulping: false, gulpTarget: 0, gulpCD: 0, spitCD: 0, impactPending: false, impactAt: -1, biting: false, chewyPinned: false, shakeStart: -1, flashStart: -1, stats: newStats() });
+  Object.assign(G.jaw, { x: L.lowerRest.x, y: L.lowerRest.y, prevX: L.lowerRest.x });
+  lowerBodyP.setTransform(V(L.lowerRest.x, L.lowerRest.y), 0); lowerBodyP.setLinearVelocity(pl.Vec2(0, 0));
+  G.pointers.clear(); G.keyBite = false;
+  state.countdown = false; state.paused = false;
+  cdEl.innerHTML = ''; cdEl.classList.remove('on'); popsEl.innerHTML = '';
+  G.hintShown = true; hintEl.style.opacity = .85;
+}
+function startRun() {
+  unlockAudio();
+  hardReset();
+  setPhase('playing');
+  state.countdown = true;
+  cdEl.classList.add('on'); cdEl.innerHTML = '';
+  const show = (txt, go) => { cdEl.querySelectorAll('.num').forEach(n => { n.classList.add('out'); setTimeout(() => n.remove(), 260); }); const d = document.createElement('div'); d.className = 'num' + (go ? ' go' : ''); d.textContent = txt; cdEl.appendChild(d); };
+  const s = CFG.countdown.step;
+  show('3'); later(s, () => show('2')); later(2 * s, () => show('1')); later(3 * s, () => show('EAT!', true));
+  later(3 * s + CFG.countdown.go, () => { state.countdown = false; cdEl.classList.remove('on'); cdEl.innerHTML = ''; announceCourse(); });
+}
+function gameOver() {
+  if (G.shattered) return;
+  G.shattered = true; G.shatterAt = G.time;
+  play('shatter');
+  setTeethState('broken');
+  eyeState.mode = 'shattered'; eyeState.nextBlink = G.time + 2.5;
+  const cy = .72 * H - OFFSET;
+  for (const bx of [.25, .5, .75]) {
+    const ox = bx * W + rand(-.1, .1) * W, oy = cy + rand(-.1, .1) * H;
+    for (let i = 0; i < 22; i++) {
+      const a = rand(0, Math.PI * 2), sp = rand(80, 180);
+      G.shards.push({ s: rand(.6, 1.05), x: ox + rand(-40, 40), y: oy + rand(-20, 20), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, z: 110 + rand(0, 40), r: new THREE.Vector3(rand(0, 6), rand(0, 6), rand(0, 6)), w: new THREE.Vector3(rand(-8, 8), rand(-8, 8), rand(-8, 8)) });
+    }
+  }
+  for (const p of G.food.slice()) if (p.body) ejectPiece(p, true);
+  for (const inc of G.incoming) { releaseParts(inc.parts); if (inc.ring) inc.ring.visible = false; }
+  G.incoming.length = 0;
+  G.stats.time = G.playT;
+  const best = +(store.get('chompBest') || 0), isBest = G.score > best;
+  if (isBest) store.set('chompBest', String(G.score));
+  state.last = { score: G.score, best: Math.max(best, G.score), isBest, stats: G.stats, course: COURSES[G.course].name, loop: G.loop };
+  later(CFG.shatter.resultsDelay, () => setPhase('gameOver'));
+}
+
+/* =====================================================================
+   SIMULATION
+   ===================================================================== */
+function corrections() {
+  const Lo = jawRect(), max = CFG.maxSpeed;
+  for (const p of G.food) {
+    if (!p.body) continue;
+    readPos(p);
+    const v = p.body.getLinearVelocity();
+    let vx = v.x * S, vy = v.y * S, x = p.x, y = p.y, moved = false;
+    const sp = Math.hypot(vx, vy); if (sp > max) { vx *= max / sp; vy *= max / sp; }
+    const nx = clamp(x, fr, W - fr), ny = clamp(y, fr, H - fr); if (nx !== x || ny !== y) { x = nx; y = ny; moved = true; }
+    if (x < L.wallL + fr) { x = L.wallL + fr; if (vx < 0) vx = 0; moved = true; }
+    if (x > L.wallR - fr) { x = L.wallR - fr; if (vx > 0) vx = 0; moved = true; }
+    if (inside(x, y, Lo)) {      // trapped inside the jaw: out through a side if that stays in the mouth, else out the top
+      const dl = x - Lo.x0, dr = Lo.x1 - x, dtp = y - Lo.y0, m = Math.min(dl, dr, dtp), o = fr + 2;
+      if (m === dl && Lo.x0 - o >= L.wallL + fr) x = Lo.x0 - o;
+      else if (m === dr && Lo.x1 + o <= L.wallR - fr) x = Lo.x1 + o;
+      else y = Lo.y0 - o;
+      vx *= .5; vy = Math.max(vy * .5, 40); moved = true;
+    }
+    if (y > L.mouthFloorY) { y = L.mouthFloorY - p.r; vy = -60; moved = true; }
+    if (y < L.mouthCeilingY) { y = L.mouthCeilingY + fr; vy = 30; moved = true; }
+    if (moved) p.body.setPosition(V(x, y));
+    if (moved || sp > max) p.body.setLinearVelocity(pl.Vec2(vx / S, vy / S));
+    p.x = x; p.y = y;
+  }
+}
+function capSpeeds() {
+  const max = CFG.maxSpeed / S;
+  for (const p of G.food) { if (!p.body) continue; const v = p.body.getLinearVelocity(), s = Math.hypot(v.x, v.y); if (s > max) p.body.setLinearVelocity(pl.Vec2(v.x * max / s, v.y * max / s)); }
+}
+function physicsStep(dt) {
+  const jp = lowerBodyP.getPosition();
+  lowerBodyP.setLinearVelocity(pl.Vec2((G.jaw.x / S - jp.x) / dt, (G.jaw.y / S - jp.y) / dt));
+  const n = clamp(Math.ceil(dt / (1 / 60) - 1e-6), 1, CFG.physics.maxSubsteps), h = dt / n;
+  for (let i = 0; i < n; i++) world.step(h, CFG.physics.velIters, CFG.physics.posIters);
+  lowerBodyP.setLinearVelocity(pl.Vec2(0, 0));
+  lowerBodyP.setTransform(V(G.jaw.x, G.jaw.y), 0);
+}
+function simulate(dt) {
+  G.crumbTokens = Math.min(CFG.crumbs.burstBank, G.crumbTokens + dt * CFG.crumbs.burstsPerSec);
+  G.gulpCD = Math.max(0, G.gulpCD - dt); G.spitCD = Math.max(0, G.spitCD - dt);
+  jawStep(dt);
+  if (!G.shattered && !state.countdown) {
+    G.playT += dt;
+    courseStep(dt);
+    // flights
+    for (let i = G.incoming.length - 1; i >= 0; i--) { const inc = G.incoming[i]; if (G.time >= inc.t0 + inc.dur) { G.incoming.splice(i, 1); arrive(inc); } }
+    grindStep(dt);
+    // ice melts into mush on its own
+    for (const p of G.food.slice()) if (p.body && p.food.melts && !isMush(p)) { p.age += dt; if (p.age >= p.food.melts) { splitPiece(p, lastLevel(p.food), 1); } }
+    // mouthful
+    let a = 0; for (const p of G.food) if (p.body) a += pieceArea(p);
+    G.fullness = a / CFG.capacity;
+    if (G.fullness > 1 && !G.gulping) { G.overT += dt; if (G.overT >= CFG.choke.grace) choke(); } else G.overT = Math.max(0, G.overT - dt * 2);
+  }
+  corrections();
+  physicsStep(dt);
+  capSpeeds();
+  if (G.impactAt >= 0 && G.time >= G.impactAt) { G.impactAt = -1; if (!G.shattered && !G.gulping) impact(); }
+}
+
+/* =====================================================================
+   EYES — follow incoming food, go wide when the mouth is too full or a bone is in it
+   ===================================================================== */
+const LOOKS = ['right', 'center', 'left'];
+const eyeState = { mode: 'idle', look: 'right', pendingLook: null, lookSince: 0, nextBlink: rand(2, 4), blinkUntil: -1, wide: false };
+function updateEyeLogic() {
+  const E = eyeState, now = G.time;
+  if (E.blinkUntil > 0 && now >= E.blinkUntil) { E.blinkUntil = -1; if (E.pendingLook) { E.look = E.pendingLook; E.pendingLook = null; E.lookSince = now; } }
+  if (E.mode === 'shattered') { if (now >= E.nextBlink) { E.blinkUntil = now + .12; E.nextBlink = now + 2.5; } return E.blinkUntil > 0 ? 'blink' : 'wide'; }
+  const wantWide = state.phase === 'playing' && (G.fullness > .8 || G.food.some(p => p.body && p.food.hazard));
+  if (wantWide !== E.wide) { E.wide = wantWide; E.blinkUntil = now + .12; if (!wantWide) E.nextBlink = now + rand(2, 4); }
+  if (!E.wide && now >= E.nextBlink) {
+    E.blinkUntil = now + .12;
+    const next = now + .12 + rand(2, 4);
+    if (Math.random() < .45 || next - E.lookSince > 5.5) E.pendingLook = pick(LOOKS.filter(l => l !== E.look));
+    E.nextBlink = next;
+  }
+  if (E.blinkUntil > 0) return 'blink';
+  return E.wide ? 'wide' : E.look;
+}
+
+/* =====================================================================
+   VISUAL UPDATE
+   ===================================================================== */
+const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(), tmpV = new THREE.Vector3(), tmpS = new THREE.Vector3();
+const LIDS = { rest: [.4, .62], wide: [1.15, 1.1], shut: [-.08, -.12], squint: [.12, .3] };
+let eyeLook = 0, eyeLookY = 0, lidU = LIDS.rest[0], lidL = LIDS.rest[1], eyeScale = 1;
+const skinBase = M.skin.color.clone(), fireTint = new THREE.Color(0xff5a3a);
+function updateVisuals(dt) {
+  const pose = G.pose, g = G.gulp, fire = firing() ? 1 : 0, full = clamp(G.fullness, 0, 1.2);
+  upperGroup.position.y = 21 * pose - g * 6;
+  upperGroup.scale.y = 1 - g * .02;
+  backdrop.visible = pose > .5;
+  cavity.visible = uvula.visible = hole.visible = pose < .99;
+  const jx = G.jaw.x, jy = G.jaw.y;
+  const closeDy = (L.mouthCeilingY - 22) - (jy - L.lowerBody.h / 2);
+  lowerGroup.position.set(X(jx), Y(jy + 42 * pose + g * closeDy), 16);
+  const shut = g > .5;
+  closedMouth.visible = shut; for (const o of openMouth) o.visible = !shut;
+  upperSlab.visible = lowerGroup.visible = !shut;
+  hideMissing();
+  // cheeks puff as the mouth fills, and during a gulp
+  cheeks.forEach((c, i) => { const k = 1 + Math.max(g * .35, full * .45); c.scale.set(.9 * k, 1.4 * (1 + Math.max(g * .15, full * .2)), .5 + Math.max(g * .55, full * .7)); c.position.x = (i ? 1 : -1) * (W / 2 + 6 - Math.max(g, full) * 18); });
+  blushes.forEach(b => { b.material.opacity = .22 + full * .3 + fire * .45; });
+  M.skin.color.copy(skinBase).lerp(fireTint, fire * (.18 + .06 * Math.sin(G.time * 12)));
+  // tongue: idle sway, lifts during a gulp
+  tongueGroup.rotation.z = .05 * Math.sin(G.time * 1.3); tongueGroup.scale.set(1, 1 - g * .25, 1);
+  // eyes
+  const look = updateEyeLogic();
+  let tgtLook = look === 'right' ? .42 : look === 'left' ? -.42 : 0, tgtLookY = -.05;
+  if (state.phase === 'playing' && G.incoming.length && look !== 'blink') {   // watch the next thing flying in
+    const inc = G.incoming.reduce((a, b) => (b.t0 + b.dur < a.t0 + a.dur ? b : a));
+    if (inc._x !== undefined) { tgtLook = clamp((inc._x - W / 2) / 190, -.5, .5); tgtLookY = clamp((inc._y - 140) / 500, -.35, .35); }
+  }
+  eyeLook += (tgtLook - eyeLook) * Math.min(1, dt * 14); eyeLookY += (tgtLookY - eyeLookY) * Math.min(1, dt * 10);
+  const tgt = (look === 'blink' || g > .3) ? LIDS.shut : look === 'wide' ? LIDS.wide : fire ? LIDS.squint : LIDS.rest;
+  const lk = Math.min(1, dt * (look === 'blink' ? 60 : 16));
+  lidU += (tgt[0] - lidU) * lk; lidL += (tgt[1] - lidL) * lk;
+  eyeScale += ((look === 'wide' ? 1.13 : 1) - eyeScale) * Math.min(1, dt * 12);
+  const worried = clamp((G.fullness - .6) / .4, 0, 1) + (G.shattered ? 1 : 0) - fire * .6;
+  for (const e of eyes) {
+    e.pivot.rotation.y = eyeLook; e.pivot.rotation.x = eyeLookY;
+    e.lidU.rotation.x = -lidU; e.lidL.rotation.x = lidL;
+    e.g.scale.setScalar(eyeScale);
+    e.pupil.visible = look !== 'wide'; e.pupilSmall.visible = look === 'wide';
+    e.brow.position.y = EYE_R + 26 + worried * 10 + (look === 'wide' ? 8 : 0) - fire * 8;
+    e.brow.rotation.z = Math.PI / 2 + e.sx * (-.08 - worried * .32);
+  }
+  sweat.visible = state.phase === 'playing' && (G.fullness > .85 || fire > 0 || G.shattered);
+  if (sweat.visible) sweat.position.y = Y(78) - ((G.time * 40) % 60);
+  // incoming food in flight + landing rings
+  for (const inc of G.incoming) {
+    const t = clamp((G.time - inc.t0) / inc.dur, 0, 1);
+    // stage 1: arc over the face, staying in front of it; stage 2: hover over the mouth opening and dive in
+    const F = CFG.flight, ta = Math.min(1, t / (1 - F.dive)), u = Math.max(0, (t - (1 - F.dive)) / F.dive);
+    const x = lerp(inc.sx, inc.lx, easeOut(ta)), y = lerp(inc.sy, inc.ly, ta) - F.arc * 4 * ta * (1 - ta);
+    const z = t < 1 - F.dive ? lerp(F.startZ, F.hoverZ, easeOut(ta)) : F.hoverZ * (1 - u * u);
+    inc._x = x; inc._y = y;
+    placeParts(inc.parts, x, y, z, inc.spin * (t - 1), 1, 1, 1);
+    if (G.time >= inc.t0) {
+      if (!inc.ring) inc.ring = getRing();
+      const rr = Math.max(inc.r, 18) * lerp(3.2, 1.15, t), late = (1 - t) * inc.dur < .2;
+      inc.ring.position.set(X(inc.lx), Y(inc.ly), 8); inc.ring.scale.set(rr, rr, 1);
+      inc.ring.material.color.set(inc.food.hazard ? 0xff4d4d : late ? 0xffd23f : 0xffffff);
+      inc.ring.material.opacity = .25 + .65 * t;
+    } else placeParts(inc.parts, x, -400, 0, 0, 0, 0, 0);
+  }
+  // food in the mouth
+  for (const p of G.food) {
+    if (p.swallowing) {
+      const s = p.swallowing; s.t += dt; const k = easeInOut(Math.min(1, s.t / CFG.gulp.fade)), sc = Math.max(.02, 1 - k);
+      placeParts(p.parts, lerp(s.x, L.throat.x, k), lerp(s.y, L.throat.y, k), lerp(0, -260, k), p.ang, sc, sc, sc);
+      continue;
+    }
+    if (!p.body) continue;
+    const q = p.body.getPosition(); p.ang = p.body.getAngle();
+    let sx = 1, sy = 1;
+    if (p.squashT && G.time - p.squashT < .18) { const k = 1 - (G.time - p.squashT) / .18; sx = 1 + .25 * k; sy = 1 - .25 * k; }
+    if (p.food.hazard) { const w = 1 + .06 * Math.sin(G.time * 14); sx *= w; sy *= w; }
+    placeParts(p.parts, q.x * S, q.y * S, 0, p.ang, sx, sy, 1);
+  }
+  for (let i = G.food.length - 1; i >= 0; i--) { const p = G.food[i]; if (p.swallowing && p.swallowing.t >= CFG.gulp.fade) removePiece(p); }
+  // crumbs
+  const gpx = CFG.gravity, C = G.crumbs;
+  for (let i = C.length - 1; i >= 0; i--) {
+    const c = C[i]; c.vy += gpx * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.rot += dt * 6;
+    if (c.y > H + 30 || c.x < -30 || c.x > W + 30) { C[i] = C[C.length - 1]; C.pop(); }
+  }
+  for (let i = 0; i < C.length; i++) {
+    const c = C[i];
+    tmpM.compose(tmpV.set(X(c.x), Y(c.y), 70), tmpQ.setFromEuler(tmpE.set(c.rot, c.rot * .7, 0)), tmpS.setScalar(c.s));
+    crumbMesh.setMatrixAt(i, tmpM); crumbMesh.setColorAt(i, c.color);
+  }
+  crumbMesh.count = C.length; crumbMesh.visible = C.length > 0;
+  if (C.length) { crumbMesh.instanceMatrix.needsUpdate = true; crumbMesh.instanceColor.needsUpdate = true; }
+  // shards
+  const SH = G.shards;
+  for (let i = SH.length - 1; i >= 0; i--) {
+    const s = SH[i]; s.vy += gpx * .7 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.r.addScaledVector(s.w, dt);
+    if (s.y > H + 60) { SH[i] = SH[SH.length - 1]; SH.pop(); }
+  }
+  for (let i = 0; i < SH.length; i++) {
+    const s = SH[i];
+    tmpM.compose(tmpV.set(X(s.x), Y(s.y), s.z), tmpQ.setFromEuler(tmpE.set(s.r.x, s.r.y, s.r.z)), tmpS.setScalar(s.s));
+    shardMesh.setMatrixAt(i, tmpM);
+  }
+  shardMesh.count = SH.length; shardMesh.visible = SH.length > 0; if (SH.length) shardMesh.instanceMatrix.needsUpdate = true;
+  // things flying out of (or bouncing off) the mouth
+  for (let i = G.flyers.length - 1; i >= 0; i--) {
+    const f = G.flyers[i]; f.vy += f.g * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.a += f.w * dt;
+    placeParts(f.parts, f.x, f.y, f.z, f.a, 1, 1, 1);
+    if (f.y > H + 300 || f.z > 1400 || f.x < -400 || f.x > W + 400) { releaseParts(f.parts); G.flyers.splice(i, 1); }
+  }
+  // knocked-out teeth
+  for (let i = G.flyingTeeth.length - 1; i >= 0; i--) {
+    const f = G.flyingTeeth[i], t = f.t;
+    f.vy -= 900 * dt; t.position.x += f.vx * dt; t.position.y += f.vy * dt; t.position.z += f.vz * dt; t.rotation.z += f.w * dt; t.rotation.x += f.w * .7 * dt;
+    f.life -= dt; if (f.life <= 0) { t.visible = false; G.flyingTeeth.splice(i, 1); }
+  }
+  for (const b of batches.values()) b.flush();
+}
+
+/* ---------- HUD ---------- */
+const $ = id => document.getElementById(id);
+const barEl = $('bar'), barFill = $('barFill'), barLabel = $('barLabel'), scoreEl = $('score'), comboEl = $('combo'), courseName = $('courseName'), courseBar = $('courseBar'),
+  fireEl = $('fire'), livesEl = $('lives'), gulpBtn = $('gulpBtn'), spitBtn = $('spitBtn'), hintEl = $('hint'), flashEl = $('flash');
+const TOOTH_SVG = '<svg width="20" height="22" viewBox="0 0 20 22"><path d="M3 3c2-2.5 5-2 7-.6C12-.9 15-.5 17 2.5c1.8 2.8.6 6-.6 9.4-.9 2.6-1.1 7.6-3.2 8.6-1.8.9-2.2-4.2-3.2-4.2s-1.4 5.1-3.2 4.2c-2.1-1-2.3-6-3.2-8.6C2.4 9 1.2 5.8 3 3z" fill="#fffaf0" stroke="#7a5a4a" stroke-width="1.2"/></svg>';
+let livesShown = -1, lastScore = -1;
+const STOPS = [[0, [.2, .8, .2]], [.6, [1, .85, .2]], [.85, [1, .55, .2]], [1, [1, .2, .2]]];
+function rampColor(s) {
+  for (let i = 1; i < STOPS.length; i++) if (s <= STOPS[i][0]) { const [a, ca] = STOPS[i - 1], [b, cb] = STOPS[i], k = (s - a) / (b - a); return ca.map((v, j) => Math.round(255 * lerp(v, cb[j], k))); }
+  return [255, 51, 51];
+}
+function updateHUD() {
+  if (G.score !== lastScore) { scoreEl.textContent = G.score.toLocaleString(); lastScore = G.score; }
+  comboEl.textContent = '×' + G.combo; comboEl.style.opacity = G.combo > 1 ? 1 : .55;
+  const C = COURSES[G.course];
+  courseName.textContent = (G.loop ? `Seconds · ` : '') + C.name; courseBar.style.width = (G.courseT / CFG.courseLen * 100) + '%';
+  fireEl.style.display = firing() ? 'block' : 'none';
+  if (livesShown !== G.lives) { livesShown = G.lives; livesEl.innerHTML = Array.from({ length: CFG.lives }, (_, i) => TOOTH_SVG.replace('<svg', `<svg class="${i < G.lives ? '' : 'lost'}"`)).join(''); }
+  const f = clamp(G.fullness, 0, 1);
+  barFill.style.transform = `scaleX(${f})`; barFill.style.background = `rgb(${rampColor(f)})`;
+  const over = G.fullness > 1; barEl.classList.toggle('over', over);
+  barLabel.textContent = over ? 'TOO FULL! GULP!' : 'MOUTHFUL';
+  const canGulp = G.food.some(p => p.body && isMush(p));
+  gulpBtn.classList.toggle('ready', canGulp && !G.gulping); gulpBtn.classList.toggle('off', !canGulp || G.gulping);
+  spitBtn.classList.toggle('off', !G.food.some(p => p.body && (p.food.hazard || p.level === 0)));
+  // shake: impacts, tooth loss, shatter, fire tremble
+  let sx = 0, sy = 0;
+  if (state.phase === 'playing') {
+    if (G.shattered) { const e = G.time - G.shatterAt; if (e < CFG.shatter.shakeDur) { const a = CFG.shatter.shakeAmp * (1 - Math.pow(e / CFG.shatter.shakeDur, 1.8)); sx += Math.sin(42 * G.time) * a; sy += Math.cos(37 * G.time) * a; } }
+    if (G.shakeStart >= 0) { const e = G.time - G.shakeStart, d = .35; if (e < d) { const a = G.shakeAmp * (1 - e / d); sx += Math.sin(70 * G.time) * a; sy += Math.cos(55 * G.time) * a * .6; } else G.shakeStart = -1; }
+    if (G.fullness > 1) { sx += Math.sin(40 * G.time) * 2; }
+    if (firing()) { sx += Math.sin(31 * G.time) * .8; sy += Math.cos(27 * G.time) * .8; }
+  }
+  viewEl.style.transform = (sx || sy) ? `translate(${sx.toFixed(2)}px,${sy.toFixed(2)}px)` : '';
+  let fa = 0;
+  if (G.flashStart >= 0) { const e = G.time - G.flashStart, C2 = CFG.choke; if (e < C2.flashHold) fa = G.flashAlpha; else if (e < C2.flashHold + C2.flashFade) fa = G.flashAlpha * (1 - (e - C2.flashHold) / C2.flashFade); else G.flashStart = -1; }
+  flashEl.style.opacity = fa;
+}
+
+/* =====================================================================
+   INPUT — hold anywhere on the face to bite (any number of fingers), buttons for gulp / spit
+   ===================================================================== */
+function refreshBite() { setBite(G.pointers.size > 0 || G.keyBite); }
+canvas.addEventListener('pointerdown', e => {
+  unlockAudio();
+  if (state.phase !== 'playing') return;
+  G.pointers.add(e.pointerId);
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) { }
+  e.preventDefault(); refreshBite();
+});
+const releasePtr = e => { G.pointers.delete(e.pointerId); refreshBite(); };
+canvas.addEventListener('pointerup', releasePtr); canvas.addEventListener('pointercancel', releasePtr);
+gulpBtn.addEventListener('pointerdown', e => { e.preventDefault(); unlockAudio(); gulp(); });
+spitBtn.addEventListener('pointerdown', e => { e.preventDefault(); unlockAudio(); spit(); });
+addEventListener('keydown', e => {
+  if (e.repeat && e.code !== 'Space') return;
+  const k = e.key.toLowerCase();
+  if (k === 'm') { unlockAudio(); toggleMute(); return; }
+  if (state.phase !== 'playing') return;
+  if (e.code === 'Space') { e.preventDefault(); unlockAudio(); if (!G.keyBite) { G.keyBite = true; refreshBite(); } }
+  else if (k === 'g' || k === 'arrowup' || k === 'enter') { e.preventDefault(); gulp(); }
+  else if (k === 's' || k === 'arrowdown') { e.preventDefault(); spit(); }
+  else if (k === 'p' || k === 'escape') togglePause();
+});
+addEventListener('keyup', e => { if (e.code === 'Space') { G.keyBite = false; refreshBite(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state.phase === 'playing' && !state.paused && !G.shattered) togglePause(); });
+addEventListener('blur', () => { G.pointers.clear(); G.keyBite = false; refreshBite(); });
+function togglePause() {
+  if (state.phase !== 'playing' || G.shattered) return;
+  state.paused = !state.paused;
+  $('pause').classList.toggle('on', state.paused);
+  G.pointers.clear(); G.keyBite = false; G.biting = false;
+}
+$('pauseBtn').addEventListener('click', () => { if (state.phase === 'playing') togglePause(); });
+$('resumeBtn').addEventListener('click', togglePause);
+$('quitBtn').addEventListener('click', () => { state.paused = false; $('pause').classList.remove('on'); hardReset(); setPhase('welcome'); });
+
+/* =====================================================================
+   SCREENS
+   ===================================================================== */
+const cdEl = $('countdown');
+const OV = { welcome: $('welcome'), howToPlay: $('howto'), gameOver: $('over') };
+function setPhase(ph) {
+  state.phase = ph;
+  for (const [k, el] of Object.entries(OV)) el.classList.toggle('on', k === ph);
+  $('hud').style.display = ph === 'welcome' ? 'none' : '';
+  $('pauseBtn').style.display = ph === 'playing' ? '' : 'none';
+  if (ph === 'welcome') { const b = +(store.get('chompBest') || 0); $('bestLine').textContent = b ? `Best: ${b.toLocaleString()}` : ''; }
+  if (ph === 'howToPlay') { howIdx = 0; renderHow(); }
+  if (ph === 'gameOver') renderOver();
+}
+$('startBtn').addEventListener('click', startRun);
+$('howBtn').addEventListener('click', () => { unlockAudio(); setPhase('howToPlay'); });
+
+/* ---- how to play ---- */
+const icons = ids => `<div class="icons">${ids.map(i => `<img alt="" src="${ICONS[i] || ''}">`).join('')}</div>`;
+const TUT = [
+  { title: 'Chomp rush', body: 'Food gets thrown at your face. Eat it all, fast. Hold anywhere on the face to bite, let go to open.', cardY: .5, circle: () => ({ x: W / 2, y: L.landY + 120, d: 90 }) },
+  { title: 'Snap!', body: 'Bite the moment food lands, when its ring turns yellow, for a SNAP: bonus damage and a bigger combo.', cardY: .7, circle: () => ({ x: W / 2, y: L.landY, d: 70 }) },
+  { title: 'Crunchy or chewy', body: 'Crunchy food breaks with every tap. Gummies and steak are chewy: hold the bite to grind them down.', cardY: .5, extra: () => icons(['carrot', 'almond', 'gummy', 'steak']) },
+  { title: 'Gulp', body: 'Swallow the chewed-up mush. Big gulps score double, mega gulps triple. Food thrown mid-gulp bounces off.', cardY: .62, rect: () => rectC(W - 14 - 56, 816, 112, 48) },
+  { title: 'Mouthful', body: "Don't stuff yourself. If the meter stays over the top you'll choke and lose a tooth.", cardY: .62, rect: () => rectC(128 + 125.5, 764, 251, 28) },
+  { title: 'Bones!', body: 'Never bite a bone. SPIT spits out bones and any food you haven\'t bitten yet.', cardY: .62, rect: () => rectC(14 + 56, 816, 112, 48), extra: () => icons(['bone']) },
+  { title: 'Your teeth', body: 'They\'re your lives. Bite a bone or choke and one gets knocked out. Lose all five and they shatter.', cardY: .62, rect: () => rectC(14 + 57, 761, 114, 24) },
+  { title: 'Chili power', body: 'Finish a chili to set your mouth on fire: double damage and double points for a few seconds.', cardY: .5, extra: () => icons(['chili']) },
+];
+let howIdx = 0;
+function renderHow() {
+  const layer = $('howLayer'), s = TUT[howIdx];
+  layer.style.opacity = 0;
+  setTimeout(() => {
+    const cw = Math.min(W - 48, 340), cy = s.cardY * H;
+    $('howCard').innerHTML = `<div class="card" style="width:${cw}px;top:${cy}px"><h2>${s.title}</h2>${s.extra ? s.extra() : ''}<p>${s.body}</p><div class="foot"><div class="dots">${TUT.map((_, i) => `<i class="${i === howIdx ? 'on' : ''}"></i>`).join('')}</div><span>${howIdx === TUT.length - 1 ? 'Tap to finish' : 'Tap to continue'}</span></div></div>`;
+    let svg = '<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#fff"/></marker></defs>';
+    let tx, ty, endFn;
+    const pad = 6;
+    if (s.circle) {
+      const c = s.circle(), r = c.d / 2 + pad; tx = c.x; ty = c.y;
+      svg += `<circle cx="${c.x}" cy="${c.y}" r="${r}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="${howIdx === 1 ? '6 5' : 'none'}"/>`;
+      endFn = (ux, uy) => [c.x - ux * (r + 7), c.y - uy * (r + 7)];
+    } else if (s.rect) {
+      const R = s.rect(), x0 = R.x0 - pad, y0 = R.y0 - pad, w = R.x1 - R.x0 + 2 * pad, h = R.y1 - R.y0 + 2 * pad, rr = Math.min(w, h) / 2;
+      tx = (R.x0 + R.x1) / 2; ty = (R.y0 + R.y1) / 2;
+      svg += `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="${rr}" fill="none" stroke="#fff" stroke-width="2.5"/>`;
+      endFn = (ux, uy) => { const t = Math.min(Math.abs(ux) > 1e-6 ? (w / 2) / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-6 ? (h / 2) / Math.abs(uy) : 1e9); return [tx - ux * (t + 7), ty - uy * (t + 7)]; };
+    }
+    if (endFn) {
+      const sx = W / 2, sy = cy, dx = tx - sx, dy = ty - sy, d = Math.hypot(dx, dy) || 1, [ex, ey] = endFn(dx / d, dy / d);
+      svg += `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="#fff" stroke-width="3" stroke-linecap="round" marker-end="url(#ah)"/>`;
+    }
+    $('howSvg').innerHTML = svg;
+    layer.style.opacity = 1;
+  }, layer.dataset.init !== '1' ? 0 : 250);
+  layer.dataset.init = '1';
+}
+$('howto').addEventListener('click', e => { if (e.target.id === 'skip') return; if (howIdx >= TUT.length - 1) setPhase('welcome'); else { howIdx++; renderHow(); } });
+$('skip').addEventListener('click', () => setPhase('welcome'));
+
+/* ---- game over ---- */
+const OVER_HEAD = ['Teeth: gone.', 'Out of teeth!', 'Chomp over.', 'Dental emergency!'];
+const OVER_QUIP = ["You're supposed to chew the food, not your teeth.", 'Your dentist just bought a boat.', "Chew gently. Teeth don't grow back.", 'Bones are not a food group.'];
+let overReadyAt = 0;
+function renderOver() {
+  const r = state.last; if (!r) return;
+  const st = r.stats, mm = Math.floor(st.time / 60), ss = String(Math.floor(st.time % 60)).padStart(2, '0');
+  const eaten = Object.entries(st.eaten).sort((a, b) => b[1] - a[1]);
+  $('overStack').innerHTML = `<h2>${pick(OVER_HEAD)}</h2><p class="quip">${pick(OVER_QUIP)}</p>
+    <div class="big">${r.score.toLocaleString()}</div>${r.isBest ? '<div class="newbest">NEW BEST!</div>' : `<div class="best">Best: ${r.best.toLocaleString()}</div>`}
+    <div class="rcard"><div class="stats">
+      <div>Survived <b>${mm}:${ss}</b></div><div>Reached <b>${r.loop ? 'Seconds' : r.course}</b></div>
+      <div>Snaps <b>${st.snaps}</b></div><div>Best combo <b>×${st.bestCombo}</b></div>
+      <div>Gulps <b>${st.gulps}</b></div><div>Biggest gulp <b>${st.biggestGulp}</b></div>
+    </div>
+    <div class="eaten">${eaten.length ? eaten.map(([id, n]) => `<span><img alt="${FOODS[id].name}" src="${ICONS[id] || ''}">×${n}</span>`).join('') : '<em>Nothing made it all the way down.</em>'}</div></div>
+    <div class="row2"><button class="cap" id="againBtn" type="button">Play again</button><button class="cap alt" id="menuBtn" type="button">Menu</button></div>`;
+  overReadyAt = performance.now() + 700;
+  $('againBtn').addEventListener('click', () => { if (performance.now() >= overReadyAt) startRun(); });
+  $('menuBtn').addEventListener('click', () => { if (performance.now() >= overReadyAt) { hardReset(); setPhase('welcome'); } });
+}
+
+/* =====================================================================
+   FOOD ICONS (rendered from the same 3D models)
+   ===================================================================== */
+const ICONS = {};
+function renderIcons() {
+  const SZ = 256, r2 = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+  r2.setSize(SZ, SZ); r2.outputColorSpace = THREE.SRGBColorSpace; r2.toneMapping = THREE.ACESFilmicToneMapping; r2.setClearColor(0, 0);
+  const sc = new THREE.Scene();
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x664455, 1.6));
+  const d = new THREE.DirectionalLight(0xffffff, 2.2); d.position.set(-1, 1.5, 2); sc.add(d);
+  const cam = new THREE.OrthographicCamera(-.5, .5, .5, -.5, -10, 10); cam.position.z = 5;
+  for (const id of MENU_ORDER) {
+    const f = FOODS[id], grp = new THREE.Group(); sc.add(grp);
+    const l0 = f.levels[0], wh = l0.wh || 1, rr = 50, { hw, hh } = halfExtents(rr, wh);
+    const layout = f.pile ? PILES[f.pile] : [{ x: 0, y: 0, deg: id === 'bone' || id === 'chili' ? -20 : 0 }];
+    const capW = f.pile ? .91 : .94, capH = f.pile ? .62 : .94;
+    const sc1 = Math.min(capW / (2 * hw), capH / (2 * hh));
+    layout.forEach((L0, i) => {
+      const colorName = f.colors ? f.colors[i % f.colors.length].name : null;
+      const o = new THREE.Group();
+      for (const pt of buildArt(l0, rr, colorName, { inner: new THREE.Euler(id === 'carrot' ? 1 : .25, -.2, 0) })) {
+        const m = new THREE.Mesh(pt.geo, pt.mat); m.matrixAutoUpdate = false; m.matrix.copy(pt.m); o.add(m);
+      }
+      o.scale.setScalar(sc1); o.position.set(L0.x, -L0.y, i * .3); o.rotation.z = -THREE.MathUtils.degToRad(L0.deg);
+      grp.add(o);
+    });
+    r2.render(sc, cam);
+    ICONS[id] = r2.domElement.toDataURL('image/png');
+    sc.remove(grp);
+  }
+  r2.dispose();
+  try { r2.forceContextLoss(); } catch (e) { }
+}
+
+/* =====================================================================
+   MAIN LOOP
+   ===================================================================== */
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const frameMs = now - last;
+  let dt = Math.min(1 / 25, Math.max(.0005, frameMs / 1000)); last = now;
+  adaptResolution(now, frameMs);
+  const t0 = performance.now();
+  if (G.fixedSteps) dt = 1 / 60;
+  if (!state.paused) {
+    G.time += dt;
+    runTimers();
+    if (state.phase === 'playing') {
+      if (G.fixedSteps) { for (let i = 0; i < G.fixedSteps; i++) { if (i) { G.time += 1 / 60; runTimers(); } if (state.phase === 'playing') simulate(1 / 60); } }
+      else simulate(dt);
+    }
+    G.gulp += (G.gulpTarget - G.gulp) * Math.min(1, dt * 16);
+    G.pose += ((state.phase === 'welcome' ? 1 : 0) - G.pose) * Math.min(1, dt * 10);
+  }
+  const t1 = performance.now();
+  if (!state.paused) updateVisuals(dt);
+  updateHUD();
+  const t2 = performance.now();
+  renderer.render(scene, camera);
+  const t3 = performance.now(), P = G.perf;
+  P.sim += (t1 - t0 - P.sim) * .1; P.vis += (t2 - t1 - P.vis) * .1; P.draw += (t3 - t2 - P.draw) * .1; P.calls = renderer.info.render.calls;
+}
+
+try { renderIcons(); } catch (e) { console.warn('icon render failed', e); }
+G.stats = newStats();
+setPhase('welcome');
+G.pose = 1;
+$('loading').remove();
+requestAnimationFrame(t => { last = t; frame(t); });
+
+// debug/testing handle
+window.__cs = { state, G, L, CFG, FOODS, COURSES, startRun, gulp, spit, setBite, hardReset, setPhase, throwFood, world, eyeState, PR, batches, pinnedPieces, togglePause };
+}
+</script>
+</body>
+</html>

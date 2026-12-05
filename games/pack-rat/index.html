@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pack Rat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful adventurer's quartermaster puzzle
+   IDEA: an RPG backpack inventory screen: stitched leather, brass coins
+   PICTURE: the pack grid itself, jewel-toned loot pieces with drawn glyphs
+   COLOUR and TYPE: saddle tan / night oxblood leather, brass accent; Pixelify Sans + system sans
+   LAYOUT: title, level chips, goal meter, pack + tools, loot pile (beside it when wide) */
+:root{color-scheme:light dark;--bg:light-dark(#d8b78c,#1b110b);--ink:light-dark(#2b1a0f,#f2e3cc);--mute:light-dark(#674630,#bfa486);--panel:light-dark(#ecd6b2,#2a1a10);--line:light-dark(#b48d60,#4d3222);--lea:light-dark(#6e3f22,#4a2c1b);--lea2:light-dark(#4f2c17,#2c190f);--star:light-dark(#9a5f08,#f0b545);--brass:#e3a83c;--ok:#59c27a;--bad:#e0524a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,.px{font-family:"Pixelify Sans",system-ui,sans-serif}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{max-width:1120px;margin:0 auto;padding:18px max(4vw,14px) 4px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px}
+h1{margin:0;font-size:clamp(36px,6vw,50px);line-height:1;font-weight:700}
+.lvname{font-size:17px;color:var(--mute)}.lvname b{color:var(--ink);font-weight:600}
+.chips{max-width:1120px;margin:0 auto;padding:10px max(4vw,14px);display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.chip{flex:none;min-width:58px;height:50px;border-radius:12px;border:2px solid var(--line);background:var(--panel);cursor:pointer;display:grid;place-items:center;line-height:1.05;padding:3px 8px}
+.chip .n{font:700 17px "Pixelify Sans",sans-serif}.chip .s{font-size:12px;color:var(--star);letter-spacing:1px}
+.chip[aria-current=true]{border-color:var(--brass);background:var(--lea);color:#f6e6cc}.chip[aria-current=true] .s{color:#f0b545}
+.chip:focus-visible,.btn:focus-visible,.tp:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+</style>
+<header class="top"><h1>Pack Rat</h1><div class="lvname" id="lvname"></div></header>
+<nav class="chips" id="chips" aria-label="Levels"></nav>
+
+<style>
+.main{max-width:1120px;margin:0 auto;padding:4px max(4vw,14px) 40px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.main{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}}
+.goal{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:12px}
+.goal p{margin:0;flex:1 1 260px}
+.meter{flex:1 1 220px;display:flex;align-items:center;gap:10px}
+.bar{flex:1;height:14px;border-radius:7px;background:var(--panel);border:2px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(#f4c75e,#c98a1c);transition:width .3s}
+.val{font:700 18px "Pixelify Sans",sans-serif;white-space:nowrap}
+.stars{color:var(--star);letter-spacing:2px;white-space:nowrap;font-size:18px}
+.stage{position:relative;background:radial-gradient(120% 80% at 30% 0%,color-mix(in srgb,var(--lea) 82%,#fff 18%),var(--lea) 55%,var(--lea2));border-radius:28px 28px 18px 18px;padding:16px;box-shadow:0 16px 30px -14px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.12)}
+.stage::before{content:"";position:absolute;inset:7px;border:2px dashed rgba(255,215,160,.32);border-radius:22px 22px 13px 13px;pointer-events:none}
+.board{position:relative;margin:0 auto;touch-action:none}
+.slots{display:grid;position:absolute;inset:0}
+.slot{margin:2px;border-radius:7px;background:rgba(0,0,0,.3);box-shadow:inset 0 3px 5px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.08)}
+.slot.x{background:repeating-linear-gradient(45deg,rgba(0,0,0,.22) 0 4px,transparent 4px 9px);box-shadow:none;opacity:.8}
+.pc{position:absolute;pointer-events:none}.pc rect{pointer-events:auto;cursor:grab}
+.pc.lift,.tp.lift{opacity:.22}
+.pc.new{animation:pop .35s}
+@keyframes pop{0%{transform:scale(1.12)}100%{transform:none}}
+.pv{position:absolute;border-radius:7px;pointer-events:none}
+.pv.ok{background:rgba(89,194,122,.4);box-shadow:inset 0 0 0 2px var(--ok)}.pv.no{background:rgba(224,82,74,.45);box-shadow:inset 0 0 0 2px var(--bad)}
+.shake{animation:sh .3s}@keyframes sh{25%{translate:-5px}75%{translate:5px}}
+.tools{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:2px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.pri{background:var(--brass);border-color:#a8701a;color:#2b1a0f}
+.help{margin:12px 2px 0;color:var(--mute);font-size:14px}
+</style>
+<main class="main">
+ <section>
+  <div class="goal"><p id="goal"></p><div class="meter"><div class="bar"><i id="fill"></i></div><span class="val" id="val"></span><span class="stars" id="stars"></span></div></div>
+  <div class="stage" id="stage"><div class="board" id="board"><div class="slots" id="slots"></div><div id="pieces"></div><div id="prev"></div></div></div>
+  <div class="tools"><button class="btn" id="undo">Undo</button><button class="btn" id="reset">Empty pack</button><button class="btn" id="hint">Hint</button></div>
+  <p class="help">Drag loot into the pack. Tap a piece to rotate it (press R while dragging on a keyboard). Drag a piece off the pack to take it out.</p>
+ </section>
+
+<style>
+.pile{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:14px 14px 16px}
+.pile h2{margin:0 0 10px;font-size:24px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.pile h2 small{font:14px system-ui,sans-serif;color:var(--mute)}
+.tray{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;min-height:110px}
+.tp{touch-action:none;cursor:grab;padding:8px 8px 4px;border-radius:12px;background:light-dark(rgba(110,63,34,.1),rgba(0,0,0,.25));display:flex;flex-direction:column;align-items:center;gap:3px;user-select:none;-webkit-user-select:none}
+.tp span{font-size:13px;color:var(--mute)}
+.empty{color:var(--mute);margin:auto}
+.ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:9;filter:drop-shadow(0 12px 12px rgba(0,0,0,.45))}
+</style>
+ <section class="pile" id="pile"><h2>Loot pile <small id="count"></small></h2><div class="tray" id="tray"></div></section>
+</main>
+<div class="ghost" id="ghost" hidden></div>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(20,10,4,.6);display:none;place-items:center;z-index:10;padding:20px}
+.modal.on{display:grid}
+.card{background:var(--panel);border:3px solid var(--brass);border-radius:22px;padding:26px 22px;max-width:360px;width:100%;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,.4)}
+.card h2{margin:0;font-size:40px;line-height:1.05}
+.card .big{font-size:36px;color:var(--star);letter-spacing:6px;margin:8px 0}
+.card p{margin:0 0 18px;color:var(--mute)}
+.card .tools{justify-content:center}
+</style>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="wt"><div class="card"><h2 id="wt"></h2><div class="big" id="wstars"></div><p id="wmsg"></p><div class="tools"><button class="btn" id="stay">Keep looking</button><button class="btn pri" id="next">Next pack</button></div></div></div>
+
+<script>
+{
+const D=[{"name":"Day pack","mode":"fit","grid":"..../..../....","items":["shield","sword","dagger","potion","potion","gem"],"best":24,"sol":{"0":[0,0,0],"1":[2,0,0],"2":[3,0,0],"3":[0,2,0],"4":[1,2,0],"5":[3,2,0]}},{"name":"Satchel","mode":"fit","grid":"...../...../.....","items":["staff","shield","boots","pick"],"best":19,"sol":{"1":[0,0,0],"2":[2,0,0],"3":[3,0,1],"0":[0,2,1]}},{"name":"Belt pouch","mode":"fit","grid":"#...#/...../...../.....","items":["crossbow","rope","armor","sword","potion"],"best":26,"sol":{"0":[1,0,0],"2":[0,1,0],"1":[2,1,0],"4":[4,2,0],"3":[2,3,1]}},{"name":"Greedy goblin","mode":"haul","grid":"..../..../..../....","items":["armor","shield","staff","crossbow","gem","gem","sword","boots","scroll","potion","rope"],"best":32,"sol":{"0":[0,0,0],"1":[2,0,0],"4":[2,2,0],"5":[3,2,0],"6":[0,3,1],"9":[3,3,0]}},{"name":"Rucksack","mode":"fit","grid":"#...../....../....../.....#","items":["helm","armor","rope","pick","dagger","gem"],"best":33,"sol":{"3":[1,0,0],"1":[4,0,0],"4":[0,1,0],"0":[2,1,1],"2":[0,2,0],"5":[4,3,0]}},{"name":"Dragon hoard","mode":"haul","grid":"...../...../..#../...../.....","items":["helm","armor","crossbow","tome","bow","gem","gem","gem","sword","staff","rope","pick","boots","scroll"],"best":44,"sol":{"0":[0,0,0],"1":[3,0,0],"2":[0,1,1],"5":[0,3,0],"3":[2,3,0],"6":[4,3,0],"13":[0,4,0],"7":[4,4,0]}},{"name":"Quartermaster","mode":"fit","grid":"....../....../..##../....../......","items":["armor","helm","crossbow","rope","pick","bow","potion"],"best":39,"sol":{"0":[0,0,1],"1":[3,0,0],"2":[4,1,3],"5":[0,2,0],"6":[1,2,0],"3":[1,3,0],"4":[3,3,2]}},{"name":"The vault","mode":"haul","grid":"#....#/....../..##../....../....../#....#","items":["armor","helm","helm","crossbow","crossbow","tome","bow","rope","pick","staff","sword","gem","gem","gem","potion","boots","scroll","lantern"],"best":56,"sol":{"0":[1,0,1],"3":[4,0,3],"4":[0,1,3],"11":[5,2,0],"1":[1,3,0],"12":[4,3,0],"17":[5,3,0],"13":[0,4,0],"2":[2,4,2],"14":[1,5,0]}}];
+const T={potion:["X",3,"#d2384a","Potion"],gem:["X",5,"#1fa9bd","Gem"],dagger:["X/X",3,"#8392a3","Dagger"],scroll:["XX",2,"#c99f4e","Scroll"],sword:["X/X/X",4,"#6f86a3","Sword"],staff:["X/X/X/X",5,"#8458c4","Staff"],shield:["XX/XX",6,"#3567c8","Shield"],boots:["X./XX",3,"#8a5733","Boots"],crossbow:["XXX/.X.",6,"#6f7d34","Crossbow"],pick:["XXX/X..",5,"#5c616d","Pickaxe"],rope:[".XX/XX.",4,"#a37a3a","Rope"],armor:["XX/XX/XX",9,"#b2622a","Armor"],helm:["XXX/X.X",7,"#c0951c","Helm"],lantern:["X/X",3,"#df7a16","Lantern"],tome:["XX/XX",5,"#7c2b5f","Tome"],bow:["X./XX/X.",5,"#2f8090","Bow"]};
+const G={potion:"M9 3h6M10 3v5L5 17a2.5 2.5 0 0 0 2.2 4h9.6a2.5 2.5 0 0 0 2.2-4L14 8V3M7 14h10",gem:"M7 4h10l4 6-9 11-9-11zM3 10h18M12 21 9 10l1.5-6M12 21l3-11-1.5-6",dagger:"M12 2l2.2 3.5V15H9.8V5.5zM7 15h10M12 15v5.5M10.5 21h3",sword:"M12 1.5l2 3V15h-4V4.5zM6 15h12M12 15v6M10 21.5h4",staff:"M9 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0M12 8v14M9 11l3-1 3 1",scroll:"M6 5h11a2 2 0 0 1 2 2v12H8a2 2 0 0 1-2-2zM6 5a2 2 0 0 0-2 2v2h2M9.5 10h6M9.5 13.5h6",shield:"M12 2.5l8 3v6c0 5.5-3.5 8.5-8 10.5-4.5-2-8-5-8-10.5v-6zM12 2.5v19M4 11h16",boots:"M7 3h7v10l5.5 2.5c1 .5 1.5 1.3 1.5 2.5v3H7zM7 17h14",crossbow:"M3 9q9-6 18 0M12 4v17M3 9l9 3 9-3M9 21h6",pick:"M3 9q9-7.5 18 0M12 5v17",rope:"M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M20 12h3",armor:"M8 3l4 3 4-3 5 4-3 4v10H6V11L3 7zM12 6v15M6 14h12",helm:"M4 20v-8a8 8 0 0 1 16 0v8M4 13h16M12 13v7M8 13v5M16 13v5",lantern:"M9 3h6M12 3v3M8 6h8v13H8zM6 21h12M12 10.5v5",tome:"M5 4h11a3 3 0 0 1 3 3v14H8a3 3 0 0 1-3-3zM5 18a3 3 0 0 1 3-3h11M10 8.5h5",bow:"M8 2q11 10 0 20M8 2v20M8 12h13M18 9l3 3-3 3"};
+const $=id=>document.getElementById(id),gh=$('ghost');
+const key=(x,y)=>x+','+y;
+const parse=s=>{const o=[];s.split('/').forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch==='X')o.push([x,y])}));return o};
+const rot1=cs=>{const r=cs.map(([x,y])=>[-y,x]),mx=Math.min(...r.map(p=>p[0])),my=Math.min(...r.map(p=>p[1]));return r.map(([x,y])=>[x-mx,y-my])};
+const shapeR=(t,r)=>{let s=parse(T[t][0]);for(let i=0;i<r;i++)s=rot1(s);return s};
+const dims=cs=>({w:Math.max(...cs.map(p=>p[0]))+1,h:Math.max(...cs.map(p=>p[1]))+1});
+const shade=(h,a)=>{const n=parseInt(h.slice(1),16),t=a<0?0:255,k=Math.abs(a),m=v=>Math.round(v+(t-v)*k);return `rgb(${m(n>>16)},${m(n>>8&255)},${m(n&255)})`};
+let uid=0;
+function art(type,cs,s,showVal){
+  const [,v,col]=T[type],{w,h}=dims(cs),has=new Set(cs.map(([x,y])=>key(x,y))),id='g'+(uid++);
+  const p=Math.max(2,s*.07),b=Math.max(1.5,s*.05);
+  const R=q=>cs.map(([x,y])=>{const l=has.has(key(x-1,y))?0:q,r=has.has(key(x+1,y))?0:q,u=has.has(key(x,y-1))?0:q,d=has.has(key(x,y+1))?0:q;return `<rect x="${x*s+l}" y="${y*s+u}" width="${s-l-r+(r?0:.5)}" height="${s-u-d+(d?0:.5)}"/>`}).join('');
+  let gx,gy,gs;
+  if(cs.length===w*h){gx=w*s/2;gy=h*s/2;gs=Math.min(w,h)*s*.6}
+  else{const cx=cs.reduce((a,q)=>a+q[0]+.5,0)/cs.length,cy=cs.reduce((a,q)=>a+q[1]+.5,0)/cs.length;let best=cs[0],bd=1e9;for(const q of cs){const d=(q[0]+.5-cx)**2+(q[1]+.5-cy)**2;if(d<bd){bd=d;best=q}}gx=(best[0]+.5)*s;gy=(best[1]+.5)*s;gs=s*.68}
+  if(showVal&&cs.length===1){gs=s*.56;gx-=s*.06;gy+=s*.06}
+  let badge='';
+  if(showVal){const my=Math.min(...cs.map(q=>q[1])),mx=Math.max(...cs.filter(q=>q[1]===my).map(q=>q[0])),rr=Math.max(7,s*.17),bx=(mx+1)*s-p-b-rr+2,by=my*s+p+b+rr-2;
+    badge=`<circle cx="${bx}" cy="${by}" r="${rr}" fill="#f4c75e" stroke="#5a3a10" stroke-width="1.2"/><text x="${bx}" y="${by}" text-anchor="middle" dominant-baseline="central" font-size="${rr*1.25}" font-weight="700" fill="#3a2208" font-family="system-ui,sans-serif">${v}</text>`}
+  const tr=`translate(${gx-gs/2} ${gy-gs/2}) scale(${gs/24})`;
+  return `<svg width="${w*s}" height="${h*s}" viewBox="0 0 ${w*s} ${h*s}" aria-hidden="true" style="display:block;overflow:visible"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${h*s}"><stop offset="0" stop-color="${shade(col,.25)}"/><stop offset="1" stop-color="${shade(col,-.1)}"/></linearGradient></defs><g fill="${shade(col,-.55)}">${R(p)}</g><g fill="url(#${id})">${R(p+b)}</g><g transform="${tr}" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="${G[type]}" stroke="rgba(0,0,0,.35)" transform="translate(.6 .9)"/><path d="${G[type]}" stroke="#fff6e6"/></g>${badge}</svg>`;
+}
+
+let L=0,lv=null,items=[],hist=[],hints=0,c=48,drag=null,won=false,lastPlaced=-1;
+let saved={};try{saved=JSON.parse(localStorage.getItem('packrat')||'{}')||{}}catch(e){}
+const save=()=>{try{localStorage.setItem('packrat',JSON.stringify(saved))}catch(e){}};
+const haul=()=>lv.mode==='haul';
+const free=(x,y)=>lv.rows[y]!==undefined&&lv.rows[y][x]==='.';
+const occ=ex=>{const m=new Map();items.forEach((it,i)=>{if(i!==ex&&it.pos)it.cs.forEach(([a,b])=>m.set(key(it.pos[0]+a,it.pos[1]+b),i))});return m};
+const fits=(i,cs,x,y)=>{const o=occ(i);return cs.every(([a,b])=>free(x+a,y+b)&&!o.has(key(x+a,y+b)))};
+const value=()=>items.reduce((a,it)=>a+(it.pos?T[it.t][1]:0),0);
+const filled=()=>items.reduce((a,it)=>a+(it.pos?it.cs.length:0),0);
+const cap=()=>Math.max(1,3-hints);
+function stars(){
+  if(!haul())return items.every(it=>it.pos)?cap():0;
+  const r=value()/lv.best,s=r>=1?3:r>=.9?2:r>=.75?1:0;return s?Math.min(s,cap()):0}
+const starStr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+
+function push(){hist.push(JSON.stringify(items.map(it=>[it.cs,it.pos])));if(hist.length>300)hist.shift()}
+function undo(){if(!hist.length)return;const s=JSON.parse(hist.pop());s.forEach(([cs,pos],i)=>{items[i].cs=cs;items[i].pos=pos});won=false;renderAll()}
+
+function load(i){
+  L=Math.max(0,Math.min(D.length-1,i|0));lv=D[L];lv.rows=lv.grid.split('/');lv.W=lv.rows[0].length;lv.H=lv.rows.length;
+  lv.cells=lv.rows.join('').split('').filter(ch=>ch==='.').length;
+  items=lv.items.map(t=>({t,cs:shapeR(t,0),pos:null}));hist=[];hints=0;won=false;saved.cur=L;save();
+  $('modal').classList.remove('on');layout();renderAll();
+  const ch=document.querySelector(`.chip[data-l="${L}"]`);if(ch)ch.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function layout(){const inner=$('stage').clientWidth-32;let s=Math.floor(inner/lv.W);s=Math.min(s,66,Math.floor(Math.max(320,innerHeight*.52)/lv.H));c=Math.max(28,s)}
+
+function renderChips(){$('chips').innerHTML=D.map((d,i)=>`<button class="chip" aria-current="${i===L}" data-l="${i}" aria-label="Level ${i+1}: ${d.name}"><span class="n">${i+1}</span><span class="s">${starStr(saved[i]||0)}</span></button>`).join('')}
+function renderBoard(){
+  const b=$('board'),sl=$('slots');b.style.width=lv.W*c+'px';b.style.height=lv.H*c+'px';
+  sl.style.gridTemplateColumns=`repeat(${lv.W},${c}px)`;sl.style.gridAutoRows=c+'px';
+  sl.innerHTML=lv.rows.map(r=>[...r].map(ch=>`<div class="slot${ch==='.'?'':' x'}"></div>`).join('')).join('');
+  $('pieces').innerHTML=items.map((it,i)=>it.pos?`<div class="pc${i===lastPlaced?' new':''}" data-id="${i}" style="left:${it.pos[0]*c}px;top:${it.pos[1]*c}px">${art(it.t,it.cs,c,haul())}</div>`:'').join('');
+  lastPlaced=-1;
+}
+function renderTray(){
+  const t=Math.max(20,Math.round(c*.55)),left=items.map((it,i)=>[it,i]).filter(([it])=>!it.pos);
+  $('tray').innerHTML=left.length?left.map(([it,i])=>`<div class="tp" data-id="${i}" role="button" tabindex="0" aria-label="${T[it.t][3]}${haul()?', worth '+T[it.t][1]:''}. Press Enter to rotate">${art(it.t,it.cs,t,haul())}<span>${T[it.t][3]}</span></div>`).join(''):`<p class="empty">Nothing left on the floor.</p>`;
+  $('count').textContent=left.length?`${left.length} left${haul()?' · '+left.reduce((a,[it])=>a+T[it.t][1],0)+' gold':''}`:'';
+}
+function renderStatus(){
+  $('lvname').innerHTML=`Level ${L+1} · <b>${lv.name}</b>`;
+  if(haul()){$('goal').textContent=`Too much loot for one pack. Fit the most valuable haul you can: the best possible is ${lv.best} gold.`;$('val').textContent=`${value()} / ${lv.best}`;$('fill').style.width=Math.min(100,value()/lv.best*100)+'%'}
+  else{$('goal').textContent='Everything fits, exactly. Find the arrangement that fills every slot.';$('val').textContent=`${filled()} / ${lv.cells}`;$('fill').style.width=filled()/lv.cells*100+'%'}
+  const s=stars();$('stars').textContent=starStr(s);$('stars').setAttribute('aria-label',s+' of 3 stars');
+  if(s>(saved[L]||0)){saved[L]=s;save()}
+  $('undo').disabled=!hist.length;$('hint').disabled=won;
+  renderChips();
+}
+function renderAll(){renderBoard();renderTray();renderStatus()}
+function check(){
+  const done=haul()?value()>=lv.best:items.every(it=>it.pos);
+  if(done&&!won){won=true;renderStatus();setTimeout(showWin,350)}
+}
+function showWin(){
+  $('wt').textContent=haul()?'Perfect haul!':'Packed!';
+  $('wstars').textContent=starStr(stars());
+  $('wmsg').textContent=(hints?`Solved with ${hints} hint${hints>1?'s':''}. `:'No hints. Proper quartermaster work. ')+(L===D.length-1?'That was the last pack.':'');
+  $('next').hidden=L===D.length-1;$('modal').classList.add('on');($('next').hidden?$('stay'):$('next')).focus();
+}
+
+function hint(){
+  if(won)return;
+  const ents=Object.entries(lv.sol).map(([i,[x,y,r]])=>({t:lv.items[+i],cs:shapeR(lv.items[+i],r),x,y}));
+  const same=(a,b)=>{const s=new Set(a.map(q=>q+''));return a.length===b.length&&b.every(q=>s.has(q+''))};
+  const used=new Set(),open=[];
+  for(const en of ents){const j=items.findIndex((it,j)=>!used.has(j)&&it.t===en.t&&it.pos&&it.pos[0]===en.x&&it.pos[1]===en.y&&same(it.cs,en.cs));if(j>=0)used.add(j);else open.push(en)}
+  push();hints++;
+  if(open.length){
+    const en=open[0];let j=items.findIndex((it,j)=>!used.has(j)&&it.t===en.t&&!it.pos);if(j<0)j=items.findIndex((it,j)=>!used.has(j)&&it.t===en.t);
+    const cells=new Set(en.cs.map(([a,b])=>key(en.x+a,en.y+b)));
+    items.forEach(o=>{if(o.pos&&o.cs.some(([a,b])=>cells.has(key(o.pos[0]+a,o.pos[1]+b))))o.pos=null});
+    items[j].cs=en.cs;items[j].pos=[en.x,en.y];lastPlaced=j;
+  }else items.forEach((o,q)=>{if(o.pos&&!used.has(q))o.pos=null});
+  renderAll();check();
+}
+
+function tapRotate(d){
+  const it=items[d.i],n=rot1(it.cs);
+  if(!it.pos){push();it.cs=n;renderTray();renderStatus();const el=document.querySelector(`.tp[data-id="${d.i}"]`);if(el&&d.kb)el.focus();return}
+  const [kx,ky]=it.cs[d.k],bx=it.pos[0]+kx,by=it.pos[1]+ky,[nx,ny]=n[d.k];
+  for(const [x,y] of [[bx-nx,by-ny],it.pos])if(fits(d.i,n,x,y)){push();it.cs=n;it.pos=[x,y];renderAll();check();return}
+  const el=document.querySelector(`.pc[data-id="${d.i}"]`);if(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+}
+
+document.addEventListener('pointerdown',e=>{
+  if(e.button>0||drag)return;
+  const el=e.target.closest('.pc,.tp');if(!el)return;
+  const i=+el.dataset.id,it=items[i],sv=el.querySelector('svg'),r=sv.getBoundingClientRect(),s=r.width/dims(it.cs).w;
+  const gx=(e.clientX-r.left)/s,gy=(e.clientY-r.top)/s;let k=0,bd=1e9;
+  it.cs.forEach(([x,y],j)=>{const d=(x+.5-gx)**2+(y+.5-gy)**2;if(d<bd){bd=d;k=j}});
+  drag={i,el,k,x0:e.clientX,y0:e.clientY,px:e.clientX,py:e.clientY,on:false,lift:e.pointerType==='touch'?c*.9:0,cs:it.cs,id:e.pointerId};
+  e.preventDefault();
+});
+function move(){
+  const d=drag,[kx,ky]=d.cs[d.k],x0=d.px-(kx+.5)*c,y0=d.py-(ky+.5)*c-d.lift;
+  gh.style.transform=`translate(${x0}px,${y0}px)`;
+  const br=$('board').getBoundingClientRect(),{w,h}=dims(d.cs),ax=Math.round((x0-br.left)/c),ay=Math.round((y0-br.top)/c);
+  d.near=x0+w*c>br.left-c*.4&&x0<br.right+c*.4-0&&y0+h*c>br.top-c*.4&&y0<br.bottom+c*.4;
+  d.ax=ax;d.ay=ay;d.ok=d.near&&fits(d.i,d.cs,ax,ay);
+  $('prev').innerHTML=d.near?d.cs.filter(([x,y])=>ax+x>=0&&ay+y>=0&&ax+x<lv.W&&ay+y<lv.H).map(([x,y])=>`<div class="pv ${d.ok?'ok':'no'}" style="left:${(ax+x)*c+2}px;top:${(ay+y)*c+2}px;width:${c-4}px;height:${c-4}px"></div>`).join(''):'';
+}
+addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;drag.px=e.clientX;drag.py=e.clientY;
+  if(!drag.on){if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<7)return;drag.on=true;drag.el.classList.add('lift');gh.innerHTML=art(items[drag.i].t,drag.cs,c,haul());gh.hidden=false}
+  move();
+});
+function endDrag(e,cancel){
+  const d=drag;drag=null;gh.hidden=true;gh.innerHTML='';$('prev').innerHTML='';d.el.classList.remove('lift');
+  if(cancel)return;
+  if(!d.on){tapRotate(d);return}
+  const it=items[d.i];
+  if(d.ok){push();it.cs=d.cs;it.pos=[d.ax,d.ay];lastPlaced=d.i}
+  else{
+    const pr=$('pile').getBoundingClientRect(),overPile=e.clientX>=pr.left&&e.clientX<=pr.right&&e.clientY>=pr.top&&e.clientY<=pr.bottom;
+    if(it.pos&&d.near&&!overPile){renderAll();return}
+    if(it.pos||d.cs!==it.cs){push();it.pos=null;it.cs=d.cs}
+  }
+  renderAll();check();
+}
+addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)endDrag(e,false)});
+addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id)endDrag(e,true)});
+function spin(){if(!drag||!drag.on)return;drag.cs=rot1(drag.cs);gh.innerHTML=art(items[drag.i].t,drag.cs,c,haul());move()}
+addEventListener('wheel',e=>{if(drag&&drag.on){e.preventDefault();spin()}},{passive:false});
+addEventListener('keydown',e=>{
+  if((e.key==='r'||e.key==='R')&&drag&&drag.on){e.preventDefault();spin();return}
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();return}
+  if(e.key==='Escape'&&$('modal').classList.contains('on')){$('modal').classList.remove('on');return}
+  const tp=e.target.closest&&e.target.closest('.tp');
+  if(tp&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tapRotate({i:+tp.dataset.id,k:0,kb:true})}
+});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)load(+b.dataset.l)});
+$('undo').onclick=undo;
+$('reset').onclick=()=>{if(!items.some(it=>it.pos))return;push();items.forEach(it=>it.pos=null);won=false;renderAll()};
+$('hint').onclick=hint;
+$('stay').onclick=()=>$('modal').classList.remove('on');
+$('next').onclick=()=>load(L+1);
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').classList.remove('on')});
+let lastC=0;
+const ro=new ResizeObserver(()=>{if(!lv||drag)return;layout();if(c!==lastC){lastC=c;renderBoard();renderTray()}});
+ro.observe($('stage'));
+load(typeof saved.cur==='number'?saved.cur:0);lastC=c;
+}
+</script>
+</body></html>

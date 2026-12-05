@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game Lab · Reid Software</title>
+<meta name="description" content="Small browser game prototypes from Reid Software. Each one runs right in the page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#13111c;--card:#1d1a29;--line:#2e2a40;--ink:#f4f0ff;--dim:#a8a1c0;--gold:#ffc94a;--mint:#5ef2c2;--coral:#ff6b5b}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+header{padding:72px 0 40px}
+.eyebrow{font:800 13px/1 Nunito,system-ui;letter-spacing:.14em;text-transform:uppercase;color:var(--mint)}
+h1{font:800 clamp(44px,7vw,84px)/.95 "Bricolage Grotesque",system-ui;margin:14px 0 18px;letter-spacing:-.02em}
+h1 span{color:var(--gold)}
+.lede{max-width:620px;color:var(--dim);font-size:18px;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:22px;padding-bottom:72px}
+.game{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;transition:transform .18s,border-color .18s,box-shadow .18s}
+.game:hover,.game:focus-visible{transform:translateY(-4px);border-color:#4a4466;box-shadow:0 16px 40px rgba(0,0,0,.4)}
+.game:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+.shot{aspect-ratio:16/9;background:#000;overflow:hidden}
+.shot img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+.game:hover .shot img{transform:scale(1.04)}
+.body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
+h2{font:800 24px/1.1 "Bricolage Grotesque",system-ui;margin:0}
+.body p{margin:0;color:var(--dim);font-size:15px;flex:1}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font:800 11px/1 Nunito,system-ui;letter-spacing:.06em;text-transform:uppercase;padding:6px 9px;border-radius:99px;background:#2a2639;color:#cfc8e6}
+.tag.proto{background:rgba(255,107,91,.15);color:var(--coral)}
+.play{margin-top:10px;font-weight:800;color:var(--gold)}
+footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--dim);font-size:14px}
+@media (prefers-reduced-motion:reduce){.game,.shot img{transition:none}.game:hover{transform:none}.game:hover .shot img{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Reid Software · Game Lab</div>
+    <h1>Small games,<br><span>big ideas.</span></h1>
+    <p class="lede">Quick browser prototypes for testing game ideas. Each one runs in the page with nothing to install. Some work on phones too.</p>
+  </header>
+
+  <main class="grid">
+    <a class="game" href="games/cat-burglar/">
+      <div class="shot"><img src="games/cat-burglar/cover.jpg" alt="Cat Burglar title screen over a dark museum" loading="lazy"></div>
+      <div class="body">
+        <h2>Cat Burglar: Night Shift</h2>
+        <p>Pac-Man as a stealth game. Clean out a museum after closing while guards sweep the halls with flashlights. Hide in a box or throw stones to lure them away.</p>
+        <div class="tags"><span class="tag">3D stealth</span><span class="tag">Keyboard</span><span class="tag">Touch</span></div>
+        <span class="play">Play →</span>
+      </div>
+    </a>
+
+    <a class="game" href="games/tiny-orbits/">
+      <div class="shot"><img src="games/tiny-orbits/cover.jpg" alt="Tiny Orbits title screen with a ship over a little planet" loading="lazy"></div>
+      <div class="body">
+        <h2>Tiny Orbits</h2>
+        <p>A pocket solar system with full thrust control. Hunt starlight shards in free flight, or race the Slingshot Cup by diving through each world's gravity.</p>
+        <div class="tags"><span class="tag">3D flight</span><span class="tag">Racing</span><span class="tag">Keyboard + mouse</span></div>
+        <span class="play">Play →</span>
+      </div>
+    </a>
+
+    <a class="game" href="games/chomp-rush/">
+      <div class="shot"><img src="games/chomp-rush/cover.jpg" alt="Chewing Simulator title screen: a giant open mouth" loading="lazy"></div>
+      <div class="body">
+        <h2>Chewing Simulator: Chomp Rush</h2>
+        <p>Food comes flying at a face. Snap the jaw shut at the right moment, chew it down, and spit out what you shouldn't swallow.</p>
+        <div class="tags"><span class="tag">3D physics</span><span class="tag">Timing</span><span class="tag">Phone-first</span></div>
+        <span class="play">Play →</span>
+      </div>
+    </a>
+
+    <a class="game" href="games/itll-fit/">
+      <div class="shot"><img src="games/itll-fit/cover.jpg" alt="It'll Fit: a station wagon with luggage on the driveway" loading="lazy"></div>
+      <div class="body">
+        <h2>It'll Fit</h2>
+        <p>Dad-packing the station wagon for a family road trip. Odd shapes, no clean solution, and a Shove button for when it almost fits. Shove too hard and things fall out.</p>
+        <div class="tags"><span class="tag">3D puzzle</span><span class="tag">Mouse</span><span class="tag">Touch</span></div>
+        <span class="play">Play →</span>
+      </div>
+    </a>
+
+    <a class="game" href="games/load-out/">
+      <div class="shot"><img src="games/load-out/cover.jpg" alt="Load Out: an empty moving truck and boxes on the curb" loading="lazy"></div>
+      <div class="body">
+        <h2>Load Out</h2>
+        <p>Fit every box into the moving truck. Six solver-checked levels with three-star scoring and a confetti finish.</p>
+        <div class="tags"><span class="tag">3D puzzle</span><span class="tag">Phone-first</span></div>
+        <span class="play">Play →</span>
+      </div>
+    </a>
+
+    <a class="game" href="games/pack-rat/">
+      <div class="shot"><img src="games/pack-rat/cover.jpg" alt="Pack Rat: an empty leather pack and a loot pile" loading="lazy"></div>
+      <div class="body">
+        <h2>Pack Rat</h2>
+        <p>Inventory Tetris. Drag and rotate swords, shields and potions until the adventurer's pack is filled exactly.</p>
+        <div class="tags"><span class="tag">2D puzzle</span><span class="tag">Mouse</span><span class="tag">Touch</span></div>
+        <span class="play">Play →</span>
+      </div>
+    </a>
+
+    <a class="game" href="games/toadville/">
+      <div class="shot"><img src="games/toadville/cover.jpg" alt="Toadville: a toad on a tiny planet street lined with shops" loading="lazy"></div>
+      <div class="body">
+        <h2>Toadville</h2>
+        <p>Walk around a tiny planet town from <em>We Are The Toadnauts</em> while a cast of eccentric locals spots you and gives chase.</p>
+        <div class="tags"><span class="tag proto">Prototype slice</span><span class="tag">3D</span><span class="tag">Keyboard</span></div>
+        <span class="play">Play →</span>
+      </div>
+    </a>
+  </main>
+</div>
+<footer>
+  <div class="wrap">Made by <a href="https://reidsoftware.com">Reid Software</a>. Built with three.js and planck.js.</div>
+</footer>
+</body>
+</html>

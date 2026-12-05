@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Toadville traversal</title>
+<style>
+/* VOICE: playful, toy-like, a little night-sky
+   IDEA: a snow-globe moon town you carry in your hand
+   PICTURE: the planet itself, full screen
+   COLOUR and TYPE: dusk lavender + toad green, Baloo 2 rounded lettering
+   LAYOUT: full-bleed game, HUD chips at the edges, touch controls on phones */
+:root{color-scheme:dark;--bg:#14112a;--ink:#f2efe6;--toad:#7bd88f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.4 "Baloo 2","Trebuchet MS",system-ui,sans-serif}
+#gl,#ui{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block;touch-action:none;-webkit-user-select:none;user-select:none}
+#ui{outline:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+<style>
+#load{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:radial-gradient(circle at 50% 120%,#3b2a6a 0,#14112a 60%);z-index:5;transition:opacity .5s}
+#load h1{margin:0;font-size:clamp(40px,9vw,64px);line-height:1.05;color:var(--toad);font-weight:800}
+#load p{margin:6px 0 0;color:#c9c3e0;font-size:17px}
+#load .orb{width:120px;height:120px;margin:0 auto 18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bfe8c8,#5fae6e 45%,#2f5c3a 80%);box-shadow:0 0 0 10px rgba(191,216,255,.12),0 20px 60px rgba(0,0,0,.5);animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#load.gone{opacity:0;pointer-events:none}
+</style>
+<div id="load"><div><div class="orb"></div><h1>Toadville</h1><p id="loadmsg">Building a very small planet…</p></div></div>
+<canvas id="gl"></canvas>
+<canvas id="ui" tabindex="0"></canvas>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/content.js"></script>
+<script src="js/rng.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/characters.js"></script>
+<script src="js/planet.js"></script>
+<script src="js/worlds/town.js"></script>
+<script src="js/eccentrics.js"></script>
+<script src="js/traversal.js"></script>
+</body>
+</html>
