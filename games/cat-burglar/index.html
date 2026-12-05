@@ -31,10 +31,7 @@ body[data-phase=evasion] #vig{opacity:.45;background:radial-gradient(ellipse at 
 .zapping #vig{opacity:1!important;background:radial-gradient(ellipse at center,transparent 50%,rgba(90,200,255,.38))!important;animation:flick .09s steps(2) infinite!important}
 @keyframes flick{50%{opacity:.35}}
 #smk{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;overflow:hidden}
-#smk::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 52%,rgba(120,104,170,.3) 78%,rgba(176,162,222,.72))}
-#smk i{position:absolute;width:34vmax;height:34vmax;margin:-17vmax 0 0 -17vmax;border-radius:50%;background:radial-gradient(circle,rgba(205,195,240,.62),rgba(160,140,215,.25) 45%,rgba(150,130,210,0) 70%);animation:drift var(--d) ease-in-out infinite alternate}
-#smk i:nth-child(even){animation-direction:alternate-reverse}
-@keyframes drift{from{transform:translate(0,0) scale(.95) rotate(0)}to{transform:translate(var(--mx),var(--my)) scale(1.15) rotate(50deg)}}
+#smk::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(150,134,205,.32) 72%,rgba(185,172,230,.7))}
 #smk.burst::after{content:"";position:absolute;inset:0;background:rgba(196,184,236,.75);animation:burst .7s ease-out forwards}
 @keyframes burst{to{opacity:0}}
 @keyframes pulse{50%{opacity:.45}}
@@ -65,7 +62,7 @@ body[data-phase=lockdown] #vig{opacity:1;background:radial-gradient(ellipse at c
 </style>
 <div id="game"></div>
 <div id="vig"></div>
-<div id="smk" aria-hidden="true"><i style="left:0;top:0;--d:6s;--mx:4vmax;--my:3vmax"></i><i style="left:28%;top:-7%;--d:7.5s;--mx:-5vmax;--my:4vmax"></i><i style="left:70%;top:-7%;--d:6.5s;--mx:5vmax;--my:3vmax"></i><i style="left:100%;top:0;--d:8s;--mx:-4vmax;--my:4vmax"></i><i style="left:107%;top:50%;--d:7s;--mx:-5vmax;--my:-4vmax"></i><i style="left:100%;top:100%;--d:6.2s;--mx:-4vmax;--my:-3vmax"></i><i style="left:66%;top:107%;--d:7.8s;--mx:5vmax;--my:-4vmax"></i><i style="left:30%;top:107%;--d:6.8s;--mx:-5vmax;--my:-3vmax"></i><i style="left:0;top:100%;--d:7.2s;--mx:4vmax;--my:-4vmax"></i><i style="left:-7%;top:50%;--d:8.4s;--mx:5vmax;--my:4vmax"></i></div>
+<div id="smk" aria-hidden="true"></div>
 <header class="hud">
   <div class="chip"><small id="lvl">Night 1</small><b id="score">0</b></div>
   <div class="mid"><div class="chip ph infiltration" id="phase"><small id="phL">Infiltration</small><b id="time">4:00</b></div><div id="tag"></div></div>
