@@ -4,6 +4,8 @@ Packing the back of the station wagon for a family road trip, dad-style. The sha
 
 When something almost fits, **Shove** it. Wedge it in too tight and something else falls out.
 
+The next thing (biggest first) is already in hand at the start and after every push; open the **Stuff** tray to grab something else. Pick a trip, unload the wagon or turn the sound off from the Trip menu in the top right. When you're done, hit **Shut it**.
+
 ## Trips
 
 1. Weekend at Grandma's
@@ -11,7 +13,7 @@ When something almost fits, **Shove** it. Wedge it in too tight and something el
 3. Camping trip
 4. Cross-country
 
-Each trip is scored with up to three stars.
+Each trip is scored with up to three stars, shown in the Trip menu.
 
 ## Tech
 
