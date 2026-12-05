@@ -23,7 +23,7 @@ h1 span{color:var(--gold)}
 .game{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;transition:transform .18s,border-color .18s,box-shadow .18s}
 .game:hover,.game:focus-visible{transform:translateY(-4px);border-color:#4a4466;box-shadow:0 16px 40px rgba(0,0,0,.4)}
 .game:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
-.shot{aspect-ratio:16/9;background:#000;overflow:hidden}
+.shot{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden}
 .shot img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
 .game:hover .shot img{transform:scale(1.04)}
 .body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
@@ -40,9 +40,9 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--dim);fon
 <body>
 <div class="wrap">
   <header>
-    <div class="eyebrow">Reid Software · Code Lab</div>
-    <h1>Small games,<br><span>big ideas.</span></h1>
-    <p class="lede">Quick browser prototypes for testing game ideas. Each one runs in the page with nothing to install. They all work on phones too.</p>
+    <div class="eyebrow">Reid Software</div>
+    <h1>Code <span>Lab</span></h1>
+    <p class="lede">Quick browser prototypes for testing game ideas. Each one runs in the page with nothing to install.</p>
   </header>
 
   <main class="grid">
@@ -96,6 +96,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--dim);fon
       </div>
     </a>
 
+    <!-- Hidden for now
     <a class="game" href="games/pack-rat/">
       <div class="shot"><img src="games/pack-rat/cover.jpg" alt="Pack Rat: an empty leather pack and a loot pile" loading="lazy"></div>
       <div class="body">
@@ -105,6 +106,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--dim);fon
         <span class="play">Play →</span>
       </div>
     </a>
+    -->
 
     <a class="game" href="games/toadville/">
       <div class="shot"><img src="games/toadville/cover.jpg" alt="Toadville: a toad on a tiny planet street lined with shops" loading="lazy"></div>
