@@ -1043,7 +1043,9 @@ function updCam(dt){
  const whole=mapMode&&!(state==='caught'&&tazer)||state==='over'||state==='clear';
  if(whole){if(!mapFit)fitMap();tx=mapFit.x;ty=mapFit.y;tz=mapFit.z;lx=mapFit.lx;lz=mapFit.lz;}
  else if(state==='caught'&&tazer){const k=asp<.8?.75:.55,px=(wx(P.x)+wx(tazer.x))/2,pz=(wz(P.y)+wz(tazer.y))/2;tx=px;ty=11*k;tz=pz+5.5*k;lx=px;lz=pz;}
- else{const k=asp<.8?1.3:1,px=wx(P.x),pz=wz(P.y);tx=px;ty=11*k;tz=pz+4.6*k;lx=px;lz=pz;}
+ else{// follow view: zoomed halfway (on a log scale) between the old close-up and the full map
+  if(!mapFit)fitMap();const near=asp<.8?1.3:1,md=Math.hypot(mapFit.x-mapFit.lx,mapFit.y,mapFit.z-mapFit.lz)/11.92,k=Math.sqrt(near*Math.max(near,md)),px=wx(P.x),pz=wz(P.y);
+  tx=px;ty=11*k;tz=pz+4.6*k;lx=px;lz=pz;}
  const far=Math.hypot(tx-cam.position.x,ty-cam.position.y,tz-cam.position.z),rate=state==='caught'?4.5*Math.max(1,far/6):P.vent?7:4.5;
  const a=1-Math.exp(-dt*rate);cam.position.x+=(tx-cam.position.x)*a;cam.position.y+=(ty-cam.position.y)*a;cam.position.z+=(tz-cam.position.z)*a;
  if(shakeT>0){shakeT-=dt;cam.position.x+=(Math.random()-.5)*shakeT*.9;cam.position.z+=(Math.random()-.5)*shakeT*.9;}
