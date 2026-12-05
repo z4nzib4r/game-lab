@@ -95,7 +95,7 @@ body[data-phase=lockdown] #vig{opacity:1;background:radial-gradient(ellipse at c
     <button id="bSneak">Sneak</button>
     <button id="bBox">Box</button>
     <button id="bThrow">Throw</button>
-    <button id="bMap">Zoom</button>
+    <button id="bMap">Map</button>
   </div>
 </div>
 
@@ -176,7 +176,7 @@ body.titling .hud,body.titling .touch,body.titling #toast,body.titling #big{disp
       <div class="hi"><div class="ht"><b>Vents</b></div><p>Grates at the hallway ends lead across the building. Guards can’t follow.</p></div>
       <div class="hi"><div class="ht"><b>Smoke bomb</b></div><p>Dazes every guard and knocks out the cameras. Shoulder-check guards before it wears off.</p></div>
       <div class="hi"><div class="ht"><b>Lockdown</b></div><p>When the clock hits zero, every guard comes for you and one catch ends the run.</p></div>
-      <div class="hi"><div class="ht"><b>Zoom and pause</b><span><kbd>M</kbd> <kbd>P</kbd></span></div><p>Zoom in close on the cat or back out to the whole floor, or take a breather.</p></div>
+      <div class="hi"><div class="ht"><b>Map and pause</b><span><kbd>M</kbd> <kbd>P</kbd></span></div><p>See the whole floor plan, or take a breather.</p></div>
     </div>
     <button class="btn" id="howGo" disabled>Start the heist</button>
   </div>
@@ -735,7 +735,7 @@ const hit=glow(0xfff1c2,1);hit.life=9;hit.material.opacity=0;hit.renderOrder=17;
 const puff=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0x9a86d8,transparent:true,opacity:0,depthWrite:false}));puff.life=9;scene.add(puff);
 
 /* ---------- game state ---------- */
-let state='title',score=0,lives=3,level=1,left=totalLoot,bombT=0,combo=0,alerts=0,mapMode=true,timer=0,phase='',sirenT=0,alarmT=0,escaping=false,escBigT=0,shutUpT=-1,timeLeft=240,lockdown=false,klaxT=0,shutT=-1,lockBigT=0,shakeT=0,smkOp=0,tickT=0,tickHi=false,monT=0,held=[],joy=null,sneakToggle=false,shiftHeld=false,vclock=0,lastBonus=[0,0],room='Lobby';
+let state='title',score=0,lives=3,level=1,left=totalLoot,bombT=0,combo=0,alerts=0,mapMode=false,timer=0,phase='',sirenT=0,alarmT=0,escaping=false,escBigT=0,shutUpT=-1,timeLeft=240,lockdown=false,klaxT=0,shutT=-1,lockBigT=0,shakeT=0,smkOp=0,tickT=0,tickHi=false,monT=0,held=[],joy=null,sneakToggle=false,shiftHeld=false,vclock=0,lastBonus=[0,0],room='Lobby';
 let best=0;try{best=+localStorage.getItem('cb-best')||0;}catch(e){}
 const spdK=()=>Math.min(1.35,1+.07*(level-1));
 const range=()=>Math.min(6,4.6+.25*(level-1));
@@ -1043,7 +1043,7 @@ function updCam(dt){
  const whole=mapMode&&!(state==='caught'&&tazer)||state==='over'||state==='clear';
  if(whole){if(!mapFit)fitMap();tx=mapFit.x;ty=mapFit.y;tz=mapFit.z;lx=mapFit.lx;lz=mapFit.lz;}
  else if(state==='caught'&&tazer){const k=asp<.8?.75:.55,px=(wx(P.x)+wx(tazer.x))/2,pz=(wz(P.y)+wz(tazer.y))/2;tx=px;ty=11*k;tz=pz+5.5*k;lx=px;lz=pz;}
- else{// follow view: zoomed halfway (on a log scale) between the old close-up and the full map
+ else{// follow view (the default): zoomed halfway, on a log scale, between a close-up and the full map
   if(!mapFit)fitMap();const near=asp<.8?1.3:1,md=Math.hypot(mapFit.x-mapFit.lx,mapFit.y,mapFit.z-mapFit.lz)/11.92,k=Math.sqrt(near*Math.max(near,md)),px=wx(P.x),pz=wz(P.y);
   tx=px;ty=11*k;tz=pz+4.6*k;lx=px;lz=pz;}
  const far=Math.hypot(tx-cam.position.x,ty-cam.position.y,tz-cam.position.z),rate=state==='caught'?4.5*Math.max(1,far/6):P.vent?7:4.5;
@@ -1063,7 +1063,7 @@ setT('score',score.toLocaleString());setT('left',String(left));setT('lvl','Night
 function setPhase(p){if(p===phase)return;phase=p;$('phase').className='chip ph '+p.toLowerCase();$('phL').textContent=p;document.body.dataset.phase=p.toLowerCase();hudCache.time=null;}
 function toast(msg){const el=$('toast');el.textContent=msg;el.classList.remove('show');void el.offsetWidth;el.classList.add('show');}
 function big(txt,cls){const el=$('big');if(txt)el.textContent=txt;el.className=txt?'show '+(cls||''):'';}
-function syncBtns(){$('bSneak').classList.toggle('on',sneakToggle);$('bBox').classList.toggle('on',P.box);$('bMap').classList.toggle('on',!mapMode);}
+function syncBtns(){$('bSneak').classList.toggle('on',sneakToggle);$('bBox').classList.toggle('on',P.box);$('bMap').classList.toggle('on',mapMode);}
 
 function resetPositions(){
  joy=null;aiming=false;thrCd=0;for(const st of stones){st.live=false;st.rest=0;st.m.visible=false;}Object.assign(P,{throwT:0,bashT:0,x:PSTART[0],y:PSTART[1],vx:0,vy:-1,face:-PI/2,faceT:-PI/2,box:false,blown:false,stepT:0,vented:false,vent:null,moving:false});bombT=0;room='Lobby';
