@@ -116,7 +116,7 @@ body[data-phase=lockdown] #vig{opacity:1;background:radial-gradient(ellipse at c
 </style>
 <style>
 #title{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;padding:max(4vw,20px) max(4.5vw,20px) max(4vw,22px);background:linear-gradient(90deg,rgba(10,6,20,.9),rgba(10,6,20,.55) 38%,rgba(10,6,20,0) 66%),linear-gradient(0deg,rgba(10,6,20,.55),rgba(10,6,20,0) 40%)}
-#title[hidden],#howto[hidden]{display:none}
+#title[hidden],#howto[hidden],#tRes[hidden]{display:none}
 .tin{width:min(520px,100%)}
 .tkick{margin:0 0 6px;color:var(--teal);font-weight:800;font-size:14px;letter-spacing:.14em;text-transform:uppercase}
 .tlogo{font:clamp(58px,10.5vw,118px)/.9 Bungee,sans-serif;margin:0 0 16px;color:var(--gold);text-shadow:0 5px 0 #3a1f55,0 0 44px rgba(255,201,74,.28)}
@@ -127,6 +127,9 @@ body[data-phase=lockdown] #vig{opacity:1;background:radial-gradient(ellipse at c
 .btn:disabled{opacity:.6;cursor:default}
 .how{background:none;border:0;padding:10px 2px;font-weight:800;font-size:17px;color:var(--ink);text-decoration:underline;text-decoration-color:rgba(56,224,192,.7);text-decoration-thickness:2px;text-underline-offset:5px}
 .how:hover{color:var(--teal)}
+.tres{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 18px;padding:9px 14px;border-radius:12px;background:rgba(255,61,104,.12);border:1.5px solid rgba(255,61,104,.45)}
+.tres b{font:16px Bungee,sans-serif;color:var(--ruby)}
+.tres span{font-weight:800;font-variant-numeric:tabular-nums}
 .tfoot{display:flex;gap:16px;align-items:center;margin-top:14px;font-size:14px;color:var(--dim)}
 .tfoot span:empty{display:none}
 #howto{position:fixed;inset:0;z-index:11;display:grid;place-items:center;padding:16px;background:rgba(8,5,16,.72)}
@@ -154,6 +157,7 @@ body.titling .hud,body.titling .touch,body.titling #toast,body.titling #big{disp
     <p class="tkick">Night shift at the city museum</p>
     <h1 class="tlogo">Cat Burglar<span>Night Shift</span></h1>
     <p class="tpitch" id="tPitch">Rob the museum blind after closing, then slip back out the front doors. Guards sweep the halls with flashlights. Stay out of the light.</p>
+    <div class="tres" id="tRes" hidden><b id="tResH"></b><span id="tResV"></span></div>
     <div class="tbtns"><button class="btn" id="goBtn" disabled>Loading the gallery…</button><button class="how" id="howBtn">How to play</button></div>
     <div class="tfoot"><span id="tBest"></span><button class="link" id="tSnd">Sound: on</button></div>
   </div>
@@ -940,18 +944,19 @@ function visuals(dt){
  const so=bombT>0?Math.min(1,bombT/1.2):0;if(Math.abs(so-smkOp)>.02||(so===0&&smkOp!==0)){smkOp=so;$('smk').style.opacity=so.toFixed(2);}exitG.material.opacity=.35+Math.sin(t*2)*.08;}
 
 const camL=new T.Vector3();
-// title: a flashlight from a guard just off screen sweeps back and forth past the cat
+// title: a flashlight from a guard just off screen sweeps the floor to the cat's left, leaving the cat in shadow
 const tSpot=new T.SpotLight(0xfff0c8,0,10,.38,.5,1.2);tSpot.castShadow=true;tSpot.shadow.mapSize.set(1024,1024);tSpot.shadow.camera.near=.1;tSpot.shadow.camera.far=11;tSpot.shadow.bias=-.002;tSpot.shadow.normalBias=.02;scene.add(tSpot,tSpot.target);
-function titleBeam(on){const cx=wx(P.x),cz=wz(P.y),t=vclock;tSpot.intensity=on?5:0;if(!on)return;
- tSpot.position.set(cx+2.6,1.9,cz-2.4);tSpot.target.position.set(cx-.5+Math.sin(t*.55)*2.2,0,cz-.6+Math.cos(t*.55)*.7);tSpot.target.updateMatrixWorld();}
+function titleBeam(cx,cz,fx,fz){const t=vclock,k=1.65+Math.sin(t*.45)*.4,b=-.75+Math.cos(t*.45)*.45;tSpot.intensity=3;
+ // (fz,-fx) points to the screen left of the cat; (fx,fz) points from the camera to the cat
+ tSpot.position.set(cx+fz*3.4-fx*.6,1.8,cz-fx*3.4-fz*.6);tSpot.target.position.set(cx+fz*k+fx*b,0,cz-fx*k+fz*b);tSpot.target.updateMatrixWorld();}
 // title: a low shot from inside the lobby, facing the cat at the front doors, swaying slowly
 function titleCam(asp){const cx=wx(P.x),cz=wz(P.y),wide=asp>=.9,a=PI+.35+Math.sin(vclock*.1)*.4,R=wide?3.4:4.4,h=wide?2.1:2.9;
  const px=cx+Math.sin(a)*R,pz=cz+Math.cos(a)*R,fl=Math.hypot(cx-px,cz-pz),fx=(cx-px)/fl,fz=(cz-pz)/fl,off=wide?Math.min(1.5,.75*asp):0;
- cam.position.set(px,h,pz);camL.set(cx+fz*off,wide?.35:-.2,cz-fx*off);cam.lookAt(camL);
+ cam.position.set(px,h,pz);camL.set(cx+fz*off,wide?.35:-.2,cz-fx*off);cam.lookAt(camL);titleBeam(cx,cz,fx,fz);
  scene.fog.near=R*1.3;scene.fog.far=R*5.5;}
 function updCam(dt){
  const asp=cam.aspect;let tx,ty,tz,lx,lz;
- titleBeam(state==='title');if(state==='title'){titleCam(asp);return;}
+ if(state==='title'){titleCam(asp);return;}tSpot.intensity=0;
  if(mapMode&&!(state==='caught'&&tazer)||state==='over'||state==='clear'){const D=Math.max(25,30/asp)*1.04;tx=0;ty=D*.94;tz=D*.36;lx=0;lz=.4;}
  else if(state==='caught'&&tazer){const k=asp<.8?.75:.55,px=(wx(P.x)+wx(tazer.x))/2,pz=(wz(P.y)+wz(tazer.y))/2;tx=px;ty=11*k;tz=pz+5.5*k;lx=px;lz=pz;}
  else{const k=asp<.8?1.3:1,px=wx(P.x),pz=wz(P.y);tx=px;ty=11*k;tz=pz+4.6*k;lx=px;lz=pz;}
@@ -987,7 +992,8 @@ function endLockdown(){lockdown=false;sirenStop();for(const b of beacons)b.g.vis
 const nightTime=()=>Math.max(180,240-15*(level-1));
 function startLevel(){endLockdown();escaping=false;exitPad.visible=exitGlow.visible=guide.visible=false;shutUpT=-1;timeLeft=nightTime();for(const L of[...coinList,...jewelList,...bombList]){L.got=false;if(L.obj)L.obj.visible=true;if(L.glow)L.glow.visible=true;}left=totalLoot;alerts=0;resetPositions();}
 function newGame(){score=0;lives=3;level=1;mapMode=false;startLevel();}
-function gameOver(){sirenStop();state='over';saveBest();setPhase('Infiltration');showCard('over');}
+function gameOver(){sirenStop();const res={lock:lockdown,night:level,haul:score,isBest:score>best&&score>0};saveBest();
+ mapMode=false;level=1;startLevel();state='title';big('');setPhase('Infiltration');showTitle(res);}
 function levelClear(){const tb=lockdown?0:Math.ceil(timeLeft)*10;endLockdown();state='clear';const b=1000*level,gh=alerts===0?2000:0;lastBonus=[b,gh,tb];score+=b+gh+tb;saveBest();sfx.clear();setPhase('Infiltration');big('');showCard('clear');}
 
 function showCard(kind){
@@ -995,14 +1001,15 @@ function showCard(kind){
  if(kind==='title'){showTitle();return;}
  if(kind==='pause'){h='<h1>Paused</h1><p>The guards are on their coffee break. For now.</p>';btn='Resume';}
  else if(kind==='clear'){h=`<p class="kick">Night ${level}: museum emptied</p><h1>Clean heist</h1><div class="stats"><span>Getaway bonus</span><span>+${lastBonus[0].toLocaleString()}</span>${lastBonus[1]?`<span>Ghost bonus, never spotted</span><span>+${lastBonus[1].toLocaleString()}</span>`:`<span>Times spotted</span><span>${alerts}</span>`}${lastBonus[2]?`<span>Time bonus, ${Math.ceil(lastBonus[2]/10)}s left</span><span>+${lastBonus[2].toLocaleString()}</span>`:''}<span class="tot">Total</span><span class="tot">${score.toLocaleString()}</span></div><p>They’ve restocked the cases and doubled the patrols. Tomorrow night the guards are faster and see farther.</p>`;btn='Next night';}
- else if(kind==='over'){h=`<p class="kick">${lockdown?'Caught in the lockdown':'Busted'} on night ${level}</p><h1>Game over</h1><div class="stats"><span>Haul</span><span>${score.toLocaleString()}</span><span>Best haul</span><span>${best.toLocaleString()}</span></div>`;btn='Try again';}
+
  $('ovBody').innerHTML=h;const b=$('ovBtn');b.hidden=false;b.textContent=btn;b.dataset.k=kind;$('ov').hidden=false;
  $('bestLine').textContent=best?'Best haul '+best.toLocaleString():'';$('sndBtn').textContent='Sound: '+(soundOn?'on':'off');
  try{b.focus({preventScroll:true});}catch(e){}}
 
-function showTitle(){$('ov').hidden=true;$('title').hidden=false;document.body.classList.add('titling');
+function showTitle(res){$('ov').hidden=true;const r=$('tRes');r.hidden=!res;
+ if(res){$('tResH').textContent=(res.lock?'Caught in the lockdown':'Busted')+' on night '+res.night;$('tResV').textContent='Haul '+res.haul.toLocaleString()+(res.isBest?' · new best!':'');}$('title').hidden=false;document.body.classList.add('titling');
  $('tBest').textContent=best?'Best haul '+best.toLocaleString():'';$('tSnd').textContent='Sound: '+(soundOn?'on':'off');
- for(const id of['goBtn','howGo']){$(id).disabled=false;}$('goBtn').textContent='Start the heist';try{$('goBtn').focus({preventScroll:true});}catch(e){}}
+ for(const id of['goBtn','howGo']){$(id).disabled=false;}$('goBtn').textContent=res?'Try again':'Start the heist';try{$('goBtn').focus({preventScroll:true});}catch(e){}}
 function startHeist(){if(state!=='title')return;initAudio();$('howto').hidden=$('title').hidden=true;document.body.classList.remove('titling');newGame();}
 function howTo(on){$('howto').hidden=!on;try{$(on?'howX':'howBtn').focus({preventScroll:true});}catch(e){}}
 
