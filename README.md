@@ -39,7 +39,8 @@ Most games load three.js (and Chomp Rush loads planck.js) from a CDN (jsDelivr o
 ## Adding a game
 
 1. Create `games/<new-game>/` with an `index.html`, a `README.md` and a 960×540 `cover.jpg`.
-2. Add a card for it to the root `index.html` and a row to the table above.
+2. Add a 1200×630 `og.jpg` share card (the game's title art over its scene) and the Open Graph tags in the `<head>`: copy the block from another game and change the title, description, URLs and alt text. Text messages, Slack and social sites use these for the link preview.
+3. Add a card for it to the root `index.html` and a row to the table above. If it's a headliner, consider refreshing the root `og.jpg` too.
 
 When a game outgrows the lab (collaborators, its own issues or releases, a portal submission), move it to its own repo with its history:
 
