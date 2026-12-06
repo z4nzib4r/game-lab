@@ -116,7 +116,7 @@ button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 </style>
 <div class="modal" id="mHelp" hidden><div class="card" role="dialog" aria-labelledby="hT">
  <h2 class="disp" id="hT" style="font-size:44px;color:var(--gold)">Slingshot</h2><p>A gravity playground. One shot per try.</p>
- <ul class="steps"><li><i style="background:var(--mint);color:#06261d">1</i><span><b>Pull back anywhere</b> to aim, then fine-tune with the angle buttons and power slider.</span></li>
+ <ul class="steps"><li><i style="background:var(--mint);color:#06261d">1</i><span><b>Drag anywhere</b> in the direction you want to fly, then fine-tune with the angle buttons and power slider.</span></li>
  <li><i style="background:var(--gold);color:#2a1d00">2</i><span>The grid dips where gravity pulls. The <b>dotted line</b> shows the start of your flight.</span></li>
  <li><i style="background:var(--fire)">3</i><span>Hit <b>Fire</b>. Whip around the wells to reach the portal, and grab stars on the way.</span></li></ul>
  <div class="btns"><button class="go" id="hOk">Play</button></div></div></div>
@@ -375,7 +375,7 @@ function render(dt){frame++;updCam();const now=performance.now()/1000;
  if(aiming){const p=L.pad,c=Math.cos(aim.ang),s=Math.sin(aim.ang),r0=SHIP_PX*.7*K,len=(30+80*aim.pow)*K;
   ship.position.set(p.x,p.y,3);ship.material.rotation=scrAng(aim.ang)-Math.PI/2;
   setLine(arrowL,[p.x+c*r0,p.y+s*r0,p.x+c*(r0+len),p.y+s*(r0+len)]);head.position.set(p.x+c*(r0+len),p.y+s*(r0+len),2);head.rotation.z=aim.ang;head.scale.setScalar(11*K);
-  if(drag){const pl=(aim.pow*MAXPULL())*K;setLine(band,[p.x,p.y,p.x-c*pl,p.y-s*pl]);knob.position.set(p.x-c*pl,p.y-s*pl,2);knob.scale.setScalar(9*K);}
+  if(drag){const pl=(aim.pow*MAXPULL())*K;setLine(band,[p.x,p.y,p.x+c*pl,p.y+s*pl]);knob.position.set(p.x+c*pl,p.y+s*pl,2);knob.scale.setScalar(9*K);}
   if(P&&P.ev&&P.ev.type!=='timeout'&&P.ev.type!=='win')label('pe',P.ev.type==='win'?'In!':P.ev.type==='crash'?'Crash!':'Out',P.ex,P.ey,P.ev.type==='win'?'goal':'bad',0,-16);}
  else{const s=fly.s;ship.position.set(s.x,s.y,3);ship.material.rotation=scrAng(Math.atan2(s.vy,s.vx))-Math.PI/2;ship.visible=!(fly.ev&&fly.ev.type==='crash');}
  ship.scale.set(SHIP_PX*K,SHIP_PX*K,1);shipGlow.position.copy(ship.position);shipGlow.position.z=2.5;shipGlow.scale.set(SHIP_PX*1.8*K,SHIP_PX*1.8*K,1);shipGlow.visible=ship.visible;
@@ -387,7 +387,7 @@ function loop(ts){const dt=Math.min(.1,(ts-last)/1000);last=ts;if(fly&&!fly.ev)f
 const MAXPULL=()=>Math.min(170,Math.min(W,H)*.38);
 const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];};
 cv.addEventListener('pointerdown',e=>{if(mode!=='aim'||drag)return;cv.setPointerCapture(e.pointerId);const[x,y]=pos(e);drag={id:e.pointerId,x,y,lastTick:0};});
-cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const[x,y]=pos(e),ex=drag.x-x,ey=-(drag.y-y),d=Math.hypot(ex,ey);if(d<8)return;
+cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const[x,y]=pos(e),ex=x-drag.x,ey=-(y-drag.y),d=Math.hypot(ex,ey);if(d<8)return;
  const wx=ROT?ey:ex,wy=ROT?-ex:ey;setAim(Math.atan2(wy,wx),d/MAXPULL());const q=Math.round(aim.pow*20);if(q!==drag.lastTick){drag.lastTick=q;SFX.tick();}});
 const up=e=>{if(drag&&e.pointerId===drag.id)drag=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 $('bFire').onclick=fire;
