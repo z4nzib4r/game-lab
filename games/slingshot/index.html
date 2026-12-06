@@ -131,14 +131,14 @@ button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 (()=>{
 const $=id=>document.getElementById(id);
 // ===== gravity playground physics (static wells) =====
-const DT=0.002,AX_=5,AY_=3.2;let EPS2=(typeof process!=='undefined'&&process.env&&process.env.EPS?+process.env.EPS:0.45)**2;   // arena half-size (landscape design)
+const DT=0.002,AX_=5,AY_=3.2;let EPS2=(typeof process!=='undefined'&&process.env&&process.env.EPS?+process.env.EPS:0.45)**2,HOLE_EPS2=0.35**2;   // arena half-size (landscape design)
 let BODIES=[],NB=0,LV=null;
 function rocks(x1,y1,x2,y2,_n,R){R=R||0.22;const n=Math.max(2,Math.ceil(Math.hypot(x2-x1,y2-y1)/(R*1.5))+1);const o=[];for(let i=0;i<n;i++){const f=n>1?i/(n-1):0;o.push({kind:'rock',x:x1+(x2-x1)*f,y:y1+(y2-y1)*f,R:R||0.2,gm:0});}return o;}
-function setLevel(L){LV=L;BODIES=L.bodies.map(b=>Object.assign({gm:0},b));for(const b of BODIES){b.sg=Math.sqrt(b.gm||1e-9);b.rg=b.gm?(b.rg||2.1):0;b.whipR=b.rg;}NB=BODIES.length;}
+function setLevel(L){LV=L;BODIES=L.bodies.map(b=>Object.assign({gm:0},b));for(const b of BODIES){b.sg=Math.sqrt(b.gm||1e-9);b.e2=b.kind==='hole'?HOLE_EPS2:EPS2;b.rg=b.gm?(b.rg||2.1):0;b.whipR=b.rg;}NB=BODIES.length;}
 let AX=0,AY=0,HIT=-1,TMIN=1e9;
 function accel(x,y){AX=0;AY=0;HIT=-1;TMIN=1e9;
  for(let i=0;i<NB;i++){const b=BODIES[i],dx=b.x-x,dy=b.y-y,r2=dx*dx+dy*dy,r=Math.sqrt(r2);if(r<b.R)HIT=i;if(!b.gm||r>b.rg)continue;
-  const u=Math.min(1,Math.max(0,(r-0.5*b.rg)/(0.5*b.rg))),q=r2+EPS2,f=b.gm/(q*Math.sqrt(q))*(1-u*u*(3-2*u));AX+=f*dx;AY+=f*dy;const tm=Math.pow(r2+EPS2,.75)/b.sg;if(tm<TMIN)TMIN=tm;}}
+  const u=Math.min(1,Math.max(0,(r-0.5*b.rg)/(0.5*b.rg))),q=r2+b.e2,f=b.gm/(q*Math.sqrt(q))*(1-u*u*(3-2*u));AX+=f*dx;AY+=f*dy;const tm=Math.pow(r2+b.e2,.75)/b.sg;if(tm<TMIN)TMIN=tm;}}
 function mkState(x,y,vx,vy){accel(x,y);return{x,y,vx,vy,t:0,ax:AX,ay:AY,tm:TMIN,hit:HIT};}
 function step(s){const n=Math.min(30,Math.max(1,Math.ceil(DT/(0.03*s.tm)))),h=DT/n;
  for(let k=0;k<n;k++){s.vx+=s.ax*h*.5;s.vy+=s.ay*h*.5;s.x+=s.vx*h;s.y+=s.vy*h;s.t+=h;accel(s.x,s.y);s.ax=AX;s.ay=AY;s.tm=TMIN;s.hit=HIT;s.vx+=s.ax*h*.5;s.vy+=s.ay*h*.5;if(HIT>=0)return;}}
@@ -169,7 +169,7 @@ const LEVELS=[
   pad:{x:-4.3,y:2.3},goal:{x:1.1,y:0.2,r:0.75},bodies:[{kind:'planet',look:'ember',x:-0.6,y:1.0,R:0.5,gm:4},{kind:'planet',look:'frosty',x:2.4,y:-1.1,R:0.55,gm:5},...rocks(-5,0,-2.0,0,8,0.22)],
   maxV:2.2,preview:1.5,boosts:3,limit:9,stars:[[-2.45,2.14],[-1.2,1.99],[-0.08,1.43]]},
  {id:'pin',name:'Pinball',tip:'A whole table of wells. Find the bounce that drops you in.',
-  pad:{x:-4.4,y:0},goal:{x:0.0,y:-2.45,r:0.6},bodies:[{kind:'planet',look:'goliath',x:-1.5,y:-1.4,R:0.55,gm:5},{kind:'hole',look:'hole',x:0.6,y:1.2,R:0.3,gm:6},{kind:'planet',look:'ember',x:2.6,y:-0.6,R:0.45,gm:3},...rocks(1.6,-3.2,3.6,-1.9,5,0.22),...rocks(3.6,-1.6,5,-1.6,4,0.22)],
+  pad:{x:-4.4,y:0},goal:{x:0.0,y:-2.45,r:0.6},bodies:[{kind:'planet',look:'goliath',x:-1.5,y:-1.4,R:0.55,gm:5},{kind:'hole',look:'hole',x:0.6,y:1.2,R:0.3,gm:8},{kind:'planet',look:'ember',x:2.6,y:-0.6,R:0.45,gm:3},...rocks(1.6,-3.2,3.6,-1.9,5,0.22),...rocks(3.6,-1.6,5,-1.6,4,0.22)],
   maxV:2.2,preview:1.2,boosts:3,limit:9,stars:[[-2.66,-0.12],[-1.53,-0.35],[-0.66,-1.08]]},
  {id:'slalom',name:'Pocket',tip:'The goal hides in a rock pocket. Whip in through the open side.',
   pad:{x:-4.4,y:-2.4},goal:{x:-1.25,y:-0.95,r:0.6},bodies:[{kind:'planet',look:'halo',x:-1.8,y:0.9,R:0.5,gm:4},{kind:'planet',look:'lumo',x:1.8,y:-0.9,R:0.5,gm:4},...rocks(-3,-3.2,-3,-0.2,7,0.22),...rocks(0,-1.4,0,3.2,9,0.22),...rocks(3,-3.2,3,0.8,9,0.22)],
@@ -193,8 +193,8 @@ const LEVELS=[
   pad:{x:-4.4,y:-2.6},goal:{x:4.5,y:1.55,r:0.55},bodies:[wP('lumo',-2.2,0.6,0.45,5,2.0),wP('halo',0.6,-1.0,0.5,5,2.0),wP('ember',3.0,1.0,0.45,5,2.0)],
   maxV:2.2,preview:0.7,boosts:2,limit:12,nw:2,stars:[[-3.03,0.81],[-0.45,1.15],[2.2,0.32]]},
  {id:'horizon',name:'Event Horizon',tip:'Swing off the planet into the black hole\'s pull, and get out before it eats you.',
-  pad:{x:-4.4,y:2.4},goal:{x:3.5,y:0.05,r:0.55},bodies:[wP('lumo',-1.6,-0.7,0.5,5,2.0),wH(1.8,0.8,0.3,6,2.0),...rocks(-1.0,1.4,-1.0,3.2,0,0.22)],
-  maxV:2.2,preview:0.7,boosts:2,limit:12,nw:2,stars:[[-2.62,-1.03],[-0.2,-0.42],[1.56,1.73]]},
+  pad:{x:-4.4,y:2.4},goal:{x:3.5,y:0.05,r:0.55},bodies:[wP('lumo',-1.6,-0.7,0.5,5,2.0),wH(1.8,0.8,0.3,7,2.0),...rocks(-1.0,1.4,-1.0,3.2,0,0.22)],
+  maxV:2.2,preview:0.7,boosts:2,limit:12,nw:2,stars:[[-2.55,-0.94],[-0.14,-0.47],[1.06,0.96]]},
  {id:'maze',name:'Corridor',tip:'A rock maze with three wells. Only a clean chain of swings gets through.',
   pad:{x:-4.4,y:-2.5},goal:{x:4.5,y:-0.45,r:0.55},bodies:[wP('lumo',-2.6,0.6,0.45,4,1.8),wP('goliath',0.6,-0.8,0.5,5,2.0),wP('ember',3.2,1.2,0.45,4,1.8),...rocks(-3.6,-1.3,-0.9,-1.3,0,0.22),...rocks(-0.9,1.0,2.0,1.0,0,0.22),...rocks(2.0,-3.2,2.0,-1.9,0,0.22)],
   maxV:2.2,preview:0.6,boosts:2,limit:12,nw:2,stars:[[-2.91,1.15],[0.07,1.72],[3.11,1.83]]}];
@@ -265,9 +265,8 @@ const GS=0.3,GX=BW+2.4,GY=BH+2.4,SUB=3,gBase=[];
 const GN=gBase.length/2,gStat=new Float32Array(GN*3),grid=new THREE.LineSegments(dynGeo(GN,true),new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.9}));grid.frustumCulled=false;grid.geometry.setDrawRange(0,GN);grid.position.z=-5;scene.add(grid);
 function pinch(x,y,bx,by,gm,rg){const dx=bx-x,dy=by-y,r=Math.hypot(dx,dy);if(r>rg*1.1||r<1e-4)return 0;const u=r/(rg*1.1),fall=1-u*u*(3-2*u);return Math.min(.85*r,.24*gm/(r+.35)*fall)/r;}
 function gridStatic(){for(let i=0;i<GN;i++){let x=gBase[i*2],y=gBase[i*2+1],ox=0,oy=0,amt=0;for(const b of BODIES){if(!b.gm)continue;const k=pinch(x,y,b.x,b.y,b.gm,b.rg);if(k){ox+=(b.x-x)*k;oy+=(b.y-y)*k;amt+=k*Math.hypot(b.x-x,b.y-y);}}gStat[i*3]=ox;gStat[i*3+1]=oy;gStat[i*3+2]=amt;}}
-function gridFrame(now){const pa=grid.geometry.attributes.position.array,ca=grid.geometry.attributes.color.array,sh=fly&&!fly.ev?fly.s:null;
+function gridFrame(now){const pa=grid.geometry.attributes.position.array,ca=grid.geometry.attributes.color.array;
  for(let i=0;i<GN;i++){const bx=gBase[i*2],by=gBase[i*2+1];let x=bx+gStat[i*3],y=by+gStat[i*3+1],amt=gStat[i*3+2];
-  if(sh){const k=pinch(bx,by,sh.x,sh.y,1.2,1.0);if(k){x+=(sh.x-bx)*k;y+=(sh.y-by)*k;amt+=k*.6;}}
   for(const w of waves){const dx=bx-w.x,dy=by-w.y,r=Math.hypot(dx,dy)||1,R=(now-w.t)*w.v,e=Math.exp(-(((r-R)/.35)**2))*w.a*Math.max(0,1-(now-w.t)/w.life);if(e>.002){x+=dx/r*e;y+=dy/r*e;amt+=e*2;}}
   pa[i*3]=x;pa[i*3+1]=y;pa[i*3+2]=0;const a=Math.min(1,amt*1.6);ca[i*3]=.17+.6*a;ca[i*3+1]=.14+.2*a+.45*a*a;ca[i*3+2]=.4+.6*a;}
  grid.geometry.attributes.position.needsUpdate=grid.geometry.attributes.color.needsUpdate=true;}
@@ -341,7 +340,7 @@ function kick(dir){if(!fly||fly.ev||!fly.boosts)return;const s=fly.s,sp=Math.hyp
  (dir>0?SFX.boost:SFX.brake)();for(let i=0;i<24;i++){const a=Math.atan2(s.vy,s.vx)+(dir>0?Math.PI:0)+(Math.random()-.5)*.8,v=.8+Math.random()*1.2;emit(s.x,s.y,Math.cos(a)*v,Math.sin(a)*v,.5,dir>0?.3:1,dir>0?.8:.5,1);}
  pop(dir>0?'Boost':'Brake',s.x,s.y,dir>0?'#4cc9ff':'#ffb347');wave(s.x,s.y,.12,4,.6);}
 function addPts(n){fly.pts+=n;$('score').textContent=fly.pts;}
-function whipAward(e){if(e.deg<45)return;const p=Math.round(e.deg*10/50)*50,s=fly.s;fly.sling+=p;addPts(p);SFX.sling();pop((e.deg>150?'Hairpin! +':'Slingshot! +')+p,s.x,s.y,'#58f0c0');shake=Math.max(shake,4);const b=BODIES[e.b];wave(b.x,b.y,.3,3.5,1);}
+function whipAward(e){if(e.deg<45)return;const p=Math.round(e.deg*10/50)*50,s=fly.s;fly.sling+=p;addPts(p);SFX.sling();pop((e.deg>150?'Hairpin! +':'Slingshot! +')+p,s.x,s.y,'#58f0c0');shake=Math.max(shake,4);}
 function flyStep(dt){const f=fly,s=f.s;f.acc+=Math.min(dt,.05)*SPEED;let c=0;
  while(f.acc>=DT&&c<1200){f.acc-=DT;c++;const ne=f.tr.whips.length;step(s);const ev=track(f.tr,s);
   for(let j=0;j<f.got.length;j++)if(f.tr.got[j]&&!f.got[j]){f.got[j]=true;starS[j].visible=false;SFX.star();burst(L.stars[j][0],L.stars[j][1],30,1.2,[1,.82,.25]);pop('+500',L.stars[j][0],L.stars[j][1],'#ffd23f');addPts(500);starsHTML(f.tr.ng,$('hudStars'));}
