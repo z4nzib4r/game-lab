@@ -253,9 +253,8 @@ const GS=0.3,GX=BW+2.4,GY=BH+2.4,SUB=3,gBase=[];
 const GN=gBase.length/2,gStat=new Float32Array(GN*3),grid=new THREE.LineSegments(dynGeo(GN,true),new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.9}));grid.frustumCulled=false;grid.geometry.setDrawRange(0,GN);grid.position.z=-5;scene.add(grid);
 function pinch(x,y,bx,by,gm,rg){const dx=bx-x,dy=by-y,r=Math.hypot(dx,dy);if(r>rg*1.1||r<1e-4)return 0;const u=r/(rg*1.1),fall=1-u*u*(3-2*u);return Math.min(.85*r,.24*gm/(r+.35)*fall)/r;}
 function gridStatic(){for(let i=0;i<GN;i++){let x=gBase[i*2],y=gBase[i*2+1],ox=0,oy=0,amt=0;for(const b of BODIES){if(!b.gm)continue;const k=pinch(x,y,b.x,b.y,b.gm,b.rg);if(k){ox+=(b.x-x)*k;oy+=(b.y-y)*k;amt+=k*Math.hypot(b.x-x,b.y-y);}}gStat[i*3]=ox;gStat[i*3+1]=oy;gStat[i*3+2]=amt;}}
-function gridFrame(now){const pa=grid.geometry.attributes.position.array,ca=grid.geometry.attributes.color.array,sh=fly&&!fly.ev?fly.s:null;
+function gridFrame(now){const pa=grid.geometry.attributes.position.array,ca=grid.geometry.attributes.color.array;
  for(let i=0;i<GN;i++){const bx=gBase[i*2],by=gBase[i*2+1];let x=bx+gStat[i*3],y=by+gStat[i*3+1],amt=gStat[i*3+2];
-  if(sh){const k=pinch(bx,by,sh.x,sh.y,1.2,1.0);if(k){x+=(sh.x-bx)*k;y+=(sh.y-by)*k;amt+=k*.6;}}
   for(const w of waves){const dx=bx-w.x,dy=by-w.y,r=Math.hypot(dx,dy)||1,R=(now-w.t)*w.v,e=Math.exp(-(((r-R)/.35)**2))*w.a*Math.max(0,1-(now-w.t)/w.life);if(e>.002){x+=dx/r*e;y+=dy/r*e;amt+=e*2;}}
   pa[i*3]=x;pa[i*3+1]=y;pa[i*3+2]=0;const a=Math.min(1,amt*1.6);ca[i*3]=.17+.6*a;ca[i*3+1]=.14+.2*a+.45*a*a;ca[i*3+2]=.4+.6*a;}
  grid.geometry.attributes.position.needsUpdate=grid.geometry.attributes.color.needsUpdate=true;}
