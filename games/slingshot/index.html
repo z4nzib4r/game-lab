@@ -328,7 +328,7 @@ function kick(dir){if(!fly||fly.ev||!fly.boosts)return;const s=fly.s,sp=Math.hyp
  (dir>0?SFX.boost:SFX.brake)();for(let i=0;i<24;i++){const a=Math.atan2(s.vy,s.vx)+(dir>0?Math.PI:0)+(Math.random()-.5)*.8,v=.8+Math.random()*1.2;emit(s.x,s.y,Math.cos(a)*v,Math.sin(a)*v,.5,dir>0?.3:1,dir>0?.8:.5,1);}
  pop(dir>0?'Boost':'Brake',s.x,s.y,dir>0?'#4cc9ff':'#ffb347');wave(s.x,s.y,.12,4,.6);}
 function addPts(n){fly.pts+=n;$('score').textContent=fly.pts;}
-function whipAward(e){if(e.deg<45)return;const p=Math.round(e.deg*10/50)*50,s=fly.s;fly.sling+=p;addPts(p);SFX.sling();pop((e.deg>150?'Hairpin! +':'Slingshot! +')+p,s.x,s.y,'#58f0c0');shake=Math.max(shake,4);const b=BODIES[e.b];wave(b.x,b.y,.3,3.5,1);}
+function whipAward(e){if(e.deg<45)return;const p=Math.round(e.deg*10/50)*50,s=fly.s;fly.sling+=p;addPts(p);SFX.sling();pop((e.deg>150?'Hairpin! +':'Slingshot! +')+p,s.x,s.y,'#58f0c0');shake=Math.max(shake,4);}
 function flyStep(dt){const f=fly,s=f.s;f.acc+=Math.min(dt,.05)*SPEED;let c=0;
  while(f.acc>=DT&&c<1200){f.acc-=DT;c++;const ne=f.tr.whips.length;step(s);const ev=track(f.tr,s);
   for(let j=0;j<f.got.length;j++)if(f.tr.got[j]&&!f.got[j]){f.got[j]=true;starS[j].visible=false;SFX.star();burst(L.stars[j][0],L.stars[j][1],30,1.2,[1,.82,.25]);pop('+500',L.stars[j][0],L.stars[j][1],'#ffd23f');addPts(500);starsHTML(f.tr.ng,$('hudStars'));}
