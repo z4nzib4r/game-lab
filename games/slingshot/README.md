@@ -8,8 +8,9 @@ A gravity playground on a neon rubber-sheet grid. Aim a rocket, fire once, and w
 - **Fire**: the Fire button, Space or Enter.
 - **In flight**: Boost and Brake each spend one of a few charges (W / S or Up / Down). R or Escape ends the shot.
 - **Hints**: off by default. Turn on Hints in the Levels menu to reveal the stars, which trace the best path; with hints on, each star you grab is worth bonus points.
-- **Home**: the Levels menu also has an "All games" button that goes back to the Game Lab homepage.
-- **Scoring**: points for the portal, each star (with hints on), every slingshot of 45° or more around a well, and each boost you didn't use. Best scores and stars are saved in the browser.
+- **Title screen**: the game opens on a title screen with Play, Levels, How to play and a link back to all games. The Levels menu has a "Title" button to return to it.
+- **Fresh start**: every level starts from the same neutral aim; retrying keeps your last aim. "Reset progress" in the Levels menu clears best scores and returns to level 1 (sound and hint settings are kept).
+- **Scoring**: points for the portal, each star (with hints on), every slingshot of 45° or more around a well, and each boost you didn't use. Best scores, stars and settings are saved in the browser.
 
 Works with a mouse, touch or keyboard. On a tall phone screen the board turns sideways to fit.
 
