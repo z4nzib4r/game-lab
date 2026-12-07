@@ -4,7 +4,7 @@ A gravity playground on a neon rubber-sheet grid. Aim a rocket, fire once, and w
 
 ## Controls
 
-- **Aim**: pull back anywhere on the board, then fine-tune with the angle buttons and the power slider (or the arrow keys; hold Shift for finer steps). The dotted line previews the start of the flight.
+- **Aim**: drag anywhere on the board in the direction you want to fly (farther = more power), then fine-tune with the angle buttons and the power slider (or the arrow keys; hold Shift for finer steps). The dotted line previews the start of the flight.
 - **Fire**: the Fire button, Space or Enter.
 - **In flight**: Boost and Brake each spend one of a few charges (W / S or Up / Down). R or Escape ends the shot.
 - **Scoring**: points for the portal, each star, every slingshot of 45° or more around a well, and each boost you didn't use. Best scores and stars are saved in the browser.
