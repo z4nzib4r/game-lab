@@ -1,13 +1,14 @@
 # Slingshot
 
-A gravity playground on a neon rubber-sheet grid. Aim a rocket, fire once, and whip around planets and black holes to reach the portal. Twelve levels, from a single planet to a rock maze with three wells, each with three stars to collect.
+A gravity playground on a neon rubber-sheet grid. Aim a rocket, fire once, and whip around planets and black holes to reach the portal. Twelve levels, from a single planet to a rock maze with three wells, each with three hidden stars that mark the best path.
 
 ## Controls
 
 - **Aim**: drag anywhere on the board in the direction you want to fly (farther = more power), then fine-tune with the angle buttons and the power slider (or the arrow keys; hold Shift for finer steps). The dotted line previews the start of the flight.
 - **Fire**: the Fire button, Space or Enter.
 - **In flight**: Boost and Brake each spend one of a few charges (W / S or Up / Down). R or Escape ends the shot.
-- **Scoring**: points for the portal, each star, every slingshot of 45° or more around a well, and each boost you didn't use. Best scores and stars are saved in the browser.
+- **Hints**: off by default. Turn on Hints in the Levels menu to reveal the stars, which trace the best path; with hints on, each star you grab is worth bonus points.
+- **Scoring**: points for the portal, each star (with hints on), every slingshot of 45° or more around a well, and each boost you didn't use. Best scores and stars are saved in the browser.
 
 Works with a mouse, touch or keyboard. On a tall phone screen the board turns sideways to fit.
 
