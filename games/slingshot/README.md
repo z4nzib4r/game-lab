@@ -4,7 +4,7 @@ A gravity playground on a neon rubber-sheet grid. Aim a rocket, fire once, and w
 
 ## Controls
 
-- **Aim**: drag anywhere on the board in the direction you want to fly (farther = more power), then fine-tune with the angle buttons and the power slider (or the arrow keys; hold Shift for finer steps). The dotted line previews the start of the flight.
+- **Aim**: drag anywhere on the board in the direction you want to fly (farther = more power), then fine-tune with the angle and power sliders (each has step buttons and shows its value on the right) (or the arrow keys; hold Shift for finer steps). The dotted line previews the start of the flight.
 - **Fire**: the Fire button, Space or Enter.
 - **In flight**: Boost and Brake each spend one of a few charges (W / S or Up / Down). R or Escape ends the shot.
 - **Hints**: off by default. Turn on Hints in the Levels menu to reveal the stars, which trace the best path; with hints on, each star you grab is worth bonus points.
