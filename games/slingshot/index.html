@@ -71,15 +71,18 @@ button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 .bar{background:var(--pan);border-top:2px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
 .bi{max-width:640px;margin:0 auto;display:flex;gap:10px;align-items:center}
 .aim{display:grid;grid-template-columns:minmax(0,1fr) 118px;grid-template-rows:auto auto;gap:8px 12px}.aim .fire{grid-row:1/3;grid-column:2;height:100%;min-height:96px;flex:none}
-.arow{display:flex;align-items:center;gap:8px}.val{font-family:Bungee,sans-serif;font-weight:400;font-size:16px;min-width:64px;text-align:center;font-variant-numeric:tabular-nums}.sp{flex:1}.pv{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}.pv small{font-size:13px;color:var(--mut)}.pv .val{text-align:right;min-width:0}
+.arow{display:flex;align-items:center;gap:8px}.val{font-family:Bungee,sans-serif;font-weight:400;font-size:16px;min-width:64px;text-align:center;font-variant-numeric:tabular-nums}.sp{flex:1}.pv{flex:none;width:72px;display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}.pv small{font-size:13px;color:var(--mut)}.pv .val{text-align:right;min-width:0}
 .nb{flex:none;width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:#231a55;font-size:22px;line-height:1;display:grid;place-items:center;touch-action:none}
 .nb svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.nb:active{background:#3a2f7a}
-#pSl{flex:1;height:44px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;touch-action:none}
-#pSl::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--mint),var(--gold) 70%,var(--fire));border:2px solid var(--line)}
-#pSl::-moz-range-track{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--mint),var(--gold) 70%,var(--fire));border:2px solid var(--line)}
-#pSl::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:50%;background:#fff;border:4px solid var(--pan);box-shadow:0 0 0 2px var(--mint)}
-#pSl::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:4px solid var(--pan);box-shadow:0 0 0 2px var(--mint)}
-@media(max-width:600px){.aim{grid-template-columns:minmax(0,1fr) 100px}}
+.sl{flex:1;height:44px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;touch-action:none;--trk:linear-gradient(90deg,var(--mint),var(--gold) 70%,var(--fire))}
+#aSl{--trk:linear-gradient(90deg,transparent calc(50% - 1.5px),var(--mint) calc(50% - 1.5px) calc(50% + 1.5px),transparent calc(50% + 1.5px)),linear-gradient(90deg,#3a2f7a,#6a5bc4 50%,#3a2f7a)}
+.sl::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:var(--trk);border:2px solid var(--line)}
+.sl::-moz-range-track{height:14px;border-radius:7px;background:var(--trk);border:2px solid var(--line)}
+.sl::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:50%;background:#fff;border:4px solid var(--pan);box-shadow:0 0 0 2px var(--mint)}
+.sl::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:4px solid var(--pan);box-shadow:0 0 0 2px var(--mint)}
+@media(max-width:600px){.aim{grid-template-columns:minmax(0,1fr) 92px;gap:8px 10px}.arow{gap:6px}.nb{width:40px;height:40px}.pv{width:60px}.pv .val{font-size:14px}}
+@media(max-width:360px){.aim .nb{display:none}.aim{grid-template-columns:minmax(0,1fr) 84px}}
+.sl:focus-visible{outline:2px solid var(--mint);outline-offset:2px;border-radius:10px}
 .big{min-height:64px;border:0;border-radius:18px;font-family:Bungee,sans-serif;font-size:24px;color:#fff;padding:0 18px}
 .fire{flex:0 0 132px;background:var(--fire);box-shadow:0 5px 0 #a3261b,0 0 24px rgba(255,77,61,.45)}
 .big:active{transform:translateY(3px);box-shadow:none}
@@ -89,8 +92,8 @@ button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 </style>
 <div class="bar">
  <div class="bi aim" id="barAim">
-  <div class="arow"><button class="nb" data-a="1" aria-label="Rotate counterclockwise"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></button><b class="val" id="angT" aria-label="Angle">0°</b><button class="nb" data-a="-1" aria-label="Rotate clockwise"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/></svg></button><span class="sp"></span><span class="pv"><small>Power</small><b class="val" id="powT">50%</b></span></div>
-  <div class="arow"><button class="nb" data-p="-1" aria-label="Less power">−</button><input type="range" id="pSl" min="8" max="100" step="0.1" aria-label="Power"><button class="nb" data-p="1" aria-label="More power">+</button></div>
+  <div class="arow"><button class="nb" data-a="-1" aria-label="Rotate clockwise"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/></svg></button><input type="range" class="sl" id="aSl" min="-180" max="180" step="0.1" aria-label="Angle"><button class="nb" data-a="1" aria-label="Rotate counterclockwise"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></button><span class="pv"><small>Angle</small><b class="val" id="angT">0°</b></span></div>
+  <div class="arow"><button class="nb" data-p="-1" aria-label="Less power">−</button><input type="range" class="sl" id="pSl" min="8" max="100" step="0.1" aria-label="Power"><button class="nb" data-p="1" aria-label="More power">+</button><span class="pv"><small>Power</small><b class="val" id="powT">50%</b></span></div>
   <button class="big fire" id="bFire">Fire</button></div>
  <div class="bi" id="barFly" hidden><button class="big boost" id="bBrake">Brake<small id="pip1">● ● ●</small></button><button class="big boost" id="bBoost">Boost<small id="pip2">● ● ●</small></button></div>
 </div>
@@ -141,7 +144,7 @@ button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
  <a class="tback" href="../../">← All games</a></div></div>
 <div class="modal" id="mHelp" hidden><div class="card" role="dialog" aria-labelledby="hT">
  <h2 class="disp" id="hT" style="font-size:44px;color:var(--gold)">Slingshot</h2><p>A gravity playground. One shot per try.</p>
- <ul class="steps"><li><i style="background:var(--mint);color:#06261d">1</i><span><b>Drag anywhere</b> in the direction you want to fly, then fine-tune with the angle buttons and power slider.</span></li>
+ <ul class="steps"><li><i style="background:var(--mint);color:#06261d">1</i><span><b>Drag anywhere</b> in the direction you want to fly, then fine-tune with the angle and power sliders.</span></li>
  <li><i style="background:var(--gold);color:#2a1d00">2</i><span>The grid dips where gravity pulls. The <b>dotted line</b> shows the start of your flight.</span></li>
  <li><i style="background:var(--fire)">3</i><span>Hit <b>Fire</b>. Whip around the wells to reach the portal. Stuck? Turn on <b>Hints</b> in Levels to show stars along the best path.</span></li></ul>
  <div class="btns"><button class="go" id="hOk">Play</button></div></div></div>
@@ -357,7 +360,7 @@ function loadLevel(i,showTip=true){li=i;L=LEVELS[i];setLevel(L);store.last=i;sav
  $('lvName').textContent=`${i+1}. ${L.name}`;$('lvGoal').textContent='Whip around, hit the portal';$('score').textContent=store.best[L.id]?'Best '+store.best[L.id].score:'0';starsHTML(0,$('hudStars'));
  dirty=true;syncPow();if(showTip)toast(L.tip,5000);}
 function setMode(m){mode=m;$('barAim').hidden=m!=='aim';$('barFly').hidden=m==='aim';}
-function syncPow(){$('powT').textContent=(aim.pow*100).toFixed(aim.pow<.995?1:0)+'%';$('pSl').value=aim.pow*100;let d=(aim.ang*180/Math.PI)%360;if(d<0)d+=360;$('angT').textContent=d.toFixed(1)+'°';}
+function syncPow(){$('powT').textContent=(aim.pow*100).toFixed(aim.pow<.995?1:0)+'%';$('pSl').value=aim.pow*100;let d=(aim.ang*180/Math.PI)%360;if(d>180)d-=360;else if(d<=-180)d+=360;$('aSl').value=d;$('angT').textContent=d.toFixed(1)+'°';}
 function setAim(ang,pow){aim.ang=ang;aim.pow=Math.min(1,Math.max(.08,pow));dirty=true;syncPow();}
 
 // ---------- flight ----------
@@ -420,6 +423,7 @@ cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;con
 const up=e=>{if(drag&&e.pointerId===drag.id)drag=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 $('bFire').onclick=fire;
 $('pSl').addEventListener('input',()=>{if(mode==='aim')setAim(aim.ang,+$('pSl').value/100);});
+$('aSl').addEventListener('input',()=>{if(mode==='aim')setAim(+$('aSl').value*Math.PI/180,aim.pow);});
 for(const b of document.querySelectorAll('.nb')){let tm=0,iv=0,n=0;const go=()=>{if(mode!=='aim')return;n++;const m=n>25?5:n>10?2:1;if(b.dataset.a)setAim(aim.ang+(+b.dataset.a)*0.2*m*Math.PI/180,aim.pow);else setAim(aim.ang,aim.pow+(+b.dataset.p)*0.005*m);};
  const stop=()=>{clearTimeout(tm);clearInterval(iv);n=0;};b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);go();tm=setTimeout(()=>{iv=setInterval(go,60);},320);});
  b.addEventListener('pointerup',stop);b.addEventListener('pointercancel',stop);b.addEventListener('lostpointercapture',stop);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();n=0;}});}
@@ -446,7 +450,7 @@ function openLevels(){rsOff();const G=$('lGrid');G.textContent='';LEVELS.forEach
  ss.querySelectorAll('.st').forEach(x=>{x.style.width=x.style.height='16px';});
  const bs=document.createElement('span');bs.className='bs';bs.textContent=best?'Best '+best.score:'Not cleared';b.append(n,nm,ss,bs);b.onclick=()=>{$('mLv').hidden=true;$('mEnd').hidden=true;$('mTitle').hidden=true;loadLevel(i);};G.append(b);});$('mLv').hidden=false;G.children[li].focus();}
 addEventListener('keydown',e=>{const open=[...document.querySelectorAll('.modal')].some(m=>!m.hidden);if(open){if(e.key==='Escape')$('mLv').hidden=true;if((e.key==='r'||e.key==='R')&&!$('mEnd').hidden)retry();return;}
- const k=e.key,f=e.shiftKey?.2:1;
+ const k=e.key,f=e.shiftKey?.2:1;if(e.target.type==='range'&&k.startsWith('Arrow'))return;   // a focused slider handles its own arrows
  if(mode==='aim'){if(k==='ArrowLeft'){setAim(aim.ang+f*Math.PI/180,aim.pow);e.preventDefault();}else if(k==='ArrowRight'){setAim(aim.ang-f*Math.PI/180,aim.pow);e.preventDefault();}
   else if(k==='ArrowUp'){setAim(aim.ang,aim.pow+.01*f);e.preventDefault();}else if(k==='ArrowDown'){setAim(aim.ang,aim.pow-.01*f);e.preventDefault();}else if((k===' '||k==='Enter')&&e.target.tagName!=='BUTTON'){e.preventDefault();fire();}}
  else if(fly&&!fly.ev){if(k==='w'||k==='ArrowUp')kick(1);else if(k==='s'||k==='ArrowDown')kick(-1);else if(k==='r'||k==='Escape'){fly.ev={type:'abort'};retry();}}});
