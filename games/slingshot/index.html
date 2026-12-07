@@ -124,8 +124,7 @@ button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 .tart{width:min(80%,280px);height:auto;margin-bottom:-6px;overflow:visible}
 .tart .path{fill:none;stroke:var(--mint);stroke-width:3;stroke-dasharray:2 9;stroke-linecap:round;animation:dash 1.6s linear infinite}
 @keyframes dash{to{stroke-dashoffset:-22}}
-.ttl{margin:0;font-size:clamp(44px,13vw,84px);line-height:1;color:var(--gold);text-shadow:0 5px 0 #a3261b,0 0 32px rgba(255,210,63,.45)}
-.tag{margin:12px 0 26px;color:var(--mut);font-size:17px}
+.ttl{margin:0 0 30px;font-size:clamp(44px,13vw,84px);line-height:1;color:var(--gold);text-shadow:0 5px 0 #a3261b,0 0 32px rgba(255,210,63,.45)}
 .tbtns{display:grid;gap:12px;width:100%}
 .tb{min-height:58px;border-radius:18px;border:2px solid var(--line);background:#231a55;font-family:Bungee,sans-serif;font-size:20px;box-shadow:0 4px 0 #120d30}
 .tb.go{min-height:76px;border:0;background:var(--mint);color:#06261d;font-size:30px;line-height:1.05;box-shadow:0 5px 0 #2a9b78,0 0 28px rgba(88,240,192,.35)}
@@ -137,7 +136,6 @@ button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 <div class="modal title" id="mTitle"><div class="tcard" role="dialog" aria-labelledby="tT">
  <svg class="tart" viewBox="0 0 280 90" aria-hidden="true"><circle cx="150" cy="62" r="22" fill="#4cc9ff"/><circle cx="150" cy="62" r="22" fill="none" stroke="#9fe8ff" stroke-width="3" opacity=".6"/><path class="path" d="M14 70 C 70 66, 110 20, 160 26 S 236 52, 262 30"/><path d="M262 30 l-14 -1 l7 12z" fill="var(--fire)"/><circle cx="60" cy="22" r="3" fill="var(--gold)"/><circle cx="226" cy="76" r="2.5" fill="#fff" opacity=".7"/></svg>
  <h1 class="disp ttl" id="tT">Slingshot</h1>
- <p class="tag">A gravity playground. One shot per try.</p>
  <div class="tbtns"><button class="tb go" id="tPlay">Play<small id="tCont"></small></button>
   <div class="trow"><button class="tb" id="tLv">Levels</button><button class="tb" id="tHelp">How to play</button></div></div>
  <a class="tback" href="../../">← All games</a></div></div>
