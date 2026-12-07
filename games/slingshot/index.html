@@ -193,40 +193,40 @@ const maxWhip=tr=>Math.max(0,...tr.whips.map(e=>e.deg),...tr.inn.filter(Boolean)
 const wP=(look,x,y,R,gm,rg)=>({kind:'planet',look,x,y,R,gm,rg}),wH=(x,y,R,gm,rg)=>({kind:'hole',look:'hole',x,y,R,gm,rg});
 const LEVELS=[
  {id:'curve',name:'Curveball',tip:'The planet blocks the way. Aim past it and let its pull hook you in behind it.',
-  pad:{x:-4.2,y:-1.2},goal:{x:2.1,y:-1.2,r:0.75},bodies:[{kind:'planet',look:'lumo',x:0,y:-1.2,R:0.6,gm:5}],
+  pad:{x:-4.2,y:-1.2},goal:{x:2.1,y:-1.2,r:0.375},bodies:[{kind:'planet',look:'lumo',x:0,y:-1.2,R:0.6,gm:5}],
   maxV:2.2,preview:2.8,boosts:3,limit:9,stars:[[-2.24,-0.56],[-0.87,-0.16],[0.53,-0.32]]},
  {id:'two',name:'Bank Shot',tip:'Swing off a planet and into the gap between them.',
-  pad:{x:-4.3,y:2.3},goal:{x:1.1,y:0.2,r:0.75},bodies:[{kind:'planet',look:'ember',x:-0.6,y:1.0,R:0.5,gm:4},{kind:'planet',look:'frosty',x:2.4,y:-1.1,R:0.55,gm:5},...rocks(-5,0,-2.0,0,8,0.22)],
+  pad:{x:-4.3,y:2.3},goal:{x:1.1,y:0.2,r:0.375},bodies:[{kind:'planet',look:'ember',x:-0.6,y:1.0,R:0.5,gm:4},{kind:'planet',look:'frosty',x:2.4,y:-1.1,R:0.55,gm:5},...rocks(-5,0,-2.0,0,8,0.22)],
   maxV:2.2,preview:1.5,boosts:3,limit:9,stars:[[-2.45,2.14],[-1.2,1.99],[-0.08,1.43]]},
  {id:'pin',name:'Pinball',tip:'A whole table of wells. Find the bounce that drops you in.',
-  pad:{x:-4.4,y:0},goal:{x:0.0,y:-2.45,r:0.6},bodies:[{kind:'planet',look:'goliath',x:-1.5,y:-1.4,R:0.55,gm:5},{kind:'hole',look:'hole',x:0.6,y:1.2,R:0.3,gm:8},{kind:'planet',look:'ember',x:2.6,y:-0.6,R:0.45,gm:3},...rocks(1.6,-3.2,3.6,-1.9,5,0.22),...rocks(3.6,-1.6,5,-1.6,4,0.22)],
+  pad:{x:-4.4,y:0},goal:{x:0.0,y:-2.45,r:0.3},bodies:[{kind:'planet',look:'goliath',x:-1.5,y:-1.4,R:0.55,gm:5},{kind:'hole',look:'hole',x:0.6,y:1.2,R:0.3,gm:8},{kind:'planet',look:'ember',x:2.6,y:-0.6,R:0.45,gm:3},...rocks(1.6,-3.2,3.6,-1.9,5,0.22),...rocks(3.6,-1.6,5,-1.6,4,0.22)],
   maxV:2.2,preview:1.2,boosts:3,limit:9,stars:[[-2.66,-0.12],[-1.53,-0.35],[-0.66,-1.08]]},
  {id:'slalom',name:'Pocket',tip:'The goal hides in a rock pocket. Whip in through the open side.',
-  pad:{x:-4.4,y:-2.4},goal:{x:-1.25,y:-0.95,r:0.6},bodies:[{kind:'planet',look:'halo',x:-1.8,y:0.9,R:0.5,gm:4},{kind:'planet',look:'lumo',x:1.8,y:-0.9,R:0.5,gm:4},...rocks(-3,-3.2,-3,-0.2,7,0.22),...rocks(0,-1.4,0,3.2,9,0.22),...rocks(3,-3.2,3,0.8,9,0.22)],
+  pad:{x:-4.4,y:-2.4},goal:{x:-1.25,y:-0.95,r:0.3},bodies:[{kind:'planet',look:'halo',x:-1.8,y:0.9,R:0.5,gm:4},{kind:'planet',look:'lumo',x:1.8,y:-0.9,R:0.5,gm:4},...rocks(-3,-3.2,-3,-0.2,7,0.22),...rocks(0,-1.4,0,3.2,9,0.22),...rocks(3,-3.2,3,0.8,9,0.22)],
   maxV:2.2,preview:1.3,boosts:3,limit:9,stars:[[-3.6,0.06],[-2.55,1.55],[-0.93,1]]},
  {id:'hole',name:'Black Hole',tip:'Skim the black hole. Too close and it eats you, just right and it flings you through the gap.',
-  pad:{x:-4.3,y:0},goal:{x:2.1,y:0.1,r:0.6},bodies:[{kind:'hole',look:'hole',x:0,y:0,R:0.35,gm:9},...rocks(2.2,-2.6,2.2,-0.9,5,0.22),...rocks(2.2,1.3,2.2,3.0,5,0.22)],
+  pad:{x:-4.3,y:0},goal:{x:2.1,y:0.1,r:0.3},bodies:[{kind:'hole',look:'hole',x:0,y:0,R:0.35,gm:9},...rocks(2.2,-2.6,2.2,-0.9,5,0.22),...rocks(2.2,1.3,2.2,3.0,5,0.22)],
   maxV:2.2,preview:1.1,boosts:3,limit:9,stars:[[-2.25,0.83],[-0.81,1.37],[0.72,1.28]]},
  {id:'uturn',name:'Hook',tip:'The wall blocks the straight shot. Dive past the big planet and let it hook you down to the goal.',
-  pad:{x:-4.1,y:1.6},goal:{x:2.0,y:-2.0,r:0.6},bodies:[{kind:'planet',look:'goliath',x:2.0,y:0,R:0.7,gm:7},...rocks(-5,0,-0.6,0,10,0.22)],
+  pad:{x:-4.1,y:1.6},goal:{x:2.0,y:-2.0,r:0.3},bodies:[{kind:'planet',look:'goliath',x:2.0,y:0,R:0.7,gm:7},...rocks(-5,0,-0.6,0,10,0.22)],
   maxV:2.2,preview:1.1,boosts:3,limit:9,stars:[[-1.12,1.44],[1.07,1.32],[2.75,0.14]]},
  {id:'tri',name:'Ricochet',tip:'Three wells in a triangle. Bank off two of them to reach the portal.',
-  pad:{x:-4.4,y:0},goal:{x:3.5,y:0.05,r:0.55},bodies:[wP('goliath',-1.2,1.6,0.5,5,1.9),wP('frosty',-1.2,-1.6,0.5,5,1.9),wP('halo',1.9,0,0.5,5,2.0),...rocks(-2.8,-0.9,-2.8,0.9,0,0.22)],
+  pad:{x:-4.4,y:0},goal:{x:3.5,y:0.05,r:0.275},bodies:[wP('goliath',-1.2,1.6,0.5,5,1.9),wP('frosty',-1.2,-1.6,0.5,5,1.9),wP('halo',1.9,0,0.5,5,2.0),...rocks(-2.8,-0.9,-2.8,0.9,0,0.22)],
   maxV:2.2,preview:0.9,boosts:2,limit:12,nw:2,stars:[[-2.01,-2.12],[0.02,-1.39],[1.3,0.57]]},
  {id:'binary',name:'Binary',tip:'Two planets locked side by side. Thread the pair, then swing back down.',
-  pad:{x:-4.4,y:0.6},goal:{x:0.75,y:-2.7,r:0.55},bodies:[wP('frosty',0.2,0.75,0.42,4.5,2.2),wP('ember',0.2,-0.75,0.42,4.5,2.2),...rocks(-2.2,-3.2,-2.2,-1.2,0,0.22),...rocks(-2.2,2.4,-2.2,3.2,0,0.22)],
+  pad:{x:-4.4,y:0.6},goal:{x:0.75,y:-2.7,r:0.275},bodies:[wP('frosty',0.2,0.75,0.42,4.5,2.2),wP('ember',0.2,-0.75,0.42,4.5,2.2),...rocks(-2.2,-3.2,-2.2,-1.2,0,0.22),...rocks(-2.2,2.4,-2.2,3.2,0,0.22)],
   maxV:2.2,preview:0.8,boosts:2,limit:12,nw:2,stars:[[-1.57,1.31],[0.53,1.24],[1.48,-0.59]]},
  {id:'eight',name:'Figure Eight',tip:'Loop one planet, then cross over and loop the other.',
-  pad:{x:-4.4,y:-2.5},goal:{x:3.75,y:0.55,r:0.55},bodies:[wP('lumo',-1.7,0,0.5,5,2.1),wP('ember',1.7,0,0.5,5,2.1),...rocks(-0.15,-3.2,-0.15,-1.6,0,0.22)],
+  pad:{x:-4.4,y:-2.5},goal:{x:3.75,y:0.55,r:0.275},bodies:[wP('lumo',-1.7,0,0.5,5,2.1),wP('ember',1.7,0,0.5,5,2.1),...rocks(-0.15,-3.2,-0.15,-1.6,0,0.22)],
   maxV:2.2,preview:0.8,boosts:2,limit:12,nw:2,stars:[[-2.62,0.26],[-0.37,0.21],[1.77,-0.82]]},
  {id:'tour',name:'Grand Tour',tip:'Three planets, one long route. Chain the swings.',
-  pad:{x:-4.4,y:-2.6},goal:{x:4.5,y:1.55,r:0.55},bodies:[wP('lumo',-2.2,0.6,0.45,5,2.0),wP('halo',0.6,-1.0,0.5,5,2.0),wP('ember',3.0,1.0,0.45,5,2.0)],
+  pad:{x:-4.4,y:-2.6},goal:{x:4.5,y:1.55,r:0.275},bodies:[wP('lumo',-2.2,0.6,0.45,5,2.0),wP('halo',0.6,-1.0,0.5,5,2.0),wP('ember',3.0,1.0,0.45,5,2.0)],
   maxV:2.2,preview:0.7,boosts:2,limit:12,nw:2,stars:[[-3.03,0.81],[-0.45,1.15],[2.2,0.32]]},
  {id:'horizon',name:'Event Horizon',tip:'Swing off the planet into the black hole\'s pull, and get out before it eats you.',
-  pad:{x:-4.4,y:2.4},goal:{x:3.5,y:0.05,r:0.55},bodies:[wP('lumo',-1.6,-0.7,0.5,5,2.0),wH(1.8,0.8,0.3,7,2.0),...rocks(-1.0,1.4,-1.0,3.2,0,0.22)],
+  pad:{x:-4.4,y:2.4},goal:{x:3.5,y:0.05,r:0.275},bodies:[wP('lumo',-1.6,-0.7,0.5,5,2.0),wH(1.8,0.8,0.3,7,2.0),...rocks(-1.0,1.4,-1.0,3.2,0,0.22)],
   maxV:2.2,preview:0.7,boosts:2,limit:12,nw:2,stars:[[-2.55,-0.94],[-0.14,-0.47],[1.06,0.96]]},
  {id:'maze',name:'Corridor',tip:'A rock maze with three wells. Only a clean chain of swings gets through.',
-  pad:{x:-4.4,y:-2.5},goal:{x:4.5,y:-0.45,r:0.55},bodies:[wP('lumo',-2.6,0.6,0.45,4,1.8),wP('goliath',0.6,-0.8,0.5,5,2.0),wP('ember',3.2,1.2,0.45,4,1.8),...rocks(-3.6,-1.3,-0.9,-1.3,0,0.22),...rocks(-0.9,1.0,2.0,1.0,0,0.22),...rocks(2.0,-3.2,2.0,-1.9,0,0.22)],
+  pad:{x:-4.4,y:-2.5},goal:{x:4.5,y:-0.45,r:0.275},bodies:[wP('lumo',-2.6,0.6,0.45,4,1.8),wP('goliath',0.6,-0.8,0.5,5,2.0),wP('ember',3.2,1.2,0.45,4,1.8),...rocks(-3.6,-1.3,-0.9,-1.3,0,0.22),...rocks(-0.9,1.0,2.0,1.0,0,0.22),...rocks(2.0,-3.2,2.0,-1.9,0,0.22)],
   maxV:2.2,preview:0.6,boosts:2,limit:12,nw:2,stars:[[-2.91,1.15],[0.07,1.72],[3.11,1.83]]}];
 if(typeof module!=='undefined')module.exports={rocks,LEVELS,setLevel,launch,step,track,tracker,flush,maxWhip,DT,get BODIES(){return BODIES}};
 
@@ -402,7 +402,7 @@ function render(dt){frame++;updCam();const now=performance.now()/1000;
  starS.forEach((s,i)=>{s.visible=hints()&&!(fly&&fly.got[i]);const k=.5+.06*Math.sin(now*4+i);s.scale.set(k,k,1);s.material.rotation=Math.sin(now*2+i)*.25;});
  portal.scale.setScalar(1+.05*Math.sin(now*3));
  const aiming=mode==='aim';predPts.visible=aiming;band.visible=knob.visible=aiming&&!!drag;arrowL.visible=head.visible=aiming;
- label('goal','Goal',L.goal.x,L.goal.y,'goal',0,0);
+ label('goal','Goal',L.goal.x,L.goal.y,'goal',0,L.goal.r*1.05/K+13);   // sits just under the portal
  if(aiming){const p=L.pad,c=Math.cos(aim.ang),s=Math.sin(aim.ang),r0=SHIP_PX*.7*K,len=(30+80*aim.pow)*K;
   ship.position.set(p.x,p.y,3);ship.material.rotation=scrAng(aim.ang)-Math.PI/2;
   setLine(arrowL,[p.x+c*r0,p.y+s*r0,p.x+c*(r0+len),p.y+s*(r0+len)]);head.position.set(p.x+c*(r0+len),p.y+s*(r0+len),2);head.rotation.z=aim.ang;head.scale.setScalar(11*K);
