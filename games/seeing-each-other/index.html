@@ -79,6 +79,10 @@ button{cursor:pointer}
 .sg.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 textarea{width:100%;min-height:84px;font-size:14px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);overflow-wrap:anywhere;resize:vertical}
 .err{color:var(--hi);font-size:14px;margin:0;min-height:1.4em}
+.nmr{display:flex;flex-direction:column;gap:8px}
+.nmr .q{margin:0}
+.nmr label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:4px}
+.nmr input{font-size:16px;min-height:46px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
 .pond{position:relative;border-radius:18px;overflow:hidden;min-height:360px}
 .pond svg{position:absolute;inset:0;width:100%;height:100%}
 .rf{transition:opacity .5s}
@@ -153,6 +157,13 @@ textarea{width:100%;min-height:84px;font-size:14px;padding:10px 12px;border:1.5p
       <p class="err" id="cerr"></p>
       <button class="btn pri" id="cgo" type="button">See our results</button>
      </div>
+    </div>
+
+    <div class="view" id="v-names">
+     <h2>Check your names</h2>
+     <p class="hint" style="font-size:16px">You each typed both names on your own phones, and they don't quite match. Choose how each name should appear in your results.</p>
+     <div id="nmrows" style="display:flex;flex-direction:column;gap:22px"></div>
+     <div class="nav"><button class="btn" id="nmback" type="button">Back</button><button class="btn pri" id="nmgo" type="button">See our results</button></div>
     </div>
 
     <div class="view" id="v-done">
@@ -421,10 +432,18 @@ function render(){
   $('cl2').textContent=`Then paste ${nm(o)}'s code here:`;
   return;
  }
+ if(st.v==='names'){
+  if(!st.pend){st.v='code';return render()}
+  view('names');
+  $('nmrows').innerHTML=nameRows().map(r=>`<div class="nmr" data-i="${r.i}"><p class="q"><span class="dot" style="--c:${col(r.i)}"></span>${r.i===st.me?'Your name':'Your partner\'s name'}</p>
+   <div class="segs">${r.opts.map(o=>`<button type="button" class="sg${o.v===r.pick?' on':''}" data-v="${esc(o.v)}">${esc(o.v)}<small>${esc(o.by)}</small></button>`).join('')}</div>
+   <label>Or write it another way<input maxlength="24" autocomplete="off" value="${esc(r.pick)}"></label></div>`).join('');
+  return;
+ }
  if(st.v==='res'){view('done');$('dh').textContent=`${nm(0)} and ${nm(1)}, your results are ready.`}
 }
 function enc(i){
- const r=st.recs[i],j=JSON.stringify({w:i,n:nm(i),s:r.s.map(x=>x??0).join(''),o:r.o.map(x=>x??0).join('')});
+ const r=st.recs[i],j=JSON.stringify({w:i,n:(st.names[i]||'').trim(),p:(st.names[1-i]||'').trim(),s:r.s.map(x=>x??0).join(''),o:r.o.map(x=>x??0).join('')});
  return 'NQ1-'+btoa(unescape(encodeURIComponent(j)));
 }
 function dec(txt){
@@ -433,7 +452,23 @@ function dec(txt){
  if(![0,1].includes(j.w)||!/^[0-5]{30}$/.test(j.s)||!/^[0-5]{30}$/.test(j.o))throw 'The code seems cut off. Copy the whole thing and try again.';
  const s=[...j.s].map(Number).map(x=>x||null),o=[...j.o].map(Number).map(x=>x||null);
  if(ALL.some(q=>s[q]==null)||PI.some(q=>o[q]==null))throw 'That code is from an unfinished quiz.';
- return{w:j.w,n:String(j.n||'').slice(0,24),s,o};
+ const cl=x=>{x=String(x||'').trim().slice(0,24);return /^Partner [AB]$/.test(x)?'':x};
+ return{w:j.w,n:cl(j.n),p:cl(j.p),s,o};
+}
+const same=(a,b)=>a.trim().replace(/\s+/g,' ').toLowerCase()===b.trim().replace(/\s+/g,' ').toLowerCase();
+// Names to reconcile after a code is pasted. Each person's own spelling of their own name is the default.
+function nameRows(){
+ const me=st.me,o=1-me,c=st.pend,mine=(st.names[me]||'').trim(),theirs=(st.names[o]||'').trim(),who=c.n||theirs||'your partner';
+ const rows=[];
+ if(mine&&c.p&&!same(mine,c.p))rows.push({i:me,pick:mine,opts:[{v:mine,by:'How you wrote it'},{v:c.p,by:`How ${who} wrote it`}]});
+ if(theirs&&c.n&&!same(theirs,c.n))rows.push({i:o,pick:c.n,opts:[{v:c.n,by:`How ${c.n} wrote it`},{v:theirs,by:'How you wrote it'}]});
+ return rows;
+}
+function finishPaste(names){
+ const me=st.me,o=1-me,c=st.pend;
+ st.names[me]=names[me];st.names[o]=names[o];
+ st.recs[o].s=c.s;st.recs[o].o=c.o;delete st.pend;
+ $('cerr').textContent='';st.one=false;st.v='res';save();render();show(st.recs,st.names,false);$('res').scrollIntoView({behavior:'smooth'});
 }
 function pick(v){
  const S=steps()[st.step];if(!S||S.h)return;
@@ -608,10 +643,25 @@ $('cone').addEventListener('click',()=>one(st.me));
 $('cpcode').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('mycode').value);$('cpok').textContent='Copied.'}catch(e){$('mycode').select();$('cpok').textContent='Select the text and copy it.'}});
 $('cgo').addEventListener('click',()=>{
  try{const c=dec($('theircode').value);
-  if(c.w===st.me)throw `That code is from ${c.n||nm(c.w)}'s side too. You need ${nm(1-st.me)}'s code.`;
-  if(c.n)st.names[c.w]=c.n;st.recs[c.w].s=c.s;st.recs[c.w].o=c.o;
-  $('cerr').textContent='';st.one=false;st.v='res';save();render();show(st.recs,st.names,false);$('res').scrollIntoView({behavior:'smooth'});
+  const me=st.me,o=1-me,r=st.recs[me];
+  if(ALL.every(q=>c.s[q]===r.s[q])&&PI.every(q=>c.o[q]===r.o[q]))throw `That's your own code. Paste the one ${nm(o)} sent you.`;
+  // The pasted code is always the partner's, whichever slot they picked on their phone.
+  st.pend=c;
+  const mine=(st.names[me]||'').trim(),theirs=(st.names[o]||'').trim(),names=[];
+  names[me]=mine||c.p;names[o]=c.n||theirs;
+  if(nameRows().length){$('cerr').textContent='';st.v='names';save();render();return}
+  finishPaste(names);
  }catch(e){$('cerr').textContent=typeof e==='string'?e:'Something went wrong reading that code.'}
+});
+$('nmrows').addEventListener('click',e=>{const b=e.target.closest('.sg');if(!b)return;const r=b.closest('.nmr');
+ for(const x of r.querySelectorAll('.sg'))x.classList.toggle('on',x===b);r.querySelector('input').value=b.dataset.v});
+$('nmrows').addEventListener('input',e=>{const r=e.target.closest('.nmr');for(const x of r.querySelectorAll('.sg'))x.classList.toggle('on',same(x.dataset.v,e.target.value))});
+$('nmback').addEventListener('click',()=>{delete st.pend;st.v='code';save();render()});
+$('nmgo').addEventListener('click',()=>{
+ const me=st.me,o=1-me,c=st.pend,names=[];
+ names[me]=(st.names[me]||'').trim()||c.p;names[o]=c.n||(st.names[o]||'').trim();
+ for(const r of $('nmrows').querySelectorAll('.nmr'))names[+r.dataset.i]=r.querySelector('input').value.trim();
+ finishPaste(names);
 });
 $('demo').addEventListener('click',()=>{show(SAMPLE,['Sam','Alex'],true);$('res').scrollIntoView({behavior:'smooth'})});
 $('dgo').addEventListener('click',()=>$('res').scrollIntoView({behavior:'smooth'}));
