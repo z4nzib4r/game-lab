@@ -92,7 +92,7 @@ button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 </style>
 <div class="bar">
  <div class="bi aim" id="barAim">
-  <div class="arow"><button class="nb" data-a="-1" aria-label="Rotate clockwise"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/></svg></button><input type="range" class="sl" id="aSl" min="-180" max="180" step="0.1" aria-label="Angle"><button class="nb" data-a="1" aria-label="Rotate counterclockwise"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></button><span class="pv"><small>Angle</small><b class="val" id="angT">0°</b></span></div>
+  <div class="arow"><button class="nb" data-a="1" aria-label="Rotate counterclockwise"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></button><input type="range" class="sl" id="aSl" min="-180" max="180" step="0.1" aria-label="Angle"><button class="nb" data-a="-1" aria-label="Rotate clockwise"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/></svg></button><span class="pv"><small>Angle</small><b class="val" id="angT">0°</b></span></div>
   <div class="arow"><button class="nb" data-p="-1" aria-label="Less power">−</button><input type="range" class="sl" id="pSl" min="8" max="100" step="0.1" aria-label="Power"><button class="nb" data-p="1" aria-label="More power">+</button><span class="pv"><small>Power</small><b class="val" id="powT">50%</b></span></div>
   <button class="big fire" id="bFire">Fire</button></div>
  <div class="bi" id="barFly" hidden><button class="big boost" id="bBrake">Brake<small id="pip1">● ● ●</small></button><button class="big boost" id="bBoost">Boost<small id="pip2">● ● ●</small></button></div>
@@ -360,7 +360,7 @@ function loadLevel(i,showTip=true){li=i;L=LEVELS[i];setLevel(L);store.last=i;sav
  $('lvName').textContent=`${i+1}. ${L.name}`;$('lvGoal').textContent='Whip around, hit the portal';$('score').textContent=store.best[L.id]?'Best '+store.best[L.id].score:'0';starsHTML(0,$('hudStars'));
  dirty=true;syncPow();if(showTip)toast(L.tip,5000);}
 function setMode(m){mode=m;$('barAim').hidden=m!=='aim';$('barFly').hidden=m==='aim';}
-function syncPow(){$('powT').textContent=(aim.pow*100).toFixed(aim.pow<.995?1:0)+'%';$('pSl').value=aim.pow*100;let d=(aim.ang*180/Math.PI)%360;if(d>180)d-=360;else if(d<=-180)d+=360;$('aSl').value=d;$('angT').textContent=d.toFixed(1)+'°';}
+function syncPow(){$('powT').textContent=(aim.pow*100).toFixed(aim.pow<.995?1:0)+'%';$('pSl').value=aim.pow*100;let d=(aim.ang*180/Math.PI)%360;if(d>180)d-=360;else if(d<=-180)d+=360;$('aSl').value=-d;$('angT').textContent=d.toFixed(1)+'°';}
 function setAim(ang,pow){aim.ang=ang;aim.pow=Math.min(1,Math.max(.08,pow));dirty=true;syncPow();}
 
 // ---------- flight ----------
@@ -423,7 +423,7 @@ cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;con
 const up=e=>{if(drag&&e.pointerId===drag.id)drag=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 $('bFire').onclick=fire;
 $('pSl').addEventListener('input',()=>{if(mode==='aim')setAim(aim.ang,+$('pSl').value/100);});
-$('aSl').addEventListener('input',()=>{if(mode==='aim')setAim(+$('aSl').value*Math.PI/180,aim.pow);});
+$('aSl').addEventListener('input',()=>{if(mode==='aim')setAim(-$('aSl').value*Math.PI/180,aim.pow);});
 for(const b of document.querySelectorAll('.nb')){let tm=0,iv=0,n=0;const go=()=>{if(mode!=='aim')return;n++;const m=n>25?5:n>10?2:1;if(b.dataset.a)setAim(aim.ang+(+b.dataset.a)*0.2*m*Math.PI/180,aim.pow);else setAim(aim.ang,aim.pow+(+b.dataset.p)*0.005*m);};
  const stop=()=>{clearTimeout(tm);clearInterval(iv);n=0;};b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);go();tm=setTimeout(()=>{iv=setInterval(go,60);},320);});
  b.addEventListener('pointerup',stop);b.addEventListener('pointercancel',stop);b.addEventListener('lostpointercapture',stop);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();n=0;}});}
