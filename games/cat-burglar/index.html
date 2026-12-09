@@ -988,7 +988,7 @@ function visuals(dt){
  for(const j of jewelList){j.pool.visible=!j.got;j.pool.material.opacity=.45+Math.sin(t*3+j.r)*.12;}
  for(const b of bombList)if(!b.got){const s=.3+Math.random()*.18;b.spark.scale.set(s,s,1);b.halo.material.opacity=.7+Math.sin(t*3.5+b.c)*.2;}
  const c=catM;c.g.position.set(wx(P.x),0,wz(P.y));
- if(P.moving)P.faceT=Math.atan2(P.vy,P.vx);P.face+=ad(P.faceT,P.face)*Math.min(1,dt*14);c.g.rotation.y=-P.face;
+ if(P.moving)P.faceT=Math.atan2(P.vy,P.vx);P.face=P.faceT;c.g.rotation.y=-P.face; // snap: the cat turns on a dime, no easing arc
  const mv=P.moving&&state==='play';P.anim+=dt*(mv?(P.sneak?9:16)*PACE:0);
  c.body.position.y=mv?Math.abs(Math.sin(P.anim))*(P.sneak?.03:.07):0;c.body.scale.y=P.sneak?.8:1;c.body.rotation.z=mv?(P.sneak?-.25:-.12):0;
  if(P.throwT>0){P.throwT-=dt;const k=Math.sin(PI*Math.max(0,P.throwT)/.25);c.body.rotation.z=-.5*k;c.body.rotation.x=0;}
