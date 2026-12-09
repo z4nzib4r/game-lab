@@ -1107,14 +1107,16 @@ $('goBtn').addEventListener('click',startHeist);$('howGo').addEventListener('cli
 $('howBtn').addEventListener('click',()=>howTo(true));$('howX').addEventListener('click',()=>howTo(false));
 $('howto').addEventListener('click',e=>{if(e.target===$('howto'))howTo(false);});
 $('bPause').addEventListener('click',togglePause);
-$('bBox').addEventListener('click',toggleBox);
-// a tap anywhere on the right half toggles the box too, with the button giving the press feedback
-$('boxZone').addEventListener('pointerdown',e=>{e.preventDefault();toggleBox();const b=$('bBox');b.classList.add('pressed');setTimeout(()=>b.classList.remove('pressed'),120);});
+// Box fires the moment a finger lands (not on release, as a click would): a click is often dropped while
+// another finger is on the joystick, and the box should take over from movement at once.
+// A tap anywhere on the right half counts too, with the button giving the press feedback.
+function boxPress(e){e.preventDefault();toggleBox();const b=$('bBox');b.classList.add('pressed');setTimeout(()=>b.classList.remove('pressed'),120);}
+$('bBox').addEventListener('pointerdown',boxPress);$('boxZone').addEventListener('pointerdown',boxPress);
 const KD={ArrowUp:0,w:0,W:0,ArrowLeft:1,a:1,A:1,ArrowDown:2,s:2,S:2,ArrowRight:3,d:3,D:3};
 addEventListener('keydown',e=>{const k=e.key;
  if(KD[k]!==undefined){e.preventDefault();const i=KD[k];if(!held.includes(i))held.push(i);return;}
- if(k===' '){e.preventDefault();if(!$('ov').hidden)return;toggleBox();}
- else if(k==='e'||k==='E')toggleBox();
+ if(k===' '){e.preventDefault();if(!$('ov').hidden||e.repeat)return;toggleBox();}
+ else if((k==='e'||k==='E')&&!e.repeat)toggleBox();
  else if(k==='Escape'&&!$('howto').hidden)howTo(false);
  else if(k==='p'||k==='P'||k==='Escape')togglePause();
  else if(k==='Enter'&&!$('ov').hidden&&document.activeElement!==$('ovBtn'))$('ovBtn').click();
