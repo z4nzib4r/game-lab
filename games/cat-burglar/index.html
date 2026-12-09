@@ -96,8 +96,12 @@ body[data-phase=lockdown] #vig{opacity:1;background:radial-gradient(ellipse at c
 /* Box sits level with the joystick, as a big round thumb target */
 .acts button{width:124px;height:124px;border-radius:50%;font-weight:800;font-size:20px;letter-spacing:.02em}
 .acts button.on{background:var(--gold);color:#24142f;border-color:var(--gold)}
-@media (hover:hover) and (pointer:fine){.touch{display:none}}
+/* the whole right half of the screen is the Box button's hit area; it sits under the HUD (z 5) so Pause still works */
+.boxzone{position:fixed;top:0;bottom:0;left:50%;right:0;z-index:4;touch-action:none;-webkit-tap-highlight-color:transparent}
+.acts button.pressed{transform:scale(.93)}
+@media (hover:hover) and (pointer:fine){.touch,.boxzone{display:none}}
 </style>
+<div class="boxzone" id="boxZone" aria-hidden="true"></div>
 <div class="touch" id="touch">
   <div class="joy" id="joy" aria-label="Movement joystick"><div class="knob" id="knob"></div></div>
   <div class="acts">
@@ -151,7 +155,7 @@ body[data-phase=lockdown] #vig{opacity:1;background:radial-gradient(ellipse at c
 .hi p{margin:0;font-size:14px;line-height:1.4;color:var(--dim)}
 kbd{font:800 12px Rubik,system-ui,sans-serif;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:var(--ink);white-space:nowrap}
 .hcard .btn{max-width:320px;margin:0 auto}
-body.titling .hud,body.titling .touch,body.titling #toast,body.titling #big{display:none}
+body.titling .hud,body.titling .touch,body.titling .boxzone,body.titling #toast,body.titling #big{display:none}
 @media (max-width:760px),(max-aspect-ratio:9/10){
  #title{background:linear-gradient(0deg,rgba(10,6,20,.95),rgba(10,6,20,.75) 42%,rgba(10,6,20,0) 68%)}
  .tpitch{font-size:16px;margin-bottom:18px}
@@ -1104,6 +1108,8 @@ $('howBtn').addEventListener('click',()=>howTo(true));$('howX').addEventListener
 $('howto').addEventListener('click',e=>{if(e.target===$('howto'))howTo(false);});
 $('bPause').addEventListener('click',togglePause);
 $('bBox').addEventListener('click',toggleBox);
+// a tap anywhere on the right half toggles the box too, with the button giving the press feedback
+$('boxZone').addEventListener('pointerdown',e=>{e.preventDefault();toggleBox();const b=$('bBox');b.classList.add('pressed');setTimeout(()=>b.classList.remove('pressed'),120);});
 const KD={ArrowUp:0,w:0,W:0,ArrowLeft:1,a:1,A:1,ArrowDown:2,s:2,S:2,ArrowRight:3,d:3,D:3};
 addEventListener('keydown',e=>{const k=e.key;
  if(KD[k]!==undefined){e.preventDefault();const i=KD[k];if(!held.includes(i))held.push(i);return;}
