@@ -759,16 +759,26 @@ const PACE=1.25; // global movement speed for the cat and the guards
 const range=()=>Math.min(6,4.6+.25*(level-1));
 function saveBest(){if(score>best){best=score;try{localStorage.setItem('cb-best',best);}catch(e){}}}
 
-const HS=.3;
-function boxHit(x,y){for(let r=Math.round(y-HS);r<=Math.round(y+HS);r++)for(let c=Math.round(x-HS);c<=Math.round(x+HS);c++)if(!open(c,r))return true;return false;}
 function inputVec(){let x=0,y=0;if(joy){x=joy.x;y=joy.y;}else for(const i of held){x+=DIRS[i].x;y+=DIRS[i].y;}const L=Math.hypot(x,y);return L<.01?null:{x:x/L,y:y/L};}
 // round hitbox: walls push the cat out along the nearest-point normal, so it glides off corners instead of snagging
 const PR=.26;
-function resolveP(){for(let it=0;it<4;it++){let moved=false;
- for(let r=Math.round(P.y-PR);r<=Math.round(P.y+PR);r++)for(let c=Math.round(P.x-PR);c<=Math.round(P.x+PR);c++){if(open(c,r))continue;
-  const qx=Math.max(c-.5,Math.min(c+.5,P.x)),qy=Math.max(r-.5,Math.min(r+.5,P.y)),dx=P.x-qx,dy=P.y-qy,d=Math.hypot(dx,dy);
-  if(d<PR&&d>1e-6){const k=(PR-d)/d+1e-4;P.x+=dx*k;P.y+=dy*k;moved=true;}}
- if(!moved)break;}}
+// the cat collides with walls as they are drawn (thin slabs on the tile lines), not with whole wall tiles,
+// so hallways and doorways give it the room they appear to have. WALLH sits a little over the drawn half-thickness (.21)
+// so fur never clips into a wall, and above .5-PR so the cat's centre always stays inside its own tile.
+const WALLH=.3;
+function moveBoxes(c,r){const t=cell(c,r),h=WALLH;
+ if(t==='#'||t==='E'){const wl=(a,b)=>{const u=cell(a,b);return u==='#'||u==='E'||u==='-';};
+  return[[wl(c-1,r)?c-.5:c-h,wl(c+1,r)?c+.5:c+h,r-h,r+h],[c-h,c+h,wl(c,r-1)?r-.5:r-h,wl(c,r+1)?r+.5:r+h]];}
+ if(t==='-')return[[c-.5,c+.5,r-h,r+h]];
+ return[[c-.5,c+.5,r-.5,r+.5]];}
+// circle of radius PR at (o.x,o.y) against nearby walls; push=true shoves o out along each nearest-point normal
+function wallPass(o,push){let hit=false;
+ for(let r=Math.round(o.y-PR);r<=Math.round(o.y+PR);r++)for(let c=Math.round(o.x-PR);c<=Math.round(o.x+PR);c++){if(open(c,r))continue;
+  for(const b of moveBoxes(c,r)){const qx=Math.max(b[0],Math.min(b[1],o.x)),qy=Math.max(b[2],Math.min(b[3],o.y)),dx=o.x-qx,dy=o.y-qy,d=Math.hypot(dx,dy);
+   if(d>=PR)continue;hit=true;if(!push)return true;if(d>1e-6){const k=(PR-d)/d+1e-4;o.x+=dx*k;o.y+=dy*k;}}}
+ return hit;}
+const boxHit=(x,y)=>wallPass({x,y},false);
+function resolveP(){for(let it=0;it<4;it++)if(!wallPass(P,true))break;}
 // lane assist: pushing into a wall next to an opening slides the cat toward the opening's centre line
 function laneAssist(v,sp,dt,ox,oy,mx,my){const step=sp*dt;
  if(Math.abs(v.y)>=Math.abs(v.x)*.7&&Math.abs(P.y-oy)<Math.abs(my)*.5){const sy=Math.sign(my),ra=Math.round(P.y+sy*.8),rc=Math.round(P.y);let best=null,bd=.85;
