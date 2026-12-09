@@ -7,6 +7,7 @@ Small browser game prototypes from [Reid Software](https://reidsoftware.com). Ea
 | Cat Burglar: Night Shift | [`games/cat-burglar`](games/cat-burglar) | 3D stealth Pac-Man with flashlight vision cones |
 | Tiny Orbits | [`games/tiny-orbits`](games/tiny-orbits) | Pocket solar system flight sim with slingshot racing |
 | Slingshot | [`games/slingshot`](games/slingshot) | One-shot gravity puzzle: whip a rocket around planets to the portal |
+| Unit Flip | [`games/unit-flip`](games/unit-flip) | 3D storage auction: peek by flashlight, outbid rivals, open every box |
 | Chewing Simulator: Chomp Rush | [`games/chomp-rush`](games/chomp-rush) | 3D jaw-physics timing game |
 | It'll Fit | [`games/itll-fit`](games/itll-fit) | Station wagon packing puzzle with a Shove mechanic |
 | Load Out | [`games/load-out`](games/load-out) | Moving-truck box packing puzzle |
