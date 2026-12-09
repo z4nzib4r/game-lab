@@ -540,7 +540,7 @@ const banks=[0,1].map(b=>{const cv=document.createElement('canvas');cv.width=384
  if(b){const dz=new T.Group();dz.add(box(.26,.06,.2,mat(0xf2e2c0),0,0,0));for(let i=0;i<3;i++){const d=new T.Mesh(new T.TorusGeometry(.035,.018,6,12),mat([0xff8ad1,0x8b5a2b,0xffc94a][i]));d.rotation.x=PI/2;d.position.set(-.07+i*.07,.04,0);dz.add(d);}dz.position.set(cx+.3,.57,NWALL+.17);scene.add(dz);}
  return{cv,tex,feeds:FEEDS.slice(b*6,b*6+6)};});
 function drawBanks(t,alarm){for(const B of banks){const g=B.cv.getContext('2d');g.fillStyle='#07090d';g.fillRect(0,0,384,168);
- B.feeds.forEach(([id,label,ci],i)=>{const x=(i%3)*128+4,y=((i/3)|0)*84+4,w=120,h=76,hot=ci>=0&&CAMS[ci]&&CAMS[ci].seeing,dead=ci>=0&&bombT>0;
+ B.feeds.forEach(([id,label,ci],i)=>{const x=(i%3)*128+4,y=((i/3)|0)*84+4,w=120,h=76,hot=ci>=0&&CAMS[ci]&&CAMS[ci].seeing,dead=ci>=0&&(bombT>0||!(CAMS[ci]&&CAMS[ci].on));
   g.fillStyle=hot||alarm?'#3a0c16':'#0d2628';g.fillRect(x,y,w,h);
   g.strokeStyle=hot||alarm?'rgba(255,110,130,.5)':'rgba(120,235,215,.35)';g.lineWidth=1.5;g.strokeRect(x+16,y+24,w-32,h-34);g.beginPath();g.moveTo(x+16,y+24);g.lineTo(x+4,y+h-4);g.moveTo(x+w-16,y+24);g.lineTo(x+w-4,y+h-4);g.stroke();
   for(let k=0;k<26;k++){g.fillStyle=`rgba(255,255,255,${Math.random()*.1})`;g.fillRect(x+Math.random()*w,y+Math.random()*h,2+Math.random()*14,1);}
@@ -691,6 +691,11 @@ const VIS=new Set(['patrol','investigate','look','chase']);
 /* ---------- wall cameras ---------- */
 const CAMR=5,CAMHALF=.42;
 const CAMDEF=[{c:7,r:1,ang:PI/4},{c:5,r:1,ang:3*PI/4},{c:13,r:10,ang:3*PI/4},{c:1,r:16,ang:PI/4},{c:13,r:16,ang:3*PI/4}];
+/* difficulty ramps night by night: night 1 has two guards and no cameras, then each night adds a camera
+   (vault, Egyptian wing, library, gallery, armory) and every other night adds a guard, up to all four */
+const CAMORDER=[4,3,1,0,2];
+const crewSize=()=>Math.min(GDEF.length,2+((level-1)>>1)),camCount=()=>Math.min(CAMDEF.length,level-1);
+let crew=[],liveCams=[];
 const CAMS=CAMDEF.map((d,i)=>{const sx=-Math.sign(Math.cos(d.ang)),sy=-Math.sign(Math.sin(d.ang));
  const g=new T.Group(),head=new T.Group();const dk=mat(0x2a2e36,{metalness:.5,roughness:.4});
  g.add(box(.1,.1,.1,dk,0,0,0));head.add(box(.34,.15,.17,mat(0xd8dce2,{roughness:.4}),.17,0,0),box(.06,.17,.19,dk,.35,0,0));
@@ -701,20 +706,21 @@ const CAMS=CAMDEF.map((d,i)=>{const sx=-Math.sign(Math.cos(d.ang)),sy=-Math.sign
  return{x:d.c+sx*.38,y:d.r+sy*.38,ang:d.ang,face:d.ang,t:0,ph:i*1.7,sus:0,cool:0,seeing:false,cone:makeCone(.5),g,led,ind,pop:0};});
 function camAlarm(k){k.cool=5;k.pop=0;alerts++;alarmT=4;sfx.alert();toast('Camera spotted you! Guards inbound');
  const pc=Math.round(P.x),pr=Math.round(P.y);
- for(const g of guards)if(VIS.has(g.state)){g.state='chase';g.lastC=pc;g.lastR=pr;g.lost=-7;g.sus=1.2;}}
-function camUpdate(dt){for(const k of CAMS){if(k.cool>0)k.cool-=dt;
+ for(const g of crew)if(VIS.has(g.state)){g.state='chase';g.lastC=pc;g.lastR=pr;g.lost=-7;g.sus=1.2;}}
+function camUpdate(dt){for(const k of liveCams){if(k.cool>0)k.cool-=dt;
  if(bombT>0){k.seeing=false;k.sus=0;continue;}
  const dx=P.x-k.x,dy=P.y-k.y,d=Math.hypot(dx,dy);
  k.seeing=!P.vent&&!(P.box&&!P.blown)&&d<CAMR&&Math.abs(ad(Math.atan2(dy,dx),k.face))<CAMHALF&&los(k.x,k.y,P.x,P.y);
  if(k.seeing){k.sus=Math.min(1.5,k.sus+dt*2.4);if(k.sus>=1&&k.cool<=0)camAlarm(k);}
  else{k.sus=Math.max(0,k.sus-dt*.8);k.t+=dt;k.face=k.ang+Math.sin(k.t*.6+k.ph)*.85;}}}
-function camVis(t){for(const k of CAMS){k.g.rotation.y=-k.face;
+function camVis(t){for(const k of CAMS){k.g.visible=k.on;if(!k.on){k.cone.visible=k.ind.visible=false;continue;}k.g.rotation.y=-k.face;
  const off=bombT>0;k.cone.visible=!off;if(!off)updCone(k,CAMR,(k.seeing||lockdown)?0xff3355:k.sus>.05?0xffb43a:0x5fd0ff,CAMHALF);k.led.visible=!off&&Math.floor(t*2+k.ph)%2===0;
  if(off){k.g.rotation.y=-k.face+Math.sin(t*23+k.ph)*.03;k.ind.visible=false;continue;}
  const tex=k.cool>3.4?TX.bang:(k.sus>.05&&k.cool<=0)?TX.q:null;k.ind.visible=!!tex;
  if(tex){if(k.ind.material.map!==tex){k.ind.material.map=tex;k.ind.material.needsUpdate=true;k.pop=0;}k.pop+=1/60;const s=.6*(1+.6*Math.max(0,1-k.pop*5));k.ind.scale.set(s,s,1);k.ind.position.set(k.g.position.x,1.55,k.g.position.z);}}}
 
 let dropT=0;
+const PICK=.7,FLY=.22; // pickup radius in tiles; how long a grabbed item takes to zip into the cat
 const hit=glow(0xfff1c2,1);hit.life=9;hit.material.opacity=0;hit.renderOrder=17;scene.add(hit);
 const puff=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0x9a86d8,transparent:true,opacity:0,depthWrite:false}));puff.life=9;scene.add(puff);
 
@@ -778,9 +784,9 @@ function decideGuard(g){
  case'patrol':return patrolDir(g);
  }
  return null;}
-function toChase(g,pc,pr){const first=!guards.some(h=>h.state==='chase');g.state='chase';g.sus=1.2;g.lost=0;g.lastC=pc;g.lastR=pr;alerts++;sfx.alert();
+function toChase(g,pc,pr){const first=!crew.some(h=>h.state==='chase');g.state='chase';g.sus=1.2;g.lost=0;g.lastC=pc;g.lastR=pr;alerts++;sfx.alert();
  if(first)toast('Spotted! Break line of sight');
- for(const h of guards)if(h!==g&&(h.state==='patrol'||h.state==='look'||h.state==='investigate')&&Math.hypot(h.x-g.x,h.y-g.y)<10){h.state='investigate';h.tc=pc;h.tr=pr;h.sus=Math.max(h.sus,.3);}}
+ for(const h of crew)if(h!==g&&(h.state==='patrol'||h.state==='look'||h.state==='investigate')&&Math.hypot(h.x-g.x,h.y-g.y)<10){h.state='investigate';h.tc=pc;h.tr=pr;h.sus=Math.max(h.sus,.3);}}
 
 function guardUpdate(g,dt){
  if(g.bumpT>0)g.bumpT=Math.max(0,g.bumpT-dt);
@@ -816,7 +822,7 @@ const VT={pry:.2,dive:.62,shut:.72,open2:.88,out:1.05,land:1.42,end:1.62};
 const ramp=(t,a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a)));
 function startVent(k,c,r){const d=VENTS[k];
  P.vent={t:0,k:+k,sx:P.x,sy:P.y,c,r,tc:d[0],tr:d[1],tk:d[1]*W+d[0],cue:0};P.vented=true;P.moving=false;
- sfx.grate();toast('Through the vents');for(const g of guards)if(g.state==='chase')g.lost=Math.max(g.lost,2);}
+ sfx.grate();toast('Through the vents');for(const g of crew)if(g.state==='chase')g.lost=Math.max(g.lost,2);}
 function ventUpdate(dt){const V=P.vent,pt=V.t;V.t+=dt;const t=V.t,cross=x=>pt<x&&t>=x;
  if(t<VT.dive){const k=ramp(t,0,VT.pry),e=k*(2-k);P.x=V.sx+(V.c-V.sx)*e;P.y=V.sy+(V.r-V.sy)*e;}
  if(cross(.5)){sfx.vent();dustAt(0,V.c,V.r);}
@@ -863,20 +869,21 @@ function playerUpdate(dt){
  const vk=r*W+c;
  if(VENTS[vk]){if(!P.vented&&Math.hypot(P.x-c,P.y-r)<.34){startVent(vk,c,r);return;}}else P.vented=false;
  const ri=regAt(c,r);if(ri>=0)room=REGDEF[ri].name;
- if(Math.hypot(P.x-c,P.y-r)<.45)collect(c,r);}
+ // pickup radius reaches into neighbouring tiles, so loot is grabbed without lining up on it exactly
+ for(let rr=r-1;rr<=r+1;rr++)for(let cc=c-1;cc<=c+1;cc++)if(Math.hypot(P.x-cc,P.y-rr)<PICK)collect(cc,rr);}
 
-function collect(c,r){const L=loot[r*W+c];if(!L||L.got)return;L.got=true;left--;
+function collect(c,r){const L=loot[r*W+c];if(!L||L.got)return;L.got=true;L.flyT=0;left--;
  if(L.t==='coin'){score+=10;sfx.coin();}
- else if(L.t==='jewel'){score+=L.v;L.obj.visible=false;L.glow.visible=false;toast(L.name+'  +'+L.v);sfx.jewel();}
- else{score+=50;L.obj.visible=false;smoke();}
+ else if(L.t==='jewel'){score+=L.v;L.glow.visible=false;toast(L.name+'  +'+L.v);sfx.jewel();}
+ else{score+=50;smoke();}
  if(left<=0)startEscape();}
 function smoke(){bombT=7;combo=0;tickT=0;alarmT=0;sfx.bomb();toast('Smoke bomb! Cameras down, guards dazed');const sm=$('smk');sm.classList.remove('burst');void sm.offsetWidth;sm.classList.add('burst');monT=0;puff.position.set(wx(P.x),1,wz(P.y));puff.life=0;
- for(const g of guards)if(VIS.has(g.state)){g.state='dazed';g.sus=0;reverse(g);}}
+ for(const g of crew)if(VIS.has(g.state)){g.state='dazed';g.sus=0;reverse(g);}}
 function ko(g){combo++;const pts=200*2**(combo-1);score+=pts;g.state='down';g.timer=1.5;g.fallT=0;g.upT=0;
  g.face=g.faceT=Math.atan2(P.y-g.y,P.x-g.x);P.bashT=.3;P.bashDir=Math.atan2(g.y-P.y,g.x-P.x);shakeT=.28;
  hit.position.set((wx(P.x)+wx(g.x))/2,.7,(wz(P.y)+wz(g.y))/2);hit.life=0;toast('Shoulder check!  +'+pts);sfx.bash();sfx.ko();}
 function collisions(){if(state!=='play'||P.vent)return;
- for(const g of guards){if(g.state==='house'||g.state==='out'||g.state==='down')continue;
+ for(const g of crew){if(g.state==='house'||g.state==='out'||g.state==='down')continue;
   const d=Math.hypot(P.x-g.x,P.y-g.y);
   if(g.state==='dazed'){if(d<.7)ko(g);continue;}
   if(P.box&&!P.blown&&g.state!=='chase'){if(d<.85&&!g.bumpT){reverse(g);g.bumpT=1;}continue;}
@@ -891,24 +898,24 @@ function update(dt){
  if(state==='ready'){timer-=dt;if(timer<=0){state='play';big('');}return;}
  if(state==='caught'){const pt=timer;timer-=dt;if(pt>1.2&&timer<=1.2){document.body.classList.remove('zapping');sfx.thud();big('Tazed!','bad');}
   if(timer<=0){big('');tazer=null;if(lives>0)resetPositions();else gameOver();}return;}
- if(state==='title'){for(const g of guards)guardUpdate(g,dt);for(const k of CAMS){k.t+=dt;k.face=k.ang+Math.sin(k.t*.6+k.ph)*.85;}return;}
+ if(state==='title'){for(const g of crew)guardUpdate(g,dt);for(const k of liveCams){k.t+=dt;k.face=k.ang+Math.sin(k.t*.6+k.ph)*.85;}return;}
  if(state!=='play')return;
  if(bombT>0){tickT-=dt;if(tickT<=0){tickT=bombT<2?.25:bombT<4?.38:.5;tickHi=!tickHi;sfx.tick(tickHi);}}
  if(alarmT>0)alarmT-=dt;
- if(bombT>0){bombT-=dt;if(bombT<=0){bombT=0;for(const g of guards)if(g.state==='dazed'){g.state='patrol';g.sus=0;}}}
+ if(bombT>0){bombT-=dt;if(bombT<=0){bombT=0;for(const g of crew)if(g.state==='dazed'){g.state='patrol';g.sus=0;}}}
  if(escBigT>0){escBigT-=dt;if(escBigT<=0&&!lockBigT)big('');}
  if(escaping&&P.y>EY-.05&&Math.abs(P.x-CX)<1.45){levelClear();return;}
  if(!lockdown){const pt=timeLeft;timeLeft-=dt;if(Math.ceil(pt)!==Math.ceil(timeLeft)&&timeLeft>0&&timeLeft<=30)sfx.beep(timeLeft<=10);if(timeLeft<=0)startLockdown();}
  else{klaxT-=dt;if(klaxT<=0){klaxT=2.4;sfx.klaxon();}if(lockBigT>0){lockBigT-=dt;if(lockBigT<=0)big('');}
-  const pc=Math.round(P.x),pr=Math.round(P.y);for(const g of guards){if(g.state==='house')g.timer=0;if(g.state==='patrol'||g.state==='look'||g.state==='investigate'){g.state='chase';g.sus=1.2;}if(g.state==='chase'){g.lastC=pc;g.lastR=pr;g.lost=0;}}}
+  const pc=Math.round(P.x),pr=Math.round(P.y);for(const g of crew){if(g.state==='house')g.timer=0;if(g.state==='patrol'||g.state==='look'||g.state==='investigate'){g.state='chase';g.sus=1.2;}if(g.state==='chase'){g.lastC=pc;g.lastR=pr;g.lost=0;}}}
  playerUpdate(dt);
  if(state!=='play')return;
- for(const g of guards)guardUpdate(g,dt);
+ for(const g of crew)guardUpdate(g,dt);
  camUpdate(dt);
  collisions();
  let p='Infiltration';
- if(lockdown)p='Lockdown';else if(bombT>0)p='Smoke';else if(alarmT>0||guards.some(g=>g.state==='chase'&&g.seeing))p='Alert';else if(guards.some(g=>g.state==='chase'))p='Evasion';else if(escaping)p='Escape';
- else if(guards.some(g=>g.state==='investigate'||(g.state==='look'&&g.sus>.05)))p='Caution';
+ if(lockdown)p='Lockdown';else if(bombT>0)p='Smoke';else if(alarmT>0||crew.some(g=>g.state==='chase'&&g.seeing))p='Alert';else if(crew.some(g=>g.state==='chase'))p='Evasion';else if(escaping)p='Escape';
+ else if(crew.some(g=>g.state==='investigate'||(g.state==='look'&&g.sus>.05)))p='Caution';
  setPhase(p);
  if(p==='Alert'&&!lockdown){sirenT-=dt;if(sirenT<=0){sirenT=.55;sirenHi=!sirenHi;sfx.siren(sirenHi);}}}
 
@@ -929,7 +936,7 @@ function updCone(g,R,col,half){half=half||HALF_A;
   p[k]=ox+Math.cos(a)*L;p[k+1]=.03;p[k+2]=oz+Math.sin(a)*L;cl[k]=tmpC.r*f;cl[k+1]=tmpC.g*f;cl[k+2]=tmpC.b*f;}
  geo.setDrawRange(0,(n-1)*3);geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true;}
 function guardVis(g,dt,t){
- const m=g.m;m.g.visible=true;
+ const m=g.m;m.g.visible=g.on;if(!g.on){g.cone.visible=g.ind.visible=false;g.spot.intensity=0;return;}
  const fk=g.state==='down'?Math.min(1,g.fallT/.18):(g.state==='out'&&g.upT<.45)?Math.max(0,1-g.upT/.4):0,bx=-Math.cos(g.face),bz=-Math.sin(g.face);
  m.g.position.set(wx(g.x)+bx*.35*fk,0,wz(g.y)+bz*.35*fk);m.g.rotation.y=-g.face;
  const moving=(g.dx||g.dy)&&(state==='play')&&g.state!=='look';
@@ -949,12 +956,19 @@ function guardVis(g,dt,t){
   if(fk)s.position.set(m.g.position.x+bx*1.05*fk,.55+1.2*(1-fk),m.g.position.z+bz*1.05*fk);else s.position.set(wx(g.x),1.75,wz(g.y));s.material.rotation=tex===TX.stars?t*3:0;}}
 function visuals(dt){
  vclock+=dt;const t=vclock;
- for(const k of coinList){dummy.position.set(wx(k.c),k.got?-5:.36+Math.sin(t*3+k.i)*.04,wz(k.r));dummy.rotation.set(0,t*2.4+k.i*.6,0);dummy.scale.setScalar(k.got?0:1);dummy.updateMatrix();coinMesh.setMatrixAt(k.i,dummy.matrix);}
+ // a grabbed item zips into the cat: eases toward its chest and shrinks away over FLY seconds
+ const fly=(L,x0,y0,z0,out)=>{const f=Math.min(1,L.flyT/FLY),e=f*f;out.set(x0+(wx(P.x)-x0)*e,y0+(.55-y0)*e,z0+(wz(P.y)-z0)*e);return 1-f;};
+ for(const L of[...coinList,...jewelList,...bombList])if(L.got&&L.flyT<FLY)L.flyT+=dt;
+ for(const k of coinList){let sc=1;
+  if(k.got){sc=k.flyT<FLY?fly(k,wx(k.c),.36,wz(k.r),dummy.position):0;if(!sc)dummy.position.y=-5;}
+  else dummy.position.set(wx(k.c),.36+Math.sin(t*3+k.i)*.04,wz(k.r));
+  dummy.rotation.set(0,t*2.4+k.i*.6,0);dummy.scale.setScalar(sc);dummy.updateMatrix();coinMesh.setMatrixAt(k.i,dummy.matrix);}
  coinMesh.instanceMatrix.needsUpdate=true;
  for(const k of coinList){const s=k.got?0:.95+Math.sin(t*4+k.i*1.7)*.12;
   dummy.position.set(wx(k.c),.36,wz(k.r));dummy.quaternion.copy(cam.quaternion);dummy.scale.set(s,s,s);dummy.updateMatrix();coinHalo.setMatrixAt(k.i,dummy.matrix);
   dummy.quaternion.set(0,0,0,1);dummy.position.y=.025;dummy.scale.set(s*1.1,1,s*1.1);dummy.updateMatrix();coinPool.setMatrixAt(k.i,dummy.matrix);}
  coinHalo.instanceMatrix.needsUpdate=coinPool.instanceMatrix.needsUpdate=true;
+ for(const L of[...jewelList,...bombList])if(L.got){const live=L.flyT<FLY;L.obj.visible=live;if(live){const s=fly(L,wx(L.c),L.t==='jewel'?.8:0,wz(L.r),L.obj.position);L.obj.scale.setScalar(s);}}
  for(const j of jewelList){if(j.got)continue;j.obj.rotation.y=t*1.2;j.obj.position.y=.82+Math.sin(t*2+j.c)*.05;j.glow.material.opacity=.75+Math.sin(t*3+j.r)*.2;}
  for(const j of jewelList){j.pool.visible=!j.got;j.pool.material.opacity=.45+Math.sin(t*3+j.r)*.12;}
  for(const b of bombList)if(!b.got){const s=.3+Math.random()*.18;b.spark.scale.set(s,s,1);b.halo.material.opacity=.7+Math.sin(t*3.5+b.c)*.2;}
@@ -1061,15 +1075,18 @@ function syncBtns(){$('bBox').classList.toggle('on',P.box);}
 function resetPositions(){
  joy=null;Object.assign(P,{bashT:0,x:PSTART[0],y:PSTART[1],vx:0,vy:-1,face:-PI/2,faceT:-PI/2,box:false,blown:false,vented:false,vent:null,moving:false});bombT=0;room='Lobby';
  const rs=Math.max(.4,1-.15*(level-1));
+ crew=guards.slice(0,crewSize());for(const g of guards)g.on=crew.includes(g);
+ liveCams=CAMORDER.slice(0,camCount()).map(i=>CAMS[i]);for(const k of CAMS)k.on=liveCams.includes(k);
  for(const g of guards){const[h0,h1]=g.def.home;Object.assign(g,{x:h0,y:h1,tx:h0,ty:h1,dx:0,dy:0,state:g.i===0?'patrol':'house',timer:g.def.rel*rs,sus:0,seeing:false,lost:0,wi:0,wpT:0,bumpT:0,face:g.i===0?PI:-PI/2,faceT:g.i===0?PI:-PI/2});}
- alarmT=0;for(const k of CAMS){k.sus=0;k.cool=0;k.seeing=false;}
+ alarmT=0;for(const k of CAMS){k.sus=0;k.cool=0;k.seeing=false;}monT=0;
  state='ready';timer=1.6;big('Ready?');setPhase('Infiltration');syncBtns();}
 function startEscape(){escaping=true;exitPad.visible=exitGlow.visible=true;big('Get out!');escBigT=1.6;sfx.jewel();toast('Loot bagged! Head for the front doors');if(lockdown&&shutter.visible){shutT=1;shutUpT=0;}}
 function startLockdown(){lockdown=true;timeLeft=0;alerts++;shakeT=.8;shutT=escaping?-1:0;lockBigT=2.4;klaxT=.6;big('LOCKDOWN','bad');sfx.alert();sirenStart();
  toast('Time’s up! The whole building is on alert');for(const b of beacons)b.g.visible=true;shutter.visible=!escaping;shutter.position.y=(WH-.22)/2+WH;}
 function endLockdown(){lockdown=false;sirenStop();for(const b of beacons)b.g.visible=false;shutter.visible=false;shutT=-1;}
 const nightTime=()=>Math.max(110,150-10*(level-1));
-function startLevel(){endLockdown();escaping=false;exitPad.visible=exitGlow.visible=guide.visible=false;shutUpT=-1;timeLeft=nightTime();for(const L of[...coinList,...jewelList,...bombList]){L.got=false;if(L.obj)L.obj.visible=true;if(L.glow)L.glow.visible=true;}left=totalLoot;alerts=0;resetPositions();}
+function startLevel(){endLockdown();escaping=false;exitPad.visible=exitGlow.visible=guide.visible=false;shutUpT=-1;timeLeft=nightTime();for(const L of[...coinList,...jewelList,...bombList]){L.got=false;L.flyT=FLY;if(L.obj){L.obj.visible=true;L.obj.scale.setScalar(1);L.obj.position.set(wx(L.c),L.t==='jewel'?.8:0,wz(L.r));}if(L.glow)L.glow.visible=true;}left=totalLoot;alerts=0;resetPositions();
+ const ng=crew.length,nc=liveCams.length;toast(`Night ${level}: ${ng} guards, ${nc?nc+' camera'+(nc>1?'s':''):'no cameras'}`);}
 function titlePose(){P.x=CX;P.y=EY;}
 function newGame(){score=0;lives=3;level=1;startLevel();}
 function gameOver(){sirenStop();const res={lock:lockdown,night:level,haul:score,isBest:score>best&&score>0};saveBest();
@@ -1098,7 +1115,7 @@ let last=performance.now();
 function resume(){$('ov').hidden=true;state='play';last=performance.now();if(AC&&AC.state==='suspended')AC.resume();}
 function togglePause(){if(state==='play'){state='paused';showCard('pause');if(AC)AC.suspend();}else if(state==='paused')resume();}
 function toggleBox(){if((state!=='play'&&state!=='ready')||P.vent)return;P.box=!P.box;sfx.box();
- if(P.box){P.blown=guards.some(g=>g.seeing&&g.sus>.4);if(P.blown)toast('They saw you climb in!');}else P.blown=false;syncBtns();}
+ if(P.box){P.blown=crew.some(g=>g.seeing&&g.sus>.4);if(P.blown)toast('They saw you climb in!');}else P.blown=false;syncBtns();}
 $('ovBtn').addEventListener('click',()=>{initAudio();const k=$('ovBtn').dataset.k;$('ov').hidden=true;
  if(k==='title'||k==='over')newGame();else if(k==='pause')resume();else if(k==='clear'){level++;startLevel();}});
 function toggleSound(){soundOn=!soundOn;try{localStorage.setItem('cb-sound',soundOn?'1':'0');}catch(e){}$('sndBtn').textContent=$('tSnd').textContent='Sound: '+(soundOn?'on':'off');initAudio();}
@@ -1145,7 +1162,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
 resetPositions();state='title';titlePose();big('');
 showCard('title');
 requestAnimationFrame(loop);
-window.__cb={P,guards,CAMS,cam,open:(c,r)=>open(c,r),lootAll:()=>{for(const L of[...coinList,...jewelList,...bombList])if(!L.got){L.got=true;if(L.obj)L.obj.visible=false;if(L.glow)L.glow.visible=false;left--;}startEscape();},setTime:v=>{timeLeft=v;},get state(){return state;},get left(){return left;},get score(){return score;},get room(){return room;}};
+window.__cb={P,guards,CAMS,cam,get crew(){return crew;},get liveCams(){return liveCams;},get level(){return level;},open:(c,r)=>open(c,r),lootAll:()=>{for(const L of[...coinList,...jewelList,...bombList])if(!L.got){L.got=true;if(L.obj)L.obj.visible=false;if(L.glow)L.glow.visible=false;left--;}startEscape();},setTime:v=>{timeLeft=v;},get state(){return state;},get left(){return left;},get score(){return score;},get room(){return room;}};
 })();
 </script>
 
