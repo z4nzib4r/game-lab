@@ -87,13 +87,14 @@ body[data-phase=lockdown] #vig{opacity:1;background:radial-gradient(ellipse at c
 <div id="big"></div>
 
 <style>
-.touch{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:12px 14px calc(16px + env(safe-area-inset-bottom));pointer-events:none;z-index:6}
+.touch{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;padding:12px 14px calc(16px + env(safe-area-inset-bottom));pointer-events:none;z-index:6}
 .joy{position:relative;width:140px;height:140px;border-radius:50%;background:var(--panel);border:1.5px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:auto;touch-action:none}
 .joy::after{content:"";position:absolute;inset:34px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.12)}
 .knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffe08a,#e0a82e);box-shadow:0 4px 12px rgba(0,0,0,.45);pointer-events:none;z-index:1}
 .acts button{background:var(--panel);border:1.5px solid rgba(255,255,255,.14);border-radius:14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);touch-action:none}
 .acts{display:grid;gap:8px;pointer-events:auto}
-.acts button{min-width:80px;height:50px;font-weight:800;font-size:15px}
+/* Box sits level with the joystick, as a big round thumb target */
+.acts button{width:124px;height:124px;border-radius:50%;font-weight:800;font-size:20px;letter-spacing:.02em}
 .acts button.on{background:var(--gold);color:#24142f;border-color:var(--gold)}
 @media (hover:hover) and (pointer:fine){.touch{display:none}}
 </style>
