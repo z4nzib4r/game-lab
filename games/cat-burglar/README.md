@@ -7,10 +7,8 @@ A 3D stealth take on Pac-Man. You're a cat burglar clearing out a city museum af
 ## Controls
 
 - **Move:** arrow keys or WASD. On a phone, use the on-screen joystick.
-- **Sneak:** hold Shift (or tap C to toggle) to move slowly and silently.
-- **Box:** Space to hide in a cardboard box. Flashlights pass right over a still box.
-- **Throw:** hold F to aim a stone, steer with the arrows, and release to throw. The noise lures nearby guards to that spot.
-- **Map:** M (or the Map button) switches between the close-up camera that follows the cat and a wider view of the floor around it.
+- **Box:** Space (or the Box button) to hide in a cardboard box. Flashlights pass right over a still box.
+- **Pause:** P or Esc.
 
 The full rules are on the title screen.
 
