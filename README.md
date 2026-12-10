@@ -9,6 +9,7 @@ Small browser game prototypes from [Reid Software](https://reidsoftware.com). Ea
 | Slingshot | [`games/slingshot`](games/slingshot) | One-shot gravity puzzle: whip a rocket around planets to the portal |
 | Unit Flip | [`games/unit-flip`](games/unit-flip) | 3D storage auction: peek by flashlight, outbid rivals, open every box |
 | Mukbang ASMR | [`games/mukbang-asmr`](games/mukbang-asmr) | 3D eating game: bite, chew, dip and swallow six huge dishes |
+| Backyard Boom | [`games/backyard-boom`](games/backyard-boom) | 3D fireworks sandbox: tape a bundle together, light the fuse, duck |
 | Load Out | [`games/load-out`](games/load-out) | Moving-truck packing puzzle with boxes and odd-shaped household stuff |
 | Pack Rat | [`games/pack-rat`](games/pack-rat) | Inventory-grid packing puzzle |
 | Slap Jake | [`games/slap-jake`](games/slap-jake) | Carnival slap-o-meter with a rubber-necked 3D bust |
