@@ -9,8 +9,7 @@ Small browser game prototypes from [Reid Software](https://reidsoftware.com). Ea
 | Slingshot | [`games/slingshot`](games/slingshot) | One-shot gravity puzzle: whip a rocket around planets to the portal |
 | Unit Flip | [`games/unit-flip`](games/unit-flip) | 3D storage auction: peek by flashlight, outbid rivals, open every box |
 | Chewing Simulator: Chomp Rush | [`games/chomp-rush`](games/chomp-rush) | 3D jaw-physics timing game |
-| It'll Fit | [`games/itll-fit`](games/itll-fit) | Station wagon packing puzzle with a Shove mechanic |
-| Load Out | [`games/load-out`](games/load-out) | Moving-truck box packing puzzle |
+| Load Out | [`games/load-out`](games/load-out) | Moving-truck packing puzzle with boxes and odd-shaped household stuff |
 | Pack Rat | [`games/pack-rat`](games/pack-rat) | Inventory-grid packing puzzle |
 | Slap Jake | [`games/slap-jake`](games/slap-jake) | Carnival slap-o-meter with a rubber-necked 3D bust |
 | Seeing Each Other Clearly | [`games/seeing-each-other`](games/seeing-each-other) | Couples reflection quiz on narcissistic traits: rate yourself and each other, then compare |
