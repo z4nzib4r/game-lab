@@ -222,10 +222,14 @@ const onTop=b=>loaded.some(c=>c!==b&&c.y===b.y+b.dims[1]&&ov(b.x,b.z,b.dims[0],b
 const leftCount=()=>Object.values(counts).reduce((a,n)=>a+n,0)+(held?1:0);
 const usedVol=()=>loaded.reduce((a,b)=>a+vol(b.dims),0);
 
-function push(){const c={...counts};if(held)c[held.type]++;hist.push(JSON.stringify({l:loaded.map(b=>[b.type,...b.dims,b.x,b.y,b.z]),c}));if(hist.length>200)hist.shift()}
+function push(){const c={...counts};if(held)c[held.type]++;hist.push(JSON.stringify({l:loaded.map(b=>[b.type,...b.dims,b.x,b.y,b.z]),c,h:held&&[held.type,...held.dims,held.x,held.z]}));if(hist.length>200)hist.shift()}
 function restore(s){
+  // the box that was in hand when this snapshot was taken (e.g. the one just dropped) goes back in hand, starting from where it sits now
+  let from=null;if(s.h){const [t,w,h,d,x,z]=s.h;const m=[...loaded,held].find(b=>b&&b.type===t&&b.dims+''===[w,h,d]+''&&b.x===x&&b.z===z);if(m)from=m.pos.clone()}
   for(const b of loaded)dropBox(b);if(held)dropBox(held);held=null;
   counts=s.c;loaded=s.l.map(([t,w,h,d,x,y,z])=>{const b=makeBox(t,[w,h,d]);Object.assign(b,{x,y,z});b.pos.set(x+w/2,y,z+d/2);b.sqv=2;return b});
+  if(s.h&&counts[s.h[0]]>0){const [t,w,h,d,x,z]=s.h;counts[t]--;const b=makeBox(t,[w,h,d]);Object.assign(b,{x,z});
+    if(from)b.pos.copy(from);else b.pos.set(x+w/2,H+.8,z+d/2);b.vel.set(0,6,0);b.state='held';b.sqv=-7;held=b}
 }
 function reset(){if(!loaded.length&&!held)return;push();if(held)putBack();for(const b of loaded){dropBox(b);counts[b.type]++}loaded=[];won=false;$('modal').classList.remove('on');ui()}
 function undo(){if(!hist.length)return;restore(JSON.parse(hist.pop()));won=false;ui()}
