@@ -8,7 +8,6 @@ Small browser game prototypes from [Reid Software](https://reidsoftware.com). Ea
 | Tiny Orbits | [`games/tiny-orbits`](games/tiny-orbits) | Pocket solar system flight sim with slingshot racing |
 | Slingshot | [`games/slingshot`](games/slingshot) | One-shot gravity puzzle: whip a rocket around planets to the portal |
 | Unit Flip | [`games/unit-flip`](games/unit-flip) | 3D storage auction: peek by flashlight, outbid rivals, open every box |
-| Chewing Simulator: Chomp Rush | [`games/chomp-rush`](games/chomp-rush) | 3D jaw-physics timing game |
 | Mukbang ASMR | [`games/mukbang-asmr`](games/mukbang-asmr) | 3D eating game: bite, chew, dip and swallow six huge dishes |
 | Load Out | [`games/load-out`](games/load-out) | Moving-truck packing puzzle with boxes and odd-shaped household stuff |
 | Pack Rat | [`games/pack-rat`](games/pack-rat) | Inventory-grid packing puzzle |
@@ -36,7 +35,7 @@ Pages deploys from the `main` branch, `/ (root)`, so pushing to `main` publishes
 
 ## Dependencies
 
-Most games load three.js (and Chomp Rush loads planck.js) from a CDN (jsDelivr or cdnjs), pinned to an exact version in each game's `index.html`. Toadville bundles its own copy of three.js in `vendor/` (MIT license included). Fonts come from Google Fonts. Offline, the games fall back to system fonts but still need the CDN for three.js.
+Most games load three.js from a CDN (jsDelivr or cdnjs), pinned to an exact version in each game's `index.html`. Toadville bundles its own copy of three.js in `vendor/` (MIT license included). Fonts come from Google Fonts. Offline, the games fall back to system fonts but still need the CDN for three.js.
 
 ## Adding a game
 
@@ -53,4 +52,4 @@ git subtree split --prefix=games/<game> -b <game>-only
 
 ## License
 
-No license yet: all rights reserved. Add a `LICENSE` file (MIT is common for showcase code) if you want others to be able to reuse the code. three.js and planck.js are MIT-licensed.
+No license yet: all rights reserved. Add a `LICENSE` file (MIT is common for showcase code) if you want others to be able to reuse the code. three.js is MIT-licensed.
