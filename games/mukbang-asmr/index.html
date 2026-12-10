@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Mukbang ASMR</title>
+<meta name="description" content="Six huge dishes, one very hungry mouth. Hold to bite, chew it slow, dip in sauce, swallow, repeat.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Code Lab">
+<meta property="og:title" content="Mukbang ASMR">
+<meta property="og:description" content="Six huge dishes, one very hungry mouth. Hold to bite, chew it slow, dip in sauce, swallow, repeat.">
+<meta property="og:url" content="https://lab.reidsoftware.com/games/mukbang-asmr/">
+<meta property="og:image" content="https://lab.reidsoftware.com/games/mukbang-asmr/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mukbang ASMR title card: glossy lips beside a freshly bitten fried chicken drumstick, crumbs flying and a CRUNCH! sound cue">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,400;0,600;0,800;1,900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: late-night stream, intimate and playful
+   IDEA: a mukbang streamer's ring-lit desk, shot tight on the mouth
+   PICTURE: the 3D mouth and food, full bleed
+   COLOUR and TYPE: plum-black studio, hot pink accent, warm gold; Rubik with chunky italic sound cues
+   LAYOUT: full-screen stage, HUD in the corners, thumb controls at the bottom */
+:root{color-scheme:dark;--bg:#120a0d;--ink:#fff3ea;--mute:#d9c3bb;--pink:#ff4f7b;--gold:#ffc36b;--glass:rgba(26,12,17,.62);--line:rgba(255,235,225,.16)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+button{font-family:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0}#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 80% 75% at 55% 45%,transparent 50%,rgba(6,2,4,.78) 100%)}
+#hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#top{display:flex;gap:8px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:15px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-weight:600;font-size:13px;white-space:nowrap}
+.pill svg{width:15px;height:15px}
+#menuBtn{pointer-events:auto;margin-left:auto;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(8px);display:grid;place-items:center}
+#menuBtn svg{width:20px;height:20px}
+#dish{margin-top:10px;align-self:flex-end;text-align:right;max-width:min(260px,60vw)}
+#dishName{font-weight:800;font-size:17px;line-height:1.15;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+#dishMeta{font-size:13px;color:var(--mute);margin-top:3px}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;position:relative}
+.bar>i{position:absolute;inset:0 auto 0 0;width:100%;background:linear-gradient(90deg,var(--gold),#ff8f5a);border-radius:3px;transition:width .3s}
+#dish .bar{margin-top:6px;width:170px;margin-left:auto}
+#words{position:absolute;inset:0;overflow:hidden}
+.word{position:absolute;transform:translate(-50%,-50%);font:italic 900 30px Rubik,sans-serif;color:#fff;-webkit-text-stroke:5px rgba(48,10,22,.85);paint-order:stroke fill;white-space:nowrap;animation:pop 1.15s ease-out forwards;text-align:center;line-height:1}
+.word.big{font-size:46px;color:var(--gold)}.word.small{font-size:20px;color:#ffe3d6}
+.word small{display:block;font:600 11px ui-monospace,Menlo,monospace;-webkit-text-stroke:0;color:#9ff;margin-top:4px;text-shadow:0 1px 3px #000}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(var(--r))}14%{opacity:1;transform:translate(-50%,-50%) scale(1.14) rotate(var(--r))}28%{transform:translate(-50%,-50%) scale(1) rotate(var(--r))}100%{opacity:0;transform:translate(-50%,calc(-50% - 50px)) scale(.96) rotate(var(--r))}}
+#toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(26px,6vw,44px);font-style:italic;text-align:center;opacity:0;transition:opacity .25s, transform .25s;text-shadow:0 4px 24px rgba(0,0,0,.6);pointer-events:none;width:90%}
+#toast.on{opacity:1;transform:translate(-50%,-60%)}
+#toast small{display:block;font-size:15px;font-style:normal;font-weight:600;color:var(--mute);margin-top:6px}
+#controls{margin-top:auto;pointer-events:auto;display:grid;gap:12px;justify-items:center}
+#meter{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:600;color:var(--mute);width:min(330px,88vw)}
+#meter .bar{flex:1;height:9px;border-radius:5px}
+#meter .bar>i{background:linear-gradient(90deg,#ff9fb6,var(--pink));width:0}
+#meter .bar>em{position:absolute;top:-2px;bottom:-2px;left:83.3%;width:2px;background:#fff;opacity:.7}
+#meter b{min-width:3.2em;text-align:right;color:var(--ink)}
+#btns{display:flex;gap:18px;align-items:center}
+.btn{position:relative;width:80px;height:80px;border-radius:50%;border:1.5px solid var(--line);background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-weight:800;font-size:15px;display:grid;place-items:center;touch-action:none;transition:transform .12s,opacity .2s,border-color .2s,box-shadow .2s}
+.btn small{display:block;font-size:11px;font-weight:600;opacity:.8;margin-top:1px}
+.btn:active,.btn.held{transform:scale(.93)}
+.btn.big{width:116px;height:116px;border:none;background:radial-gradient(circle at 50% 32%,#ff7da0,#e1265a 70%);font-size:23px;box-shadow:0 12px 34px rgba(255,60,110,.38)}
+.btn.big::before{content:"";position:absolute;inset:-7px;border-radius:50%;background:conic-gradient(var(--gold) calc(var(--p,0)*1turn),transparent 0);-webkit-mask:radial-gradient(circle,transparent 61px,#000 62px);mask:radial-gradient(circle,transparent 61px,#000 62px)}
+.btn.off{opacity:.38}
+#swallowBtn::before{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(var(--gold) calc(var(--p,0)*1turn),rgba(255,255,255,.08) 0);-webkit-mask:radial-gradient(circle,transparent 42px,#000 43px);mask:radial-gradient(circle,transparent 42px,#000 43px)}
+#swallowBtn.ready{border-color:var(--gold);box-shadow:0 0 22px rgba(255,195,107,.45)}
+@media (max-height:620px){.btn{width:64px;height:64px;font-size:13px}.btn.big{width:92px;height:92px;font-size:19px}.btn.big::before{-webkit-mask:radial-gradient(circle,transparent 49px,#000 50px);mask:radial-gradient(circle,transparent 49px,#000 50px)}#swallowBtn::before{-webkit-mask:radial-gradient(circle,transparent 34px,#000 35px);mask:radial-gradient(circle,transparent 34px,#000 35px)}}
+</style>
+<div id="stage"></div>
+<div id="vig"></div>
+<div id="hud">
+  <div id="top">
+    <button id="menuBtn" aria-label="Menu and settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+  <div id="dish"><div id="dishName">Setting the table…</div><div class="bar"><i id="dishBar"></i></div><div id="dishMeta">0 g eaten</div></div>
+  <div id="words"></div>
+  <div id="toast"></div>
+  <div id="controls">
+    <div id="dipRow"><div id="sauceSel" style="display:flex;gap:8px"></div><button id="dipBtn" aria-label="Dip in sauce"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6M5 21h14"/></svg>Dip</button></div>
+    <div id="meter"><span>Mouth</span><div class="bar"><i id="fillBar"></i><em></em></div><b id="fillPct">0%</b></div>
+    <div id="btns">
+      <button class="btn" id="chewBtn">Chew<small>tap · C</small></button>
+      <button class="btn big" id="biteBtn">Bite<small>hold · space</small></button>
+      <button class="btn off" id="swallowBtn">Gulp<small>S</small></button>
+    </div>
+  </div>
+</div>
+
+<style>
+.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:24px max(18px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 30%,rgba(60,18,30,.82),rgba(10,4,7,.94));z-index:5;transition:opacity .35s}
+.overlay.hide{opacity:0;pointer-events:none}
+.card{width:min(460px,100%);text-align:center}
+.card h1{font:italic 900 clamp(44px,12vw,72px)/1 Rubik,sans-serif;margin:0;letter-spacing:-.01em;color:#fff;-webkit-text-stroke:0}
+.card h1 span{color:var(--pink)}
+.card p{color:var(--mute);margin:14px auto 0;max-width:34ch}
+.cta{margin-top:26px;height:58px;padding:0 34px;border:none;border-radius:29px;background:radial-gradient(circle at 50% 20%,#ff7da0,#e1265a);font-weight:900;font-size:19px;box-shadow:0 12px 30px rgba(255,60,110,.35)}
+.keys{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:22px;font-size:13px;color:var(--mute)}
+.keys span{border:1px solid var(--line);border-radius:14px;padding:5px 11px}
+#menu .card{text-align:left;max-height:calc(100vh - 48px);overflow:auto;background:rgba(24,11,16,.9);border:1px solid var(--line);border-radius:22px;padding:22px}
+#menu h2{margin:0 0 12px;font-size:22px;font-weight:900}
+#menu h3{margin:20px 0 8px;font-size:15px;color:var(--gold)}
+.dishes{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.dishes button{border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.05);text-align:left;padding:8px 10px 10px;font-weight:700;font-size:14px;line-height:1.2;display:flex;flex-direction:column;gap:3px}
+.dishes img{width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:11px;background:radial-gradient(circle at 50% 40%,#4a2430,#1c0d12 75%);margin-bottom:5px}
+.dishes img.ph{animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.5}}
+.dishes button small{display:block;font-weight:400;color:var(--mute);font-size:12px;margin-top:2px}
+.dishes button.cur{border-color:var(--pink);background:rgba(255,79,123,.14)}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:15px}
+.tog input{appearance:none;width:46px;height:28px;border-radius:14px;background:rgba(255,255,255,.18);position:relative;flex:none;cursor:pointer;transition:background .2s}
+.tog input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.tog input:checked{background:var(--pink)}.tog input:checked::after{transform:translateX(18px)}
+#menu .note{font-size:13px;color:var(--mute);line-height:1.5}
+#menu code{font:12px ui-monospace,Menlo,monospace;color:#ffd9c9;overflow-wrap:anywhere}
+.row{display:flex;gap:10px;margin-top:18px}
+.row button{flex:1;height:48px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.07);font-weight:800}
+#sauces{position:absolute;inset:0;pointer-events:none}
+.sw{width:40px;height:40px;border-radius:50%;border:3px solid rgba(255,255,255,.18);box-shadow:inset 0 -6px 10px rgba(0,0,0,.25),inset 0 4px 6px rgba(255,255,255,.35);transition:transform .15s,border-color .15s}
+.sw.on{border-color:#fff;transform:scale(1.1)}
+#dipBtn{height:44px;padding:0 18px 0 14px;border-radius:22px;border:none;background:linear-gradient(180deg,#ffd38a,#f0a43c);color:#3a1a06;font-weight:900;font-size:16px;display:flex;align-items:center;gap:7px;box-shadow:0 8px 20px rgba(240,164,60,.3)}
+#dipBtn svg{width:20px;height:20px}
+#dipBtn:active{transform:scale(.95)}
+#dipRow{display:flex;align-items:center;gap:9px}
+#dipRow.off{opacity:.4}
+#err{position:fixed;inset:auto 16px 16px;padding:14px;border-radius:12px;background:#5a1020;display:none;z-index:9}
+</style>
+<div class="overlay" id="start">
+  <div class="card">
+    <h1>Mukbang <span>ASMR</span></h1>
+    <p>Six huge dishes, one very hungry mouth. Hold to sink your teeth in, chew it slow, swallow, repeat.</p>
+    <button class="cta" id="startBtn">Start eating</button>
+    <div class="keys"><span>Drag · turn food</span><span>Space · bite</span><span>C · chew</span><span>S · swallow</span><span>D · dip in sauce</span></div>
+  </div>
+</div>
+<div class="overlay hide" id="menu">
+  <div class="card">
+    <h2>Menu</h2>
+    <div class="dishes" id="dishList"></div>
+    <h3>Settings</h3>
+    <label class="tog">Sound effects<input type="checkbox" id="sSound" checked></label>
+    <label class="tog">Open-mouth chewing<input type="checkbox" id="sOpen" checked></label>
+    <label class="tog">Sound-cue words<input type="checkbox" id="sWords" checked></label>
+    <label class="tog">Show sound event names<input type="checkbox" id="sEvents"></label>
+    <label class="tog">Vibration (phones that support it)<input type="checkbox" id="sHaptic" checked></label>
+    <h3>Sound hooks</h3>
+    <p class="note">Built-in sounds play out of the box. To use your own, put audio files next to this page (for example in an <code>sfx/</code> folder) and list them in <code>SOUND_BANK</code> at the top of the script; a file replaces the built-in sound for that event, e.g. <code>'bite_snap.crispy': ['sfx/chicken_bite1.mp3']</code>. Turn on “Show sound event names” to see which event fires when.</p>
+    <div class="row"><button id="wipeBtn">Wipe face</button><button id="closeMenu">Back to eating</button></div>
+  </div>
+</div>
+<div class="overlay hide" id="end">
+  <div class="card">
+    <h1>Plate <span>cleared</span></h1>
+    <p id="endStats"></p>
+    <button class="cta" id="againBtn">Eat it all again</button>
+  </div>
+</div>
+<div id="err"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+{
+/* =====================================================================
+   SOUND HOOKS — add your own ASMR files here.
+   Keys are "event" or "event.texture"; the texture-specific key wins.
+   Each key holds an array of variants; one is picked at random and
+   lightly pitch-varied each time.
+   Textures: crispy, cheesy, candy, soft, juicy, chewy
+   Events:
+     food_arrive    a new dish slides in
+     mouth_open     mouth opens wide before a bite
+     teeth_sink     LOOP while teeth press in (volume follows pressure)
+     crunch_small   little crunches while teeth go through a crust
+     crack          candy shell shatters (tanghulu)
+     bite_snap      the bite tears off — the big moment
+     juice_squirt   juice bursts out
+     cheese_stretch strands stretch between lips and food
+     string_snap    a strand snaps
+     saliva         a saliva strand stretches as the mouth opens
+     chew           one chew (texture = what's in the mouth)
+     lip_smack      wet lip smack while chewing open-mouthed
+     dip_in         food plunges into a sauce cup (texture = cheese, fire, ranch, choco)
+     dip_out        food pulls out of the sauce, strands stretching
+     goop_drip      a hanging drip of sauce snaps off the food
+     swallow        gulp
+     exhale         satisfied "ahh" after a swallow
+     lip_lick       tongue wipes the lips
+     mouth_full     tried to bite with a full mouth
+     finish_dish    dish finished
+     ui_tap         menu taps
+   ===================================================================== */
+const SOUND_BANK = {
+  // 'bite_snap.crispy': ['sfx/chicken_bite_1.mp3', 'sfx/chicken_bite_2.mp3'],
+  // 'chew.crispy':      ['sfx/crunch_chew_1.mp3', 'sfx/crunch_chew_2.mp3'],
+  // 'teeth_sink':       ['sfx/pressure_loop.mp3'],
+  // 'swallow':          ['sfx/gulp.mp3'],
+};
+
+const SFX = (() => {
+  let ctx = null, master = null;
+  const cache = new Map(), listeners = [];
+  const unlock = () => {
+    try {
+      if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = muted ? 0 : 0.9; master.connect(ctx.destination); }
+      if (ctx.state === 'suspended') ctx.resume();
+      for (const k in SOUND_BANK) for (const u of SOUND_BANK[k]) load(u);
+    } catch (e) {}
+  };
+  const files = (ev, tex) => (tex && SOUND_BANK[ev + '.' + tex]?.length ? SOUND_BANK[ev + '.' + tex] : SOUND_BANK[ev]) || null;
+  const load = (url) => {
+    if (cache.has(url)) return cache.get(url);
+    const p = fetch(url).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+      .then(b => new Promise((res, rej) => ctx.decodeAudioData(b, res, rej))).catch(() => null);
+    cache.set(url, p); return p;
+  };
+  const voice = (buf, o, loop) => {
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = !!loop;
+    src.playbackRate.value = (o.rate || 1) * (1 + (Math.random() - 0.5) * (o.vary ?? 0.08));
+    const g = ctx.createGain(); g.gain.value = loop ? 0 : (o.volume ?? 1);
+    src.connect(g);
+    if (ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = o.pan || 0; g.connect(pn); pn.connect(master); } else g.connect(master);
+    src.start(); return { src, g };
+  };
+  /* ---- built-in synthesized ASMR sounds (used when SOUND_BANK has no file for an event) ---- */
+  let noiseBuf = null, muted = false;
+  const nb = () => { if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return noiseBuf; };
+  const R = (a, b) => a + Math.random() * (b - a);
+  const out = (vol, pan) => { const g = ctx.createGain(); g.gain.value = vol; if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(master); } else g.connect(master); return g; };
+  function nz(dst, t0, dur, { type = 'bandpass', f = 2000, f2 = 0, q = 1, a = 0.002, gain = 1 } = {}) {
+    const s = ctx.createBufferSource(); s.buffer = nb(); const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t0); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t0 + dur); fl.Q.value = q;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(gain, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    s.connect(fl); fl.connect(g); g.connect(dst); s.start(t0, R(0, 1.5), dur + 0.05);
+  }
+  function tn(dst, t0, dur, { f = 440, f2 = 0, type = 'sine', gain = 0.3, a = 0.005 } = {}) {
+    const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(gain, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); o.connect(g); g.connect(dst); o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  const crunch = (d, t0, size) => { const dur = 0.05 + size * 0.24, n = 5 + Math.round(size * 18);
+    for (let i = 0; i < n; i++) { const tt = t0 + Math.pow(Math.random(), 1.4) * dur; nz(d, tt, R(0.006, 0.028), { f: R(1600, 6500), q: R(0.7, 2.2), gain: R(0.3, 1) * (1 - 0.5 * (tt - t0) / dur) }); }
+    nz(d, t0, 0.07 + size * 0.05, { type: 'lowpass', f: 420, gain: 0.5 * size + 0.15 }); };
+  const crack = (d, t0) => { nz(d, t0, 0.05, { type: 'highpass', f: 3200, gain: 1 }); tn(d, t0, 0.14, { f: 2900, f2: 2300, type: 'triangle', gain: 0.12 }); tn(d, t0 + 0.01, 0.1, { f: 4300, f2: 3800, type: 'triangle', gain: 0.07 }); crunch(d, t0 + 0.03, 0.55); };
+  const squish = (d, t0, size, lo = 1) => { const dur = 0.1 + size * 0.18;
+    nz(d, t0, dur, { f: 550 * lo, f2: 1500 * lo, q: 4, gain: 0.55, a: 0.02 }); nz(d, t0, 0.09, { type: 'lowpass', f: 260, gain: 0.45 * size + 0.1 });
+    for (let i = 0; i < 2 + Math.round(size * 4); i++) nz(d, t0 + R(0, dur), 0.016, { f: R(900, 2600) * lo, q: 9, gain: R(0.2, 0.5) }); };
+  const chewy = (d, t0, size) => { nz(d, t0, 0.16 + size * 0.15, { f: 380, f2: 760, q: 6, gain: 0.5, a: 0.04 }); tn(d, t0 + 0.03, 0.16, { f: 720, f2: 480, gain: 0.03 }); squish(d, t0 + 0.05, size * 0.5, 0.8); };
+  const plip = (d, t0, g = 0.12) => tn(d, t0, 0.07, { f: R(420, 620), f2: R(900, 1300), gain: g });
+  const bubbles = (d, t0, n, span) => { for (let i = 0; i < n; i++) plip(d, t0 + R(0, span), R(0.05, 0.1)); };
+  const SYN = {
+    bite_snap: (d, t, x) => x === 'crispy' ? crunch(d, t, 1) : x === 'candy' ? crunch(d, t, 0.8) : x === 'juicy' ? (squish(d, t, 1), nz(d, t + 0.03, 0.3, { type: 'highpass', f: 2200, gain: 0.25 }), crunch(d, t, 0.35))
+      : x === 'chewy' ? chewy(d, t, 1) : x === 'cheesy' ? (squish(d, t, 0.8), crunch(d, t, 0.25)) : (squish(d, t, 0.9, 0.85), nz(d, t, 0.12, { type: 'lowpass', f: 200, gain: 0.5 })),
+    crunch_small: (d, t) => crunch(d, t, 0.18),
+    crack: (d, t) => crack(d, t),
+    chew: (d, t, x) => x === 'crispy' ? crunch(d, t, 0.38) : x === 'candy' ? (crunch(d, t, 0.32), tn(d, t, 0.06, { f: 3600, type: 'triangle', gain: 0.03 })) : x === 'chewy' ? chewy(d, t, 0.45)
+      : x === 'juicy' ? squish(d, t, 0.45) : squish(d, t, 0.3, x === 'soft' ? 0.75 : 0.9),
+    teeth_sink: () => {},
+    juice_squirt: (d, t) => nz(d, t, 0.3, { type: 'highpass', f: 1800, gain: 0.25, a: 0.01 }),
+    cheese_stretch: (d, t) => nz(d, t, 0.55, { f: 480, f2: 950, q: 11, gain: 0.3, a: 0.15 }),
+    string_snap: (d, t) => { plip(d, t, 0.1); nz(d, t, 0.02, { f: 1800, q: 4, gain: 0.2 }); },
+    saliva: (d, t) => plip(d, t, 0.06), goop_drip: (d, t) => plip(d, t, 0.1),
+    lip_smack: (d, t) => { nz(d, t, 0.022, { f: 1700, q: 3, gain: 0.55 }); nz(d, t + 0.055, 0.02, { f: 1250, q: 3, gain: 0.4 }); },
+    mouth_open: (d, t) => { nz(d, t, 0.03, { f: 1500, q: 4, gain: 0.35 }); nz(d, t + 0.04, 0.05, { f: 900, q: 3, gain: 0.2 }); },
+    swallow: (d, t) => { tn(d, t, 0.22, { f: 190, f2: 70, gain: 0.5 }); nz(d, t, 0.18, { type: 'lowpass', f: 520, gain: 0.35 }); tn(d, t + 0.26, 0.13, { f: 150, f2: 80, gain: 0.22 }); },
+    exhale: (d, t) => nz(d, t, 0.6, { f: 850, q: 0.7, gain: 0.22, a: 0.16 }),
+    lip_lick: (d, t) => { nz(d, t, 0.38, { f: 650, f2: 2200, q: 3, gain: 0.3, a: 0.05 }); for (let i = 0; i < 4; i++) nz(d, t + R(0, 0.35), 0.015, { f: R(1200, 2600), q: 8, gain: 0.25 }); },
+    dip_in: (d, t) => { tn(d, t, 0.38, { f: 150, f2: 45, gain: 0.7 }); nz(d, t, 0.45, { type: 'lowpass', f: 1100, f2: 260, gain: 0.6 }); bubbles(d, t + 0.1, 7, 0.6); },
+    dip_out: (d, t) => { nz(d, t, 0.65, { f: 280, f2: 1900, q: 5, gain: 0.45, a: 0.12 }); bubbles(d, t + 0.15, 5, 0.6); },
+    food_arrive: (d, t) => nz(d, t, 0.55, { f: 300, f2: 1300, q: 1, gain: 0.18, a: 0.22 }),
+    finish_dish: (d, t) => { tn(d, t, 0.5, { f: 880, type: 'triangle', gain: 0.12 }); tn(d, t + 0.12, 0.6, { f: 1320, type: 'triangle', gain: 0.12 }); tn(d, t + 0.24, 0.7, { f: 1760, type: 'triangle', gain: 0.08 }); },
+    mouth_full: (d, t) => { tn(d, t, 0.18, { f: 210, type: 'triangle', gain: 0.12 }); tn(d, t + 0.24, 0.2, { f: 165, type: 'triangle', gain: 0.12 }); },
+    ui_tap: (d, t) => { nz(d, t, 0.025, { f: 3000, q: 2, gain: 0.22 }); tn(d, t, 0.05, { f: 900, gain: 0.04 }); },
+  };
+  function synth(ev, o) { const fn = SYN[ev]; if (!fn || muted) return; try { fn(out((o.volume ?? 1) * 0.8, R(-0.15, 0.15)), ctx.currentTime + 0.005, o.texture); } catch (e) {} }
+  function synthLoop() { // creaky pressure while teeth sink in
+    const s = ctx.createBufferSource(); s.buffer = nb(); s.loop = true; const fl = ctx.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = 900; fl.Q.value = 7;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 9; const lg = ctx.createGain(); lg.gain.value = 380; lfo.connect(lg); lg.connect(fl.frequency);
+    const g = ctx.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(master); s.start(); lfo.start();
+    return { src: { stop() { s.stop(); lfo.stop(); } }, g };
+  }
+  function play(ev, o = {}) {
+    listeners.forEach(f => { try { f(ev, o); } catch (e) {} });
+    if (!ctx) return; const list = files(ev, o.texture);
+    if (!list || !list.length) { synth(ev, o); return; }
+    load(list[Math.random() * list.length | 0]).then(buf => { if (buf) voice(buf, o, false); else synth(ev, o); });
+  }
+  function loop(ev, o = {}) {
+    listeners.forEach(f => { try { f(ev, { ...o, loop: true }); } catch (e) {} });
+    const h = { v: 0, node: null, dead: false, set(v) { this.v = v; if (this.node) this.node.g.gain.setTargetAtTime(v, ctx.currentTime, 0.05); },
+      stop() { this.dead = true; if (this.node) { const n = this.node; n.g.gain.setTargetAtTime(0, ctx.currentTime, 0.06); setTimeout(() => { try { n.src.stop(); } catch (e) {} }, 400); } } };
+    const list = files(ev, o.texture);
+    if (ctx && list && list.length) load(list[0]).then(buf => { if (buf && !h.dead) { h.node = voice(buf, o, true); h.set(h.v * 0.35); } });
+    else if (ctx && ev === 'teeth_sink' && !muted) { try { h.node = synthLoop(); h.set = function (v) { this.v = v; this.node.g.gain.setTargetAtTime(v * 0.18, ctx.currentTime, 0.05); }; } catch (e) {} }
+    return h;
+  }
+  return { unlock, play, loop, on: f => listeners.push(f), bank: SOUND_BANK, setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : 0.9; } };
+})();
+window.MukbangSFX = SFX;   // e.g. MukbangSFX.on((event, opts) => console.log(event, opts))
+
+/* ---------------- utilities ---------------- */
+const V3 = THREE.Vector3;
+const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };
+const damp = (a, b, l, dt) => a + (b - a) * (1 - Math.exp(-l * dt));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.random() * a.length | 0];
+const easeIO = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+const easeOutBack = t => { const c = 1.6; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; };
+const C = h => new THREE.Color(h);
+const mixC = (out, a, b, t) => out.copy(a).lerp(b, clamp(t));
+const segDist = (px, py, ax, ay, bx, by) => { const vx = bx - ax, vy = by - ay; const t = clamp(((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy)); return Math.hypot(px - ax - vx * t, py - ay - vy * t); };
+
+const PERM = new Uint8Array(512);
+{ const p = []; for (let i = 0; i < 256; i++) p[i] = i; let s = 1337; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 255; i > 0; i--) { const j = (r() * (i + 1)) | 0; [p[i], p[j]] = [p[j], p[i]]; } for (let i = 0; i < 512; i++) PERM[i] = p[i & 255]; }
+const fade = t => t * t * t * (t * (t * 6 - 15) + 10);
+const grd = (h, x, y, z) => { h &= 15; const u = h < 8 ? x : y, v = h < 4 ? y : (h === 12 || h === 14 ? x : z); return ((h & 1) ? -u : u) + ((h & 2) ? -v : v); };
+function noise3(x, y, z) {
+  let X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z); x -= X; y -= Y; z -= Z; X &= 255; Y &= 255; Z &= 255;
+  const u = fade(x), v = fade(y), w = fade(z), P = PERM;
+  const A = P[X] + Y, AA = P[A] + Z, AB = P[A + 1] + Z, B = P[X + 1] + Y, BA = P[B] + Z, BB = P[B + 1] + Z;
+  return lerp(lerp(lerp(grd(P[AA], x, y, z), grd(P[BA], x - 1, y, z), u), lerp(grd(P[AB], x, y - 1, z), grd(P[BB], x - 1, y - 1, z), u), v),
+    lerp(lerp(grd(P[AA + 1], x, y, z - 1), grd(P[BA + 1], x - 1, y, z - 1), u), lerp(grd(P[AB + 1], x, y - 1, z - 1), grd(P[BB + 1], x - 1, y - 1, z - 1), u), v), w);
+}
+const fbm = (x, y, z, o = 4) => { let a = 0, f = 1, s = .5, n = 0; for (let i = 0; i < o; i++) { a += s * noise3(x * f, y * f, z * f); n += s; f *= 2.03; s *= .5; } return a / n; };
+
+/* ---------------- renderer, scene, lights ---------------- */
+const stage = document.getElementById('stage');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+} catch (e) { const el = document.getElementById('err'); el.style.display = 'block'; el.textContent = 'WebGL is not available in this browser, so the game cannot run.'; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = C('#0e0709');
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 60);
+const key = new THREE.SpotLight(0xffe4cf, 165, 0, 0.34, 1, 2);
+key.position.set(2.6, 3.4, 4.8); key.target.position.set(-0.1, -0.3, 0.7);
+key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.camera.near = 2; key.shadow.camera.far = 14;
+scene.add(key, key.target);
+const rim = new THREE.SpotLight(0xff6f9e, 70, 0, 0.7, 0.9, 2); rim.position.set(-3.6, 1.8, -2.6); rim.target.position.set(0, -0.2, 0.3); scene.add(rim, rim.target);
+const rim2 = new THREE.SpotLight(0xffb070, 30, 0, 0.5, 1, 2); rim2.position.set(2.2, -0.4, -4.2); rim2.target.position.set(0, -0.6, 0.2); scene.add(rim2, rim2.target);
+scene.add(new THREE.HemisphereLight(0x8a6670, 0x140808, 0.28));
+const fill = new THREE.SpotLight(0xffd9d0, 22, 0, 0.35, 1, 2); fill.position.set(0.8, 0.1, 6); fill.target.position.set(0, -0.2, 0); scene.add(fill.target); scene.add(fill);
+
+// bokeh backdrop
+{
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.55, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const cols = ['#ff5f8f', '#ffb36b', '#ff8a6b', '#c86bff', '#ffd59a'];
+  for (let i = 0; i < 16; i++) {
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: pick(cols), transparent: true, opacity: rand(.08, .22), depthWrite: false, blending: THREE.AdditiveBlending }));
+    const s = rand(0.8, 2.6); m.scale.set(s, s, 1); m.position.set(rand(-9, 9), rand(-5, 6), rand(-12, -7)); scene.add(m);
+  }
+}
+
+/* ---------------- procedural textures ---------------- */
+function noiseTex(w, h, fn, repeat) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); const img = g.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = clamp(fn(x, y)) * 255; const k = (y * w + x) * 4; img.data[k] = img.data[k + 1] = img.data[k + 2] = v; img.data[k + 3] = 255; }
+  g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); return t;
+}
+const poreTex = noiseTex(256, 256, (x, y) => { const n = noise3(x * .09, y * .09, 1.7) * .35 + noise3(x * .35, y * .35, 4.2) * .25; const pore = ((x * 7919 + y * 104729) % 97) < 2 ? -.5 : 0; return .55 + n + pore; }, [1, 1]);
+const lipTex = noiseTex(256, 64, (x, y) => { const n = noise3(x * .18, y * .04, 9.1); const s = Math.pow(Math.abs(Math.sin(x * .55 + n * 3)), 6); return .7 - s * .6 + noise3(x * .5, y * .5, 2) * .1; }, [6, 1]);
+
+/* =====================================================================
+   THE MOUTH — one deformable lip mesh + skin mesh in polar rings
+   around the mouth, wrapped onto a cylinder head.
+   ===================================================================== */
+const SEG = 128, NL = 18, NS = 44, HEAD_R = 2.1;
+const Z0 = -0.2, ARCH_A = 0.72, ARCH_B = 0.75, UPPER_TIP = -0.04, MAXGAP = 1.08;
+const archZ = x => { const s = Math.min(0.999, Math.abs(x) / ARCH_A); return Z0 - ARCH_B * (1 - Math.sqrt(1 - s * s)); };
+
+// lip cross-section: [offset along normal (abs), offset (×lip width), z relative to face]
+const LIPC = [[-0.11, 0, -0.2], [-0.08, 0, -0.1], [-0.04, 0, 0.0], [0, 0, 0.08], [0, 0.26, 0.2], [0, 0.55, 0.225], [0, 0.84, 0.14], [0, 1, 0.01]];
+const PA = [], PB = [], PZ = [];
+{ const cm = (p0, p1, p2, p3, t) => { const t2 = t * t, t3 = t2 * t; return .5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3); };
+  for (let i = 0; i < NL; i++) { const u = i / (NL - 1) * (LIPC.length - 1); const k = Math.min(LIPC.length - 2, Math.floor(u)), t = u - k;
+    for (let c = 0; c < 3; c++) { const v = cm(LIPC[Math.max(0, k - 1)][c], LIPC[k][c], LIPC[k + 1][c], LIPC[Math.min(LIPC.length - 1, k + 2)][c], t); [PA, PB, PZ][c][i] = v; } } }
+const SF = []; for (let r = 0; r < NS; r++) SF[r] = Math.pow(r / (NS - 1), 1.75);
+
+const M = { jaw: 0, jawX: 0, part: 0, up: 0, smile: 0, pucker: 0, cheekL: 0.03, cheekR: 0.03, seal: 0, sealUp: 0, sealLo: 0, gulp: 0, gulpY: -2.2 };
+const MS = { w: 0.86, up: 0.012, lo: 0.012 };
+
+function featureZ(x, y) {
+  const ax = Math.abs(x);
+  let z = 0.17 * Math.exp(-(x * x) / 1.4 - (y * y) / 1.1);
+  z += 0.10 * Math.exp(-(x * x) / 2.2 - ((y - 0.7) ** 2) / 0.6);
+  const py = smooth(0.42, 0.6, y) * (1 - smooth(1.15, 1.45, y));
+  z += py * (-0.03 * Math.exp(-(x * x) / 0.01) + 0.018 * Math.exp(-((ax - 0.12) ** 2) / 0.003));
+  z += 0.5 * Math.exp(-(x * x) / 0.085 - ((y - 1.88) ** 2) / 0.12);
+  z += 0.15 * Math.exp(-((ax - 0.29) ** 2) / 0.018 - ((y - 1.66) ** 2) / 0.03);
+  z += 0.08 * Math.exp(-(x * x) / 0.015 - ((y - 1.55) ** 2) / 0.025);
+  const d = segDist(ax, y, 0.48, 1.45, 1.05, -0.1); z -= 0.02 * Math.exp(-(d * d) / 0.008);
+  z += 0.13 * Math.exp(-((ax - 1.35) ** 2) / 0.45 - ((y - 0.55) ** 2) / 0.6);
+  z -= 0.05 * Math.exp(-(x * x) / 0.3 - ((y + 0.74) ** 2) / 0.02);
+  z += 0.2 * Math.exp(-(x * x) / 0.32 - ((y + 1.42) ** 2) / 0.2);
+  z -= 1.0 * smooth(-1.65, -2.5, y);
+  return z;
+}
+const wrapTo = (x, y, z, out, k) => { const a = x / HEAD_R, r = HEAD_R + z; out[k] = r * Math.sin(a); out[k + 1] = y; out[k + 2] = r * Math.cos(a) - HEAD_R - 0.025 * y * y; };
+const cheekZ = (x, y) => M.cheekR * Math.exp(-((x - 1.18) ** 2) / 0.42 - ((y + 0.2) ** 2) / 0.45) + M.cheekL * Math.exp(-((x + 1.18) ** 2) / 0.42 - ((y + 0.2) ** 2) / 0.45)
+  + M.gulp * 0.12 * Math.exp(-(x * x) / 0.25 - ((y - M.gulpY) ** 2) / 0.08);
+
+const LC = (SEG + 1) * NL, SC = (SEG + 1) * NS;
+const EX = new Float32Array(SEG + 1), EY = new Float32Array(SEG + 1), DX = new Float32Array(SEG + 1), DY = new Float32Array(SEG + 1),
+  LW = new Float32Array(SEG + 1), BUL = new Float32Array(SEG + 1), AS = new Float32Array(SEG + 1), LOW = new Uint8Array(SEG + 1),
+  DEL = new Float32Array(SEG + 1), BX = new Float32Array(SEG + 1), BY = new Float32Array(SEG + 1), OX = new Float32Array(SEG + 1), OY = new Float32Array(SEG + 1);
+const restLX = new Float32Array(LC), restLY = new Float32Array(LC), featL = new Float32Array(LC);
+const restSX = new Float32Array(SC), restSY = new Float32Array(SC), featS = new Float32Array(SC);
+for (let j = 0; j <= SEG; j++) { const th = j / SEG * Math.PI * 2, s = Math.sin(th); OX[j] = 5.6 * Math.cos(th); OY[j] = s >= 0 ? 3.3 * s : 3.9 * s; }
+
+function mouthShape() {
+  const Jn = clamp(M.jaw / 1.1);
+  const w = 0.92 - 0.13 * Jn + M.smile * 0.08 - M.pucker * 0.22;
+  let up = 0.012 + 0.2 * M.jaw + M.part * 0.45 + M.up;
+  let lo = 0.012 + 1.0 * M.jaw + M.part * 0.55;
+  if (M.seal > 0) { up = lerp(up, M.sealUp, M.seal); lo = lerp(lo, M.sealLo, M.seal); }
+  MS.w = w; MS.up = up; MS.lo = lo;
+  for (let j = 0; j <= SEG; j++) {
+    const th = j / SEG * Math.PI * 2, c = Math.cos(th), s = Math.sin(th), as = Math.abs(s), upper = s >= 0;
+    AS[j] = as; LOW[j] = upper ? 0 : 1;
+    const ps = Math.pow(as, 0.8);
+    EX[j] = w * c + (upper ? 0 : M.jawX * Math.pow(as, 0.85));
+    EY[j] = upper ? up * ps : -lo * ps;
+    DEL[j] = upper ? 0 : (lo - 0.012) * ps;
+    const dx = c * 0.35, dl = Math.hypot(dx, s) || 1; DX[j] = dx / dl; DY[j] = s / dl;
+    let lw;
+    if (upper) { const dt = th - Math.PI / 2; const bow = 1 - 0.24 * Math.exp(-((dt / 0.075) ** 2)) + 0.13 * Math.exp(-(((Math.abs(dt) - 0.21) / 0.08) ** 2)); lw = (0.045 + 0.31 * Math.pow(as, 0.5)) * bow; }
+    else { const dl = th - Math.PI * 1.5; lw = (0.05 + 0.42 * Math.pow(as, 0.45)) * (1 - 0.05 * Math.exp(-((dl / 0.1) ** 2))); }
+    LW[j] = lw * (1 - 0.22 * Jn) * (1 + M.pucker * 0.3);
+    BUL[j] = (0.4 + 0.6 * Math.pow(as, 0.4)) * (upper ? 1 + 0.15 * Math.exp(-(((th - Math.PI / 2) / 0.25) ** 2)) : 1.18) * (1 + M.pucker * 0.6) * (1 - 0.2 * Jn);
+  }
+}
+// rest layout (neutral mouth) for features & colors
+mouthShape();
+for (let i = 0; i < NL; i++) for (let j = 0; j <= SEG; j++) { const k = i * (SEG + 1) + j, off = PA[i] + PB[i] * LW[j]; restLX[k] = EX[j] + DX[j] * off; restLY[k] = EY[j] + DY[j] * off; featL[k] = featureZ(restLX[k], restLY[k]); if (i === NL - 1) { BX[j] = restLX[k]; BY[j] = restLY[k]; } }
+for (let r = 0; r < NS; r++) for (let j = 0; j <= SEG; j++) { const k = r * (SEG + 1) + j, f = SF[r]; restSX[k] = BX[j] + (OX[j] - BX[j]) * f; restSY[k] = BY[j] + (OY[j] - BY[j]) * f; featS[k] = featureZ(restSX[k], restSY[k]); }
+
+function gridIndex(rings) { const idx = []; for (let i = 0; i < rings - 1; i++) for (let j = 0; j < SEG; j++) { const a = i * (SEG + 1) + j, b = a + 1, c = a + SEG + 1, d = c + 1; idx.push(a, c, b, b, c, d); } return idx; }
+const lipGeo = new THREE.BufferGeometry(), skinGeo = new THREE.BufferGeometry();
+lipGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(LC * 3), 3));
+skinGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SC * 3), 3));
+lipGeo.setIndex(gridIndex(NL)); skinGeo.setIndex(gridIndex(NS));
+{ const lu = new Float32Array(LC * 2), su = new Float32Array(SC * 2);
+  for (let i = 0; i < NL; i++) for (let j = 0; j <= SEG; j++) { const k = i * (SEG + 1) + j; lu[k * 2] = j / SEG * 10; lu[k * 2 + 1] = i / (NL - 1); }
+  for (let k = 0; k < SC; k++) { su[k * 2] = restSX[k] * 1.6; su[k * 2 + 1] = restSY[k] * 1.6; }
+  lipGeo.setAttribute('uv', new THREE.BufferAttribute(lu, 2)); skinGeo.setAttribute('uv', new THREE.BufferAttribute(su, 2)); }
+
+// colors
+const lipBase = new Float32Array(LC * 3), lipSauce = new Float32Array(LC), lipSauceCol = new Float32Array(LC * 3);
+{
+  const sc = new Float32Array(SC * 3), c = new THREE.Color(), skin = C('#e3a98f'), red = C('#e08680'), nos = C('#5a2a24'), fold = C('#c98a75'), mole = C('#3a1c16');
+  for (let k = 0; k < SC; k++) {
+    const x = restSX[k], y = restSY[k], r = Math.floor(k / (SEG + 1)), ax = Math.abs(x);
+    c.copy(skin).multiplyScalar(1 + 0.035 * fbm(x * 3, y * 3, .5, 3));
+    if (r < 3) c.lerp(red, (1 - r / 3) * 0.2);
+    c.lerp(red, 0.42 * Math.exp(-((ax - 1.4) ** 2) / 0.35 - ((y - 0.45) ** 2) / 0.45) + 0.1 * Math.exp(-(x * x) / 0.3 - ((y + 1.4) ** 2) / 0.2));
+    c.lerp(mole, clamp(1.4 * Math.exp(-((x - 0.92) ** 2) / 0.0016 - ((y - 0.62) ** 2) / 0.0016)));
+    const d = segDist(ax, y, 0.5, 1.45, 1.02, -0.1); c.lerp(fold, 0.35 * Math.exp(-(d * d) / 0.008));
+    c.lerp(nos, clamp(0.85 * Math.exp(-((ax - 0.2) ** 2) / 0.006 - ((y - 1.53) ** 2) / 0.0025)));
+    c.toArray(sc, k * 3);
+  }
+  skinGeo.setAttribute('color', new THREE.BufferAttribute(sc, 3));
+  const lip = C('#8e1832'), inner = C('#4a0d1a'), full = C('#b42e4c'), sk = C('#dc9c88'), liner = C('#8c1f3a');
+  for (let i = 0; i < NL; i++) for (let j = 0; j <= SEG; j++) {
+    const k = i * (SEG + 1) + j, q = i / (NL - 1);
+    c.copy(lip);
+    if (q < 0.3) c.lerp(inner, (0.3 - q) / 0.3 * 0.9);
+    c.lerp(full, Math.exp(-((q - 0.55) ** 2) / 0.02) * 0.45);
+    c.lerp(liner, Math.exp(-((q - 0.88) ** 2) / 0.002) * 0.45);
+    if (q > 0.92) c.lerp(sk, smooth(0.92, 1, q) * 0.55);
+    c.multiplyScalar(1 - 0.08 * Math.pow(Math.abs(Math.sin(j * 1.9 + noise3(j * .3, i * .2, 3) * 4)), 5) + 0.04 * noise3(j * .2, i * .3, 8));
+    c.toArray(lipBase, k * 3);
+  }
+  lipGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(lipBase), 3));
+}
+const skinBase = Float32Array.from(skinGeo.attributes.color.array), skinRes = new Float32Array(SC), skinResCol = new Float32Array(SC * 3);
+skinGeo.setAttribute('wet', new THREE.BufferAttribute(new Float32Array(SC), 1)); lipGeo.setAttribute('wet', new THREE.BufferAttribute(new Float32Array(LC), 1));
+function wetPatch(m, wr) {
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float wet;\nvarying float vWet;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWet = wet;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWet;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(1.0, 0.9, vWet);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, ' + wr.toFixed(2) + ', vWet);');
+  };
+}
+function refreshSkin() {
+  const a = skinGeo.attributes.color.array, w = skinGeo.attributes.wet.array;
+  for (let k = 0; k < SC; k++) { const s = Math.min(0.8, skinRes[k]); for (let c = 0; c < 3; c++) a[k * 3 + c] = lerp(skinBase[k * 3 + c], skinResCol[k * 3 + c], s); w[k] = Math.min(1, skinRes[k] * 1.7); }
+  skinGeo.attributes.color.needsUpdate = skinGeo.attributes.wet.needsUpdate = true;
+}
+// smear food / slime onto the skin around the mouth (lips, corners, chin)
+function addFaceMess(col, amt) {
+  if (amt <= 0) return; const sd = rand(0, 100);
+  for (let k = 0; k < SC; k++) {
+    if (k / (SEG + 1) > 24) break;
+    const x = restSX[k], y = restSY[k], d = Math.hypot(x / 1.2, (y + 0.25) / (y < -0.25 ? 1.25 : 0.6)), mask = smooth(1.3, 0.3, d);
+    if (mask <= 0) continue;
+    const n = fbm(x * 2.4 + sd, y * 2.4, sd, 3) * 1.7 + mask * 0.8 - 0.7 + (y < 0 ? 0.15 : 0); if (n <= 0) continue;
+    const a = amt * clamp(n * 2) * mask, t = a / (skinRes[k] + a + 1e-4);
+    skinResCol[k * 3] = lerp(skinResCol[k * 3], col.r, t); skinResCol[k * 3 + 1] = lerp(skinResCol[k * 3 + 1], col.g, t); skinResCol[k * 3 + 2] = lerp(skinResCol[k * 3 + 2], col.b, t);
+    skinRes[k] = Math.min(1.3, skinRes[k] + a);
+  }
+  refreshSkin();
+}
+function refreshLipColors() {
+  const a = lipGeo.attributes.color.array;
+  for (let k = 0; k < LC; k++) { const s = Math.min(0.45, lipSauce[k] * 0.6); for (let c = 0; c < 3; c++) a[k * 3 + c] = lerp(lipBase[k * 3 + c], lipSauceCol[k * 3 + c], s); }
+  const w = lipGeo.attributes.wet.array; for (let k = 0; k < LC; k++) w[k] = Math.min(1, lipSauce[k] * 1.5);
+  lipGeo.attributes.color.needsUpdate = lipGeo.attributes.wet.needsUpdate = true;
+}
+function addLipSauce(col, amt) {
+  if (amt <= 0) return; const sd = rand(0, 100);
+  for (let i = 3; i < NL - 1; i++) for (let j = 0; j <= SEG; j++) {
+    const k = i * (SEG + 1) + j, m = noise3(j * 0.09, i * 0.22, sd) + (LOW[j] ? 0.2 : -0.1) + 0.2 * AS[j] - 0.25 * Math.abs(i / (NL - 1) - 0.45);
+    if (m <= 0) continue; const a = amt * clamp(m * 2.5);
+    const t = a / (lipSauce[k] + a + 1e-4); for (let c = 0; c < 3; c++) lipSauceCol[k * 3 + c] = lerp(lipSauceCol[k * 3 + c], [col.r, col.g, col.b][c], t);
+    lipSauce[k] = Math.min(1.2, lipSauce[k] + a);
+  }
+  refreshLipColors();
+}
+const skinMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.46, sheen: 0.6, sheenColor: C('#ffb4a2'), sheenRoughness: 0.5, clearcoat: 0.12, clearcoatRoughness: 0.45, bumpMap: poreTex, bumpScale: 0.14, envMapIntensity: 0.5 });
+const lipMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.28, sheen: 0.15, sheenColor: C('#ff6f88'), sheenRoughness: 0.35, clearcoat: 0.85, clearcoatRoughness: 0.08, bumpMap: lipTex, bumpScale: 0.3, envMapIntensity: 1.1 });
+wetPatch(skinMat, 0.1); wetPatch(lipMat, 0.06);
+const lipMesh = new THREE.Mesh(lipGeo, lipMat), skinMesh = new THREE.Mesh(skinGeo, skinMat);
+{ // long hair falling past both sides of the face
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512; const g = cv.getContext('2d');
+  g.fillStyle = '#24130e'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 900; i++) { const x = Math.random() * 512, l = Math.random(); g.strokeStyle = l > .8 ? 'rgba(150,96,62,.55)' : l > .5 ? 'rgba(92,56,36,.5)' : 'rgba(10,5,3,.5)'; g.lineWidth = rand(0.6, 2.2);
+    g.beginPath(); g.moveTo(x, -10); for (let y = 0; y <= 522; y += 26) g.lineTo(x + Math.sin(y * 0.012 + i) * 6, y); g.stroke(); }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 1.5); tex.anisotropy = 4;
+  const mat = new THREE.MeshPhysicalMaterial({ map: tex, bumpMap: tex, bumpScale: 1.2, roughness: 0.4, sheen: 1, sheenColor: C('#c08a60'), sheenRoughness: 0.3, clearcoat: 0.25, clearcoatRoughness: 0.4, side: THREE.DoubleSide });
+  const U = 40, V = 70;
+  for (const side of [1, -1]) {
+    const pos = new Float32Array((U + 1) * (V + 1) * 3), uv = new Float32Array((U + 1) * (V + 1) * 2), idx = [];
+    for (let v = 0; v <= V; v++) for (let u = 0; u <= U; u++) {
+      const y = lerp(4.2, -3.8, v / V), a0 = 1.02 + 0.22 * smooth(1.6, -0.6, y), a = lerp(a0, 2.9, u / U), k = v * (U + 1) + u;
+      let r = HEAD_R + 0.3 + 0.18 * smooth(0, 0.3, u / U) + 0.55 * smooth(-1.2, -3.8, y) + 0.05 * Math.sin(y * 3.1 + u * 0.7) + 0.025 * noise3(u * 0.4, y * 2, side);
+      if (u < 3) r -= (3 - u) * 0.06;
+      pos[k * 3] = side * r * Math.sin(a); pos[k * 3 + 1] = y; pos[k * 3 + 2] = r * Math.cos(a) - HEAD_R - 0.02 * y * y;
+      uv[k * 2] = u / U; uv[k * 2 + 1] = v / V;
+    }
+    for (let v = 0; v < V; v++) for (let u = 0; u < U; u++) { const a = v * (U + 1) + u, b = a + 1, c = a + U + 1, d = c + 1; if (side > 0) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const hair = new THREE.Mesh(geo, mat); hair.castShadow = hair.receiveShadow = true; scene.add(hair);
+  }
+}
+for (const m of [lipMesh, skinMesh]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
+
+function updateFace() {
+  mouthShape();
+  const lp = lipGeo.attributes.position.array, sp = skinGeo.attributes.position.array;
+  for (let i = 0; i < NL; i++) for (let j = 0; j <= SEG; j++) {
+    const k = i * (SEG + 1) + j, off = PA[i] + PB[i] * LW[j];
+    const x = EX[j] + DX[j] * off, y = EY[j] + DY[j] * off;
+    let z = featL[k] + PZ[i] * BUL[j] + M.pucker * 0.18 * smooth(0, 0.4, PB[i] + 0.2) + cheekZ(x, y) - 0.16 * DEL[j];
+    if (i === NL - 1) { BX[j] = x; BY[j] = y; }
+    wrapTo(x, y, z, lp, k * 3);
+  }
+  for (let r = 0; r < NS; r++) {
+    const f = SF[r], g = 1 - smooth(0.3, 0.75, f), ex = g - (1 - f);
+    for (let j = 0; j <= SEG; j++) {
+      const k = r * (SEG + 1) + j;
+      let x = BX[j] + (OX[j] - BX[j]) * f, y = BY[j] + (OY[j] - BY[j]) * f;
+      let zx = 0;
+      if (LOW[j]) { y -= DEL[j] * ex; x += M.jawX * Math.pow(AS[j], 0.85) * ex; zx = -0.16 * DEL[j] * g; }
+      wrapTo(x, y, featS[k] + cheekZ(x, y) + zx, sp, k * 3);
+    }
+  }
+  lipGeo.attributes.position.needsUpdate = skinGeo.attributes.position.needsUpdate = true;
+  lipGeo.computeVertexNormals(); skinGeo.computeVertexNormals();
+  const ln = lipGeo.attributes.normal.array, sn = skinGeo.attributes.normal.array;
+  for (let j = 0; j <= SEG; j++) { // stitch seam normals
+    const a = ((NL - 1) * (SEG + 1) + j) * 3, b = j * 3;
+    for (let c = 0; c < 3; c++) { const v = (ln[a + c] + sn[b + c]) * .5; ln[a + c] = sn[b + c] = v; }
+  }
+  for (const [arr, rings] of [[ln, NL], [sn, NS]]) for (let i = 0; i < rings; i++) { const a = i * (SEG + 1) * 3, b = a + SEG * 3; for (let c = 0; c < 3; c++) { const v = (arr[a + c] + arr[b + c]) * .5; arr[a + c] = arr[b + c] = v; } }
+}
+const upperEdgeY = x => MS.up * Math.pow(Math.max(0, 1 - (x / MS.w) ** 2), 0.4);
+const lowerEdgeY = x => -MS.lo * Math.pow(Math.max(0, 1 - (x / MS.w) ** 2), 0.4);
+function lipPoint(x, upper, out) { const y = upper ? upperEdgeY(x) : lowerEdgeY(x); const a = [0, 0, 0]; wrapTo(x, y, featureZ(x, 0) + 0.1, a, 0); return out.set(a[0], a[1], a[2]); }
+function faceSurf(x, y, lift, out) { const a = [0, 0, 0]; wrapTo(x, y, featureZ(x, y) + cheekZ(x, y) + lift, a, 0); return out.set(a[0], a[1], a[2]); }
+
+/* ---------------- teeth, gums, tongue, cavity ---------------- */
+function makeArch(A, B, z0) {
+  const tbl = [{ s: 0, x: 0, z: z0, nx: 0, nz: 1 }]; let s = 0, px = 0, pz = z0;
+  for (let i = 1; i <= 200; i++) { const ph = i / 200 * Math.PI / 2, x = A * Math.sin(ph), z = z0 - B * (1 - Math.cos(ph)); s += Math.hypot(x - px, z - pz); px = x; pz = z; const nx = B * Math.sin(ph), nz = A * Math.cos(ph), l = Math.hypot(nx, nz); tbl.push({ s, x, z, nx: nx / l, nz: nz / l }); }
+  const Q = s;
+  return sq => { if (sq >= Q) return { x: A, z: z0 - B - (sq - Q), nx: 1, nz: 0 }; let i = 1; while (tbl[i].s < sq) i++; const a = tbl[i - 1], b = tbl[i], t = (sq - a.s) / (b.s - a.s); return { x: lerp(a.x, b.x, t), z: lerp(a.z, b.z, t), nx: lerp(a.nx, b.nx, t), nz: lerp(a.nz, b.nz, t) }; };
+}
+function toothGeo(sp, upper) {
+  const g = new THREE.SphereGeometry(1, 22, 16), p = g.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
+  const ivory = C('#efe2c6'), tipC = C('#e3e9ec'), base = C('#d9c49b');
+  for (let i = 0; i < p.count; i++) {
+    const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
+    const sx = Math.sign(vx) * Math.pow(Math.abs(vx), 0.6), sy = Math.sign(vy) * Math.pow(Math.abs(vy), 0.45), sz = Math.sign(vz) * Math.pow(Math.abs(vz), 0.85);
+    const tip = clamp((1 - sy) / 2);
+    let X = sx * sp.w / 2, Y = sy * sp.h / 2, Z = sz * sp.t / 2;
+    if (sp.type === 'inc') Z *= 1 - 0.62 * Math.pow(tip, 1.5);
+    if (sp.type === 'can') { X *= 1 - 0.68 * Math.pow(tip, 2); Z *= 1 - 0.4 * tip; Y -= 0.035 * Math.pow(tip, 3) * (1 - Math.abs(sx)); }
+    if ((sp.type === 'pre' || sp.type === 'mol') && sy < -0.75) Y += 0.025 * Math.cos(sx * 4.7) * Math.cos(sz * 4.7);
+    if (sy > 0) { X *= 1 - 0.25 * sy; Z *= 1 - 0.2 * sy; }
+    if (sp.type === 'inc' && sy < -0.85 && sz > 0) Z -= 0.01;
+    p.setXYZ(i, X, Y, Z);
+    c.copy(ivory).lerp(tipC, Math.pow(tip, 3) * 0.7).lerp(base, smooth(0.3, 1, sy) * 0.6).multiplyScalar(0.96 + rand(0, 0.06));
+    c.toArray(col, i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  if (!upper) g.rotateZ(Math.PI);
+  g.computeVertexNormals(); return g;
+}
+const toothMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08, sheen: 0.3, sheenColor: C('#ffffff'), envMapIntensity: 0.9 });
+const gumMat = new THREE.MeshPhysicalMaterial({ color: '#c45e6c', roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.15, envMapIntensity: 0.8 });
+function buildRow(specs, upper, A, B, z0, tipY) {
+  const arch = makeArch(A, B, z0), geos = []; let s = 0; const gumPts = [];
+  specs.forEach((sp, k) => {
+    s += k === 0 ? sp.w / 2 : specs[k - 1].w / 2 + 0.01 + sp.w / 2;
+    const a = arch(s);
+    for (const side of [1, -1]) {
+      const g = toothGeo(sp, upper);
+      g.rotateZ(rand(-0.03, 0.03)); g.rotateY(Math.atan2(a.nx * side, a.nz) + rand(-0.04, 0.04));
+      g.translate(a.x * side, upper ? tipY + sp.h / 2 : tipY - sp.h / 2, a.z); geos.push(g);
+    }
+  });
+  const total = s + specs[specs.length - 1].w / 2;
+  for (let i = 0; i <= 40; i++) { const u = i / 40 * 2 - 1, a = arch(Math.abs(u) * total); gumPts.push(new V3(a.x * Math.sign(u || 1) + a.nx * Math.sign(u || 1) * 0.02, upper ? tipY + 0.31 : tipY - 0.29, a.z + a.nz * 0.03)); }
+  const grp = new THREE.Group();
+  const teeth = new THREE.Mesh(mergeGeometries(geos), toothMat); teeth.castShadow = teeth.receiveShadow = true;
+  const gum = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gumPts), 90, 0.09, 10), gumMat); gum.receiveShadow = true;
+  grp.add(teeth, gum); return grp;
+}
+const UPPER_SPEC = [{ w: .29, h: .36, t: .22, type: 'inc' }, { w: .22, h: .31, t: .2, type: 'inc' }, { w: .25, h: .345, t: .26, type: 'can' }, { w: .24, h: .28, t: .3, type: 'pre' }, { w: .235, h: .27, t: .3, type: 'pre' }, { w: .34, h: .24, t: .36, type: 'mol' }];
+const LOWER_SPEC = [{ w: .19, h: .3, t: .18, type: 'inc' }, { w: .2, h: .31, t: .19, type: 'inc' }, { w: .23, h: .34, t: .24, type: 'can' }, { w: .24, h: .28, t: .28, type: 'pre' }, { w: .24, h: .27, t: .29, type: 'pre' }, { w: .37, h: .24, t: .36, type: 'mol' }];
+const upperTeeth = buildRow(UPPER_SPEC, true, ARCH_A, ARCH_B, Z0, UPPER_TIP); scene.add(upperTeeth);
+const jaw = new THREE.Group(); scene.add(jaw);
+jaw.add(buildRow(LOWER_SPEC, false, 0.64, 0.7, Z0 - 0.07, 0.0));
+const tongueMat = new THREE.MeshPhysicalMaterial({ color: '#c05666', roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.25, sheen: 0.4, sheenColor: C('#ff9aa8'), emissive: C('#2a0508') });
+const tongueGeo = new THREE.SphereGeometry(1, 48, 28);
+{ const p = tongueGeo.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (y > 0) y -= 0.18 * Math.exp(-(x * x) / 0.02) * y; const n = 1 + 0.03 * noise3(x * 9, y * 9, z * 9); p.setXYZ(i, x * 0.5 * n, y * 0.16 * n, z * 0.55 * n); } tongueGeo.computeVertexNormals(); }
+const tongue = new THREE.Mesh(tongueGeo, tongueMat); const tongueHome = new V3(0, -0.2, -0.92); tongue.position.copy(tongueHome); jaw.add(tongue);
+const cavity = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), new THREE.MeshStandardMaterial({ color: '#3a0b10', roughness: 0.55, side: THREE.BackSide, emissive: C('#1a0306') }));
+cavity.scale.set(0.95, 0.8, 0.65); cavity.position.set(0, -0.25, -0.78); scene.add(cavity);
+
+/* =====================================================================
+   FOOD — dense sphere meshes reshaped into each dish. Bites carve the
+   mesh: vertices inside the mouth collapse onto the teeth line, and get
+   recoloured with the food's cross-section.
+   ===================================================================== */
+const sphereCache = {};
+function baseSphere(detail) { if (!sphereCache[detail]) { let g = new THREE.IcosahedronGeometry(1, detail); g.deleteAttribute('normal'); g.deleteAttribute('uv'); sphereCache[detail] = mergeVertices(g); } return sphereCache[detail].clone(); }
+let AUX = 0;
+function marchShape(part, d, o) {
+  const c = part.center, a = part.aniso; let dx = d.x * a[0], dy = d.y * a[1], dz = d.z * a[2]; const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l;
+  const st = part.step || 0.025, tm = part.tMax || 2.4; let t = st;
+  while (t < tm && part.inside(o.set(c.x + dx * t, c.y + dy * t, c.z + dz * t))) t += st;
+  let lo = t - st, hi = Math.min(t, tm);
+  for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (part.inside(o.set(c.x + dx * m, c.y + dy * m, c.z + dz * m))) lo = m; else hi = m; }
+  o.set(c.x + dx * lo, c.y + dy * lo, c.z + dz * lo);
+}
+function buildFoodGeo(def) {
+  const out = [];
+  for (const part of def.parts) {
+    const g = baseSphere(part.detail || def.detail || 44), pos = g.attributes.position, n = pos.count;
+    const col = new Float32Array(n * 3), wet = new Float32Array(n), d = new V3(), o = new V3(), c = new THREE.Color();
+    for (let i = 0; i < n; i++) {
+      d.fromBufferAttribute(pos, i).normalize();
+      if (part.shape) part.shape(d, o); else marchShape(part, d, o);
+      pos.setXYZ(i, o.x, o.y, o.z);
+      wet[i] = def.surface(o, c, d) || 0; c.toArray(col, i * 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('wet', new THREE.BufferAttribute(wet, 1)); out.push(g);
+  }
+  const geo = out.length > 1 ? mergeGeometries(out) : out[0]; geo.computeVertexNormals(); return geo;
+}
+function foodMaterial(def) {
+  const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: def.rough ?? 0.6, clearcoat: def.clearcoat ?? 0, clearcoatRoughness: def.ccRough ?? 0.3, sheen: def.sheen ?? 0, sheenColor: C(def.sheenColor || '#ffffff'), sheenRoughness: 0.5, envMapIntensity: def.env ?? 0.7 });
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float wet;\nvarying float vWet;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWet = wet;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWet;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(1.0, 0.88, vWet);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.1, vWet);');
+  };
+  return m;
+}
+
+/* ---- dish definitions ---- */
+const CH = { crust: C('#b5661e'), light: C('#e6a650'), dark: C('#6b3510'), spot: C('#4e260b'), meat: C('#ecc9aa'), pink: C('#dea08a'), fiber: C('#c99a78'), coat: C('#d9963f') };
+const chickenR = x => 0.36 + 0.34 * smooth(-0.8, 0.5, x);
+const PZC = { cheese: C('#f5c74e'), brown: C('#d98c2a'), pep: C('#a3261a'), pepD: C('#6d140c'), crust: C('#cf8c3e'), crustD: C('#8f5420'), bottom: C('#d9a35e'), char: C('#5d3a1c'), dough: C('#f0d6a0'), sauce: C('#b5301c') };
+const PEP = [[0.5, 0.02], [0.05, 0.17], [-0.02, -0.19], [-0.44, 0.08], [-0.5, -0.32], [-0.4, 0.42]];
+const PZ_TIP = 1.0, PZ_HA = 0.33;
+const pzMid = r => -0.1 * (1 - smooth(0, 1, r));
+const pzHalf = r => { let h = 0.07 + 0.11 * smooth(1.55, 1.78, r); if (r > 1.82) h *= Math.sqrt(Math.max(0, 1 - ((r - 1.82) / 0.13) ** 2)); return h; };
+const pepAt = (x, z) => { for (const [px, pz] of PEP) { const d = Math.hypot(x - px, z - pz); if (d < 0.17) return 1 - d / 0.17; } return 0; };
+const TGC = { candy: C('#b30d1c'), hi: C('#e0505a'), seed: C('#e9c25a'), core: C('#f7dcd6'), red: C('#d8263c'), shell: C('#e5402e') };
+const BERRIES = [[-0.95, 0.44], [0, 0.46], [0.95, 0.43]];
+const SEEDS = []; for (let i = 0; i < 90; i++) { const y = 1 - (i + 0.5) / 90 * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996; if (y < 0.72) SEEDS.push(new V3(Math.cos(a) * r, y, Math.sin(a) * r)); }
+const BG = { top: C('#a9581a'), side: C('#d99448'), under: C('#e3ad66'), seed: C('#f3e5c2'), l1: C('#4f9a2e'), l2: C('#a3d660'), cheese: C('#f2a51a'), patty: C('#3a1c0f'), patty2: C('#5e3019'), bot: C('#cf883c'), botU: C('#a9622a'), crumb: C('#f1d8a6'), crumb2: C('#d9b27a'), pIn: C('#6b3a22'), fat: C('#a5745a'), lIn: C('#8fcf5a') };
+const SESAME = []; for (let i = 0; i < 46; i++) { const a = i * 2.399, r = 0.9 * Math.sqrt((i + 0.5) / 46); SESAME.push([r * Math.cos(a), r * Math.sin(a), (i * 1.7) % Math.PI]); }
+const bunTopIn = (r, y) => y >= 0.12 && y <= 0.98 && Math.pow(r / 1.07, 2.4) + ((y - 0.12) / 0.86) ** 2 < 1;
+const lettuceIn = (r, a, y) => { const wl = 0.03 * Math.sin(a * 11 + 1) + 0.015 * Math.sin(a * 23); return y > 0.035 + wl && y < 0.175 + wl && r < 1.15 + 0.07 * Math.sin(a * 7) + 0.03 * Math.sin(a * 17 + 2); };
+const cheeseIn = (x, z, r, y) => { const ca = Math.cos(0.35), sa = Math.sin(0.35), u = Math.abs(x * ca - z * sa), v = Math.abs(x * sa + z * ca); if (Math.max(u, v) > 1.0) return false; const dr = 0.32 * smooth(1.0, 1.4, r); return y > 0.005 - dr && y < 0.065 - dr; };
+const pattyIn = (r, a, y) => { const R = 1.1 + 0.04 * Math.sin(a * 5 + .5) + 0.025 * Math.sin(a * 13); return ((y + 0.11) / 0.135) ** 4 + (r / R) ** 8 < 1; };
+const botBunIn = (r, y) => (r / 1.04) ** 4 + Math.abs((y + 0.42) / 0.2) ** 3 < 1;
+function burgerLayer(p) { const r = Math.hypot(p.x, p.z), a = Math.atan2(p.z, p.x), y = p.y; if (cheeseIn(p.x, p.z, r, y)) return 2; if (lettuceIn(r, a, y)) return 1; if (pattyIn(r, a, y)) return 3; if (bunTopIn(r, y)) return 0; if (botBunIn(r, y)) return 4; return -1; }
+const WM_D = 0.95, WM_R = 1.85, WM_HA = 0.44;
+const WMC = { rind: C('#2f6b23'), rindD: C('#163a13'), green: C('#3d7a2a'), pale: C('#d6e5ad'), pinkW: C('#f4b0a0'), red: C('#ec3d4a'), deep: C('#d4192f'), seed: C('#1b100b') };
+const WM_SEEDS = []; for (let i = 0; i < 90; i++) { const al = rand(-0.38, 0.38), rho = rand(0.72, 1.42); WM_SEEDS.push([WM_D - rho * Math.cos(al), rho * Math.sin(al), rand(-0.23, 0.23), al]); }
+const MO = { pow: C('#f3ede6'), white: C('#fffcf7'), blush: C('#f2d3d3'), mochi: C('#f6efe6'), anko: C('#4b1e22'), anko2: C('#6a2e30'), core: C('#f6dcd8'), red: C('#d3263a') };
+const moE = p => (Math.hypot(p.x, p.z) / 0.95) ** 2.2 + ((p.y + 0.05) / 0.62) ** 2;
+
+const DISHES = [
+  { id: 'chicken', name: 'Crispy fried chicken', grams: 240, texture: 'crispy', detail: 46, rot: [0.3, 0, 0.15],
+    parts: [{ shape(d, o) { const L = 1.2, R = chickenR(d.x); const px = L * d.x, py = R * d.y, pz = R * d.z;
+      const disp = 0.035 * fbm(px * 4.2, py * 4.2, pz * 4.2, 4) + 0.042 * Math.pow(1 - Math.abs(noise3(px * 8.5 + 3, py * 8.5, pz * 8.5)), 3) + 0.01 * noise3(px * 22, py * 22, pz * 22);
+      const k = smooth(-0.95, -0.7, d.x); AUX = disp * k; o.set(px + d.x * AUX, py + d.y * AUX, pz + d.z * AUX); } }],
+    surface(p, c) { const n = noise3(p.x * 3, p.y * 3, p.z * 3); mixC(c, CH.crust, CH.light, (AUX - 0.012) * 16 + n * 0.3); if (n > 0.38) c.lerp(CH.spot, 0.35); if (AUX < 0.004) c.lerp(CH.dark, 0.45); return 0.12; },
+    inner(p, c) { const xn = clamp(p.x / 1.2, -1, 1), R = chickenR(xn) * Math.sqrt(Math.max(0, 1 - xn * xn)), r = Math.hypot(p.y, p.z);
+      if (r > R - 0.055) { mixC(c, CH.coat, CH.light, noise3(p.x * 20, p.y * 20, p.z * 20) * 0.5 + 0.3); return; }
+      mixC(c, CH.meat, CH.fiber, smooth(-0.1, 0.6, noise3(p.x * 2.5, p.y * 26, p.z * 26) + 0.4 * noise3(p.x * 5, p.y * 5, p.z * 5))); if (r < 0.2) c.lerp(CH.pink, (0.2 - r) / 0.2 * 0.8); },
+    extras() { const m = new THREE.MeshPhysicalMaterial({ color: '#efe5cf', roughness: 0.45, clearcoat: 0.3 }); const g = new THREE.Group();
+      const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.1, 0.8, 20), m); sh.rotation.z = Math.PI / 2; sh.position.x = -1.45;
+      const k1 = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 14), m); k1.position.set(-1.84, 0.06, 0); const k2 = k1.clone(); k2.position.set(-1.84, -0.07, 0.03); g.add(sh, k1, k2); return [g]; },
+    rough: 0.55, clearcoat: 0.3, ccRough: 0.35, env: 0.6, hardness: 0.35, crunches: 5, crack: 0, squishMin: 0.8, chewEase: 1,
+    juice: { color: '#f2cf73', n: 12 }, crumbs: { colors: ['#c47a2c', '#e0a04a', '#8a4a16'], n: 42, size: 0.03 }, sauce: { color: '#d89234', amt: 0.18, grease: 0.5 },
+    palette: ['#c47a2c', '#f0d5bf', '#e0a04a', '#e6c3ad'],
+    words: { snap: ['CRUNCH!', 'KRSSHH', 'CRACKLE'], sink: ['krk', 'crk', 'tk'], chew: ['crnch', 'krsh', 'crk crk'] } },
+
+  { id: 'pizza', name: 'Pepperoni pizza slice', grams: 190, texture: 'cheesy', detail: 46, rot: [0.5, 0, 0.06],
+    parts: [{ center: new V3(0.05, -0.005, 0), aniso: [1, 0.07, 0.38], step: 0.025, tMax: 2.3,
+      inside(p) { const vx = PZ_TIP - p.x, r = Math.hypot(vx, p.z), al = Math.atan2(p.z, vx); if (vx < 0 || Math.abs(al) > PZ_HA || r > 1.95) return false;
+        const m = pzMid(r), h = pzHalf(r), top = m + h + (r < 1.55 ? 0.024 * Math.min(1, pepAt(p.x, p.z) * 6) + 0.01 * noise3(p.x * 7, 0, p.z * 7) : 0); return p.y < top && p.y > m - h; } }],
+    surface(p, c) { const vx = PZ_TIP - p.x, r = Math.hypot(vx, p.z), m = pzMid(r), h = pzHalf(r), n = noise3(p.x * 6, p.y * 6, p.z * 6);
+      if (r > 1.55) { mixC(c, PZC.crust, PZC.crustD, n * 0.8 + 0.3 * smooth(1.6, 1.9, r)); return 0; }
+      if (p.y > m + h - 0.012) { const pe = pepAt(p.x, p.z); if (pe > 0) { mixC(c, PZC.pepD, PZC.pep, smooth(0, 0.3, pe)); if (n > 0.3) c.lerp(PZC.brown, 0.3); return 0.55; } mixC(c, PZC.cheese, PZC.brown, smooth(0.15, 0.6, fbm(p.x * 4, 1, p.z * 4, 3) + 0.2)); return 0.4; }
+      if (p.y < m - h + 0.012) { mixC(c, PZC.bottom, PZC.char, smooth(0.35, 0.7, noise3(p.x * 5, 2, p.z * 5) + 0.3)); return 0; }
+      this.inner(p, c); return 0.3; },
+    inner(p, c) { const vx = PZ_TIP - p.x, r = Math.hypot(vx, p.z), m = pzMid(r), h = pzHalf(r), hn = (p.y - (m - h)) / (2 * h);
+      if (r > 1.55) { c.copy(PZC.dough).multiplyScalar(noise3(p.x * 18, p.y * 18, p.z * 18) > 0.35 ? 0.8 : 1); return; }
+      if (hn < 0.5) c.copy(PZC.dough); else if (hn < 0.64) c.copy(PZC.sauce); else if (hn > 0.86 && pepAt(p.x, p.z) > 0) c.copy(PZC.pep); else c.copy(PZC.cheese); },
+    rough: 0.5, clearcoat: 0.35, ccRough: 0.3, hardness: 0.15, crunches: 1, crack: 0, squishMin: 1, chewEase: 1.2,
+    strings: { color: '#f4c552', count: 6, r: 0.03, len: [0.9, 2.0] }, juice: { color: '#e88b2a', n: 6 }, crumbs: { colors: ['#d9a35e', '#cf8c3e'], n: 8, size: 0.025 },
+    sauce: { color: '#c8501e', amt: 0.45, grease: 0.75 }, palette: ['#f5c74e', '#b5301c', '#f0d6a0', '#a3261a'],
+    words: { snap: ['MMNF', 'STRETCH', 'CHOMP'], sink: ['mmm'], chew: ['mnch', 'smk', 'nom'] } },
+
+  { id: 'tanghulu', name: 'Candied strawberry tanghulu', grams: 140, texture: 'candy', rot: [0.15, 0, 0],
+    parts: BERRIES.map(([cx, R]) => ({ detail: 30, shape(d, o) {
+      let r = R * (1 + 0.16 * d.y); let y = d.y * r * 1.12; if (d.y < 0) y *= 1 + 0.25 * d.y * d.y;
+      let best = -1; for (const s of SEEDS) { const dt = s.x * d.x + s.y * d.y + s.z * d.z; if (dt > best) best = dt; }
+      const ang = Math.acos(clamp(best, -1, 1)); AUX = ang; const dim = ang < 0.07 ? -0.012 * (1 - ang / 0.07) ** 2 : 0;
+      const drip = 0.02 * smooth(-0.6, -0.98, d.y) * (0.5 + noise3(d.x * 4 + cx, 0, d.z * 4));
+      o.set(cx + d.x * (r + dim), y + d.y * (dim + drip), d.z * (r + dim)); } })),
+    surface(p, c, d) { c.copy(TGC.candy).multiplyScalar(0.85 + 0.25 * noise3(p.x * 5, p.y * 5, p.z * 5)); if (AUX < 0.03) c.lerp(TGC.seed, 0.55); if (d.y > 0.72) c.lerp(TGC.hi, smooth(0.72, 0.95, d.y) * 0.7); return 0; },
+    inner(p, c) { let bi = 0, bd = 1e9; BERRIES.forEach(([cx], i) => { const dd = Math.abs(p.x - cx); if (dd < bd) { bd = dd; bi = i; } });
+      const [cx, R] = BERRIES[bi], dn = Math.hypot(p.x - cx, p.y, p.z) / R;
+      if (dn > 0.93) { c.copy(TGC.shell); return; } mixC(c, TGC.core, TGC.red, smooth(0.15, 0.8, dn + 0.12 * noise3(p.x * 8, p.y * 8, p.z * 8))); },
+    extras() { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 3.2, 12), new THREE.MeshStandardMaterial({ color: '#d9b77a', roughness: 0.7 })); s.rotation.z = Math.PI / 2; s.position.x = -0.45; return [s]; },
+    rough: 0.1, clearcoat: 1, ccRough: 0.03, env: 1.3, hardness: 0.5, crunches: 0, crack: 0.33, squishMin: 0.9, chewEase: 0.9,
+    juice: { color: '#d0142c', n: 18 }, shards: { color: '#e2341f', n: 26 }, crumbs: { colors: ['#e2341f'], n: 6, size: 0.02 }, sauce: { color: '#c8102a', amt: 0.35, grease: 0.9 },
+    palette: ['#d8263c', '#f7dcd6', '#b30d1c', '#e5402e'],
+    words: { snap: ['CRACK!', 'KSSHH', 'CRNCH'], sink: ['tk..', 'krr'], chew: ['crnch', 'crk', 'tk tk'], crack: ['CRACK!', 'SHATTER'] } },
+
+  { id: 'burger', name: 'Double-cheese burger', grams: 380, texture: 'soft', detail: 42, rot: [0.12, 0, 0.0],
+    parts: [{ center: new V3(0, -0.1, 0), aniso: [1, 0.75, 1], step: 0.025, tMax: 1.7, inside: p => burgerLayer(p) >= 0 }],
+    surface(p, c) { const q = p.clone().multiplyScalar(0.985); q.y = lerp(-0.1, p.y, 0.985); const L = burgerLayer(q), n = noise3(p.x * 5, p.y * 5, p.z * 5);
+      if (L === 0) { if (p.y < 0.17) { c.copy(BG.under); return 0; } mixC(c, BG.side, BG.top, smooth(0.25, 0.85, p.y) + n * 0.2);
+        for (const [sx, sz, a] of SESAME) { const dx = p.x - sx, dz = p.z - sz, u = dx * Math.cos(a) + dz * Math.sin(a), v = -dx * Math.sin(a) + dz * Math.cos(a); if ((u / 0.045) ** 2 + (v / 0.022) ** 2 < 1 && p.y > 0.35) { c.copy(BG.seed); break; } } return 0.05; }
+      if (L === 1) { mixC(c, BG.l1, BG.l2, n * 0.8 + 0.4); return 0.35; }
+      if (L === 2) { c.copy(BG.cheese).multiplyScalar(0.95 + n * 0.1); return 0.5; }
+      if (L === 3) { mixC(c, BG.patty, BG.patty2, n * 0.8 + 0.4); return 0.3; }
+      if (L === 4) { if (p.y < -0.58) { c.copy(BG.botU); return 0; } mixC(c, BG.bot, BG.side, n + 0.3); return 0; }
+      c.copy(BG.crumb); return 0; },
+    inner(p, c) { const L = burgerLayer(p), n = noise3(p.x * 16, p.y * 16, p.z * 16);
+      if (L === 3) { c.copy(n > 0.3 ? BG.fat : BG.pIn); return; } if (L === 2) { c.copy(BG.cheese); return; } if (L === 1) { c.copy(BG.lIn); return; }
+      mixC(c, BG.crumb, BG.crumb2, n > 0.25 ? 0.8 : 0.1); },
+    rough: 0.65, clearcoat: 0.15, ccRough: 0.4, hardness: 0.18, crunches: 0, crack: 0, squishMin: 0.62, chewEase: 1.1,
+    strings: { color: '#f2a51a', count: 2, r: 0.025, len: [0.6, 1.1] }, juice: { color: '#6a2d10', n: 12 }, crumbs: { colors: ['#e8c07a', '#f3e5c2', '#5ea53a'], n: 14, size: 0.03 },
+    sauce: { color: '#b5371c', amt: 0.5, grease: 0.6 }, palette: ['#f1d8a6', '#6b3a22', '#f2a51a', '#5ea53a', '#d99448'],
+    words: { snap: ['CHOMP', 'MMPHF', 'SQUISH'], sink: ['mmf'], chew: ['mnch', 'nom', 'smk'] } },
+
+  { id: 'melon', name: 'Ice-cold watermelon', grams: 450, texture: 'juicy', detail: 46, rot: [0.38, 0, 0.05],
+    parts: [{ center: new V3(0.0, 0, 0), aniso: [1, 0.6, 0.28], step: 0.025, tMax: 1.4,
+      inside(p) { const vx = p.x - WM_D, vy = p.y; if (-vx < 0) return false; if (Math.abs(Math.atan2(vy, -vx)) > WM_HA || Math.abs(p.z) > 0.27) return false; return vx * vx + vy * vy + p.z * p.z < WM_R * WM_R; } }],
+    surface(p, c) { const vx = p.x - WM_D, dl = WM_R - Math.hypot(vx, p.y, p.z);
+      if (dl < 0.015) { mixC(c, WMC.rind, WMC.rindD, smooth(-0.15, 0.15, noise3(p.x * 1.5, p.y * 7 + noise3(p.x, p.y, p.z) * 2, p.z * 1.5))); return 0.1; }
+      this.inner(p, c); return 0.75; },
+    inner(p, c) { const vx = p.x - WM_D, dl = WM_R - Math.hypot(vx, p.y, p.z);
+      if (dl < 0.06) { mixC(c, WMC.green, WMC.pale, dl / 0.06); return; } if (dl < 0.17) { mixC(c, WMC.pale, WMC.pinkW, (dl - 0.06) / 0.11); return; }
+      mixC(c, WMC.pinkW, WMC.red, smooth(0.17, 0.3, dl)).lerp(WMC.deep, smooth(0.4, 1.3, dl) * 0.7).multiplyScalar(1 + 0.12 * noise3(p.x * 25, p.y * 25, p.z * 25));
+      for (const [sx, sy, sz, al] of WM_SEEDS) { const dx = p.x - sx, dy = p.y - sy, dz = p.z - sz; if (Math.abs(dx) > 0.07 || Math.abs(dy) > 0.07) continue;
+        const ca = Math.cos(al), sa = Math.sin(al), u = -dx * ca + dy * sa, v = dx * sa + dy * ca; if ((u / 0.055) ** 2 + (v / 0.032) ** 2 + (dz / 0.03) ** 2 < 1) { c.copy(WMC.seed); return; } } },
+    rough: 0.45, clearcoat: 0.25, ccRough: 0.2, hardness: 0.1, crunches: 2, crack: 0, squishMin: 0.9, chewEase: 1.4,
+    juice: { color: '#ff3f55', n: 32 }, crumbs: { colors: ['#ec3d4a', '#f06a70'], n: 12, size: 0.035 }, sauce: { color: '#e0304a', amt: 0.22, grease: 0.9 },
+    palette: ['#ec3d4a', '#d4192f', '#f4b0a0', '#1b100b'],
+    words: { snap: ['SHLRP', 'CRUNCH', 'SQUELCH'], sink: ['shhk'], chew: ['slsh', 'squish', 'crnch'] } },
+
+  { id: 'mochi', name: 'Strawberry mochi', grams: 110, texture: 'chewy', detail: 40, rot: [0, 0, 0.1],
+    parts: [{ center: new V3(0, 0, 0), aniso: [1, 0.7, 1], step: 0.025, tMax: 1.2, inside: p => p.y > -0.52 && moE(p) < 1 + 0.02 * noise3(p.x * 4, p.y * 4, p.z * 4) }],
+    surface(p, c) { mixC(c, MO.pow, MO.white, smooth(0, 0.5, noise3(p.x * 6, p.y * 6, p.z * 6) + 0.1)); if (p.y > 0.3) c.lerp(MO.blush, smooth(0.3, 0.55, p.y) * 0.3); return 0; },
+    inner(p, c) { const e = moE(p); if (e > 0.62) { c.copy(MO.mochi); return; } if (e > 0.36) { c.copy(noise3(p.x * 30, p.y * 30, p.z * 30) > 0.2 ? MO.anko2 : MO.anko); return; } mixC(c, MO.core, MO.red, smooth(0.3, 0.95, e / 0.36)); },
+    rough: 0.78, sheen: 0.7, sheenColor: '#ffffff', hardness: 0.25, crunches: 0, crack: 0, squishMin: 0.7, chewEase: 0.8,
+    strings: { color: '#f6f0e6', count: 3, r: 0.055, len: [1.3, 2.3] }, juice: { color: '#d3263a', n: 5 }, crumbs: { colors: ['#ffffff', '#f3ede6'], n: 34, size: 0.012 },
+    sauce: { color: '#f4efe8', amt: 0.4, grease: -0.4 }, palette: ['#f6efe6', '#4b1e22', '#d3263a', '#f6dcd8'],
+    words: { snap: ['SQUISH', 'MMMPF', 'mochi~'], sink: ['mmm'], chew: ['chw', 'mnyum', 'smk'] } },
+];
+
+const DISH_GEO = [];
+const dishGeo = i => DISH_GEO[i] ||= buildFoodGeo(DISHES[i]);
+const THUMBS = [];
+let thumbR = null;
+function makeThumb(i) {
+  if (!thumbR) {
+    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(320, 240);
+    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
+    const sc = new THREE.Scene(), pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(r), 0.04).texture;
+    const k = new THREE.DirectionalLight(0xffe6d0, 2.6); k.position.set(3, 5, 4); const rl = new THREE.DirectionalLight(0xff9ab8, 1.2); rl.position.set(-4, 2, -3); sc.add(k, rl, new THREE.HemisphereLight(0xffffff, 0x302020, 0.6));
+    thumbR = { r, sc, cam: new THREE.PerspectiveCamera(28, 4 / 3, 0.1, 50) };
+  }
+  const def = DISHES[i], grp = new THREE.Group(), mesh = new THREE.Mesh(dishGeo(i), foodMaterial(def)); grp.add(mesh);
+  const extras = def.extras ? def.extras() : []; extras.forEach(e => grp.add(e));
+  const rot = def.rot || [0, 0, 0]; grp.quaternion.setFromAxisAngle(new V3(0, 1, 0), 0.6).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(rot[0] * 0.5, rot[1], rot[2])));
+  thumbR.sc.add(grp); const box = new THREE.Box3().setFromObject(grp), sph = box.getBoundingSphere(new THREE.Sphere()), cam = thumbR.cam;
+  cam.position.copy(sph.center).add(new V3(0.15, 0.55, 1).normalize().multiplyScalar(sph.radius / Math.sin(cam.fov * Math.PI / 360) * 0.6)); cam.lookAt(sph.center);
+  thumbR.r.render(thumbR.sc, cam); THUMBS[i] = thumbR.r.domElement.toDataURL('image/png');
+  thumbR.sc.remove(grp); mesh.material.dispose(); extras.forEach(e => e.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }));
+}
+function buildThumbs() { let i = 0; const next = () => { if (i < DISHES.length) { try { makeThumb(i); } catch (e) { console.error(e); } i++; renderDishList(); setTimeout(next, 60); } else if (thumbR) { thumbR.r.dispose(); thumbR.r.forceContextLoss(); thumbR = null; } }; setTimeout(next, 300); }
+
+class Food {
+  constructor(def) {
+    this.def = def; this.geo = dishGeo(DISHES.indexOf(def)).clone(); const n = this.n = this.geo.attributes.position.count;
+    this.rest = new Float32Array(this.geo.attributes.position.array); this.cut = new Uint8Array(n); this.cutN = new Float32Array(n * 3);
+    this.mesh = new THREE.Mesh(this.geo, foodMaterial(def)); this.mesh.castShadow = this.mesh.receiveShadow = true;
+    this.spin = new THREE.Group(); this.spin.add(this.mesh);
+    if (def.extras) for (const e of def.extras()) { e.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); this.spin.add(e); }
+    this.holder = new THREE.Group(); this.holder.add(this.spin); scene.add(this.holder);
+    const r = def.rot || [0, 0, 0]; this.spin.quaternion.setFromAxisAngle(new V3(0, 1, 0), Math.PI / 2).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0], r[1], r[2])));
+    this.V0 = this.V = this.volume(); this.lastCut = [];
+  }
+  volume() { const r = this.rest, ix = this.geo.index.array; let v = 0;
+    for (let i = 0; i < ix.length; i += 3) { const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3;
+      v += r[a] * (r[b + 1] * r[c + 2] - r[b + 2] * r[c + 1]) - r[a + 1] * (r[b] * r[c + 2] - r[b + 2] * r[c]) + r[a + 2] * (r[b] * r[c + 1] - r[b + 1] * r[c]); } return Math.abs(v / 6); }
+  normals() { this.geo.computeVertexNormals(); const N = this.geo.attributes.normal.array; for (let i = 0; i < this.n; i++) if (this.cut[i]) { N[i * 3] = this.cutN[i * 3]; N[i * 3 + 1] = this.cutN[i * 3 + 1]; N[i * 3 + 2] = this.cutN[i * 3 + 2]; } this.geo.attributes.normal.needsUpdate = true; }
+  resetDisplay() { this.geo.attributes.position.array.set(this.rest); this.geo.attributes.position.needsUpdate = true; this.normals(); }
+  dispose() { scene.remove(this.holder); this.holder.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); }
+}
+
+/* ---- bite pose, deformation and carving (all in mouth / world space) ---- */
+const _m = new THREE.Matrix4(), _mi = new THREE.Matrix4();
+function bitePose(food, sy, lim) {
+  const q = food.spin.quaternion, m = new THREE.Matrix4().compose(new V3(), q, new V3(1, sy, 1)), e = m.elements, R = food.rest, n = food.n;
+  const W = new Float32Array(n * 3); let zf = 1e9;
+  for (let i = 0; i < n; i++) { const x = R[i * 3], y = R[i * 3 + 1], z = R[i * 3 + 2];
+    const wx = e[0] * x + e[4] * y + e[8] * z, wy = e[1] * x + e[5] * y + e[9] * z, wz = e[2] * x + e[6] * y + e[10] * z; W[i * 3] = wx; W[i * 3 + 1] = wy; W[i * 3 + 2] = wz; if (wz < zf) zf = wz; }
+  let x0 = 0, y0 = 0, c0 = 0; for (let i = 0; i < n; i++) if (W[i * 3 + 2] < zf + 0.02) { x0 += W[i * 3]; y0 += W[i * 3 + 1]; c0++; } x0 /= c0; y0 /= c0;
+  let best = null;
+  for (const d of [0.62, 0.54, 0.46, 0.39, 0.32, 0.26, 0.21, 0.16, 0.12]) {
+    const zs = zf + d; let lo = 1e9, hi = -1e9, cnt = 0;
+    for (let i = 0; i < n; i++) { if (Math.abs(W[i * 3] - x0) < 0.1 && Math.abs(W[i * 3 + 2] - zs) < 0.035) { const y = W[i * 3 + 1]; if (y < lo) lo = y; if (y > hi) hi = y; cnt++; } }
+    if (cnt < 3) continue; const T = hi - lo; const r = { d, zs, x0, ym: (hi + lo) / 2, T: Math.max(0.12, T), hiT: hi, loT: lo }; best = r; if (T <= lim) break;
+  }
+  if (!best) best = { d: 0.2, zs: zf + 0.2, x0, ym: y0, T: 0.4, hiT: y0 + 0.2, loT: y0 - 0.2 };
+  let lo = 1e9, hi = -1e9; const zl = best.zs + 0.3;   // thickness where the lips will close
+  for (let i = 0; i < n; i++) if (Math.abs(W[i * 3] - x0) < 0.12 && Math.abs(W[i * 3 + 2] - zl) < 0.04) { const y = W[i * 3 + 1]; if (y < lo) lo = y; if (y > hi) hi = y; }
+  best.hiL = hi > lo ? Math.min(hi, best.hiT + 0.12) : best.hiT; best.loL = hi > lo ? Math.max(lo, best.loT - 0.12) : best.loT;
+  return best;
+}
+function poseFor(food) {
+  const sq = food.def.squishMin ?? 0.7;
+  let sy = 1, P = bitePose(food, 1, MAXGAP / sq);
+  if (P.T > MAXGAP) { sy = Math.max(sq, MAXGAP / P.T); P = bitePose(food, sy, MAXGAP * 1.02); }
+  P.T = Math.min(P.T, MAXGAP + 0.15); P.sy = sy;
+  P.pos = new V3(-P.x0, (UPPER_TIP - P.T / 2) - P.ym, Z0 - P.zs);
+  return P;
+}
+function deformFood(food, st) {
+  food.holder.updateMatrixWorld(true); _m.copy(food.mesh.matrixWorld); _mi.copy(_m).invert(); const e = _m.elements, ie = _mi.elements;
+  const R = food.rest, D = food.geo.attributes.position.array;
+  for (let i = 0; i < food.n; i++) {
+    const x = R[i * 3], y = R[i * 3 + 1], z = R[i * 3 + 2];
+    const wx = e[0] * x + e[4] * y + e[8] * z + e[12], wy = e[1] * x + e[5] * y + e[9] * z + e[13], wz = e[2] * x + e[6] * y + e[10] * z + e[14];
+    let ny = wy;
+    if (wz < 0.5 && wz > -1.5 && Math.abs(wx) < 0.92) {
+      const za = archZ(wx);
+      if (Math.abs(wx) < ARCH_A && wz < za + 0.05) { const b = 0.014 * Math.cos(wx * 22), yU = st.yU + b, yL = st.yL - b; if (wy > yU) ny = yU + (wy - yU) * 0.1; else if (wy < yL) ny = yL + (wy - yL) * 0.1; }
+      else if (wz < za + 0.55) { const k = smooth(za + 0.55, za + 0.06, wz) * st.seal; const yUL = upperEdgeY(wx) - 0.01, yLL = lowerEdgeY(wx) + 0.01;
+        if (wy > yUL && wy < yUL + 0.6) ny = wy - Math.min(0.17, wy - yUL) * 0.8 * k; else if (wy < yLL && wy > yLL - 0.6) ny = wy + Math.min(0.17, yLL - wy) * 0.8 * k; }
+    }
+    if (ny !== wy) { D[i * 3] = ie[0] * wx + ie[4] * ny + ie[8] * wz + ie[12]; D[i * 3 + 1] = ie[1] * wx + ie[5] * ny + ie[9] * wz + ie[13]; D[i * 3 + 2] = ie[2] * wx + ie[6] * ny + ie[10] * wz + ie[14]; }
+    else { D[i * 3] = x; D[i * 3 + 1] = y; D[i * 3 + 2] = z; }
+  }
+  food.geo.attributes.position.needsUpdate = true; food.normals();
+}
+const scallop = x => 0.05 * Math.pow(Math.max(0, Math.cos(Math.PI * (Math.abs(x) - 0.145) / 0.26)), 1.4);
+function carve(food, yc, half) {
+  food.holder.updateMatrixWorld(true); _m.copy(food.mesh.matrixWorld); _mi.copy(_m).invert(); const e = _m.elements, ie = _mi.elements;
+  const R = food.rest, col = food.geo.attributes.color.array, wet = food.geo.attributes.wet.array, c = new THREE.Color(), lp = new V3();
+  const before = food.V; food.lastCut = [];
+  for (let i = 0; i < food.n; i++) {
+    const x = R[i * 3], y = R[i * 3 + 1], z = R[i * 3 + 2];
+    const wx = e[0] * x + e[4] * y + e[8] * z + e[12], wy = e[1] * x + e[5] * y + e[9] * z + e[13], wz = e[2] * x + e[6] * y + e[10] * z + e[14];
+    if (Math.abs(wx) >= ARCH_A * 0.97 || Math.abs(wy - yc) > half + 0.18 || wz < -1.6) continue;
+    const t = clamp((wy - yc) / Math.max(0.05, half), -1, 1);
+    const zc = archZ(wx) + 0.05 * t * t * Math.sign(t) + scallop(wx) * (1 - 0.5 * Math.abs(t)) + 0.03 * noise3(wx * 6, wy * 6, 3.1) + 0.014 * noise3(wx * 18, wy * 18, 7.3) + 0.007 * noise3(wx * 45, wy * 45, 1.1);
+    if (wz >= zc) continue;
+    const lx = ie[0] * wx + ie[4] * wy + ie[8] * zc + ie[12], ly = ie[1] * wx + ie[5] * wy + ie[9] * zc + ie[13], lz = ie[2] * wx + ie[6] * wy + ie[10] * zc + ie[14];
+    R[i * 3] = lx; R[i * 3 + 1] = ly; R[i * 3 + 2] = lz;
+    const dzdx = (archZ(wx + 0.01) - archZ(wx - 0.01)) / 0.02 + (scallop(wx + 0.01) - scallop(wx - 0.01)) / 0.02;
+    let nx = dzdx, ny = 0.1 * Math.abs(t) / Math.max(0.05, half), nz = -1;
+    let ax = e[0] * nx + e[1] * ny + e[2] * nz, ay = e[4] * nx + e[5] * ny + e[6] * nz, az = e[8] * nx + e[9] * ny + e[10] * nz; const l = Math.hypot(ax, ay, az) || 1;
+    food.cutN[i * 3] = ax / l; food.cutN[i * 3 + 1] = ay / l; food.cutN[i * 3 + 2] = az / l; food.cut[i] = 1;
+    food.def.inner(lp.set(lx, ly, lz), c); c.toArray(col, i * 3); wet[i] = 1; food.lastCut.push(i);
+  }
+  food.geo.attributes.color.needsUpdate = true; food.geo.attributes.wet.needsUpdate = true;
+  food.V = food.volume(); food.resetDisplay();
+  return Math.max(0, before - food.V);
+}
+
+/* ---------------- particles ---------------- */
+class Pool {
+  constructor(geo, mat, max) {
+    this.mesh = new THREE.InstancedMesh(geo, mat, max); this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.frustumCulled = false; this.mesh.castShadow = true;
+    this.max = max; this.items = []; this.cur = 0; const w = new THREE.Color(1, 1, 1), z = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (let i = 0; i < max; i++) { this.items.push({ i, alive: false, p: new V3(), v: new V3(), q: new THREE.Quaternion(), av: new V3(), s: 1, life: 0, max: 1, mode: 0, dx: 0, dy: 0, ds: 0, sc: new V3(1, 1, 1) }); this.mesh.setColorAt(i, w); this.mesh.setMatrixAt(i, z); }
+    scene.add(this.mesh);
+  }
+  spawn(color) { let it = null; for (let k = 0; k < this.max; k++) { const c = this.items[(this.cur + k) % this.max]; if (!c.alive) { it = c; break; } } if (!it) it = this.items[this.cur % this.max];
+    this.cur = it.i + 1; it.alive = true; it.life = 0; it.mode = 0; it.sc.set(1, 1, 1); this.mesh.setColorAt(it.i, color); this.mesh.instanceColor.needsUpdate = true; return it; }
+  update(dt, stretch) {
+    const m = new THREE.Matrix4(), s = new V3(), dq = new THREE.Quaternion(), up = new V3(0, 1, 0), tmp = new V3(), eu = new THREE.Euler();
+    for (const it of this.items) {
+      if (!it.alive) continue; it.life += dt;
+      if (it.mode === 1) { it.ds += 0.5 * dt; it.dy -= it.ds * dt; it.dx += Math.sin(it.life * 3 + it.i) * 0.03 * dt; faceSurf(it.dx, it.dy, 0.03, it.p);
+        if (it.dy < -1.85 || it.life > 6) { it.mode = 0; it.v.set(0, -0.3, 0.25); } }
+      else { it.v.y -= 9.0 * dt; it.v.multiplyScalar(1 - 0.6 * dt); it.p.addScaledVector(it.v, dt); }
+      if (it.life > it.max || it.p.y < -5) { it.alive = false; this.mesh.setMatrixAt(it.i, m.makeScale(0, 0, 0)); continue; }
+      const fadeK = Math.min(1, (it.max - it.life) * 3);
+      if (stretch) { if (it.mode === 1) { it.q.identity(); s.set(it.s * 0.9, it.s * 1.9, it.s * 0.8); } else { const sp = it.v.length(); it.q.setFromUnitVectors(up, tmp.copy(it.v).normalize()); s.set(it.s, it.s * (1 + Math.min(3, sp * 0.35)), it.s); } }
+      else { dq.setFromEuler(eu.set(it.av.x * dt, it.av.y * dt, it.av.z * dt)); it.q.multiply(dq); s.copy(it.sc).multiplyScalar(it.s); }
+      s.multiplyScalar(fadeK); m.compose(it.p, it.q, s); this.mesh.setMatrixAt(it.i, m);
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+const crumbs = new Pool(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 0.75 }), 500);
+const drops = new Pool(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshPhysicalMaterial({ roughness: 0.04, clearcoat: 1, transparent: true, opacity: 0.82, envMapIntensity: 1.3 }), 320);
+const shards = new Pool(new THREE.OctahedronGeometry(1, 0).scale(1, 0.25, 0.7), new THREE.MeshPhysicalMaterial({ roughness: 0.03, clearcoat: 1, transparent: true, opacity: 0.85, envMapIntensity: 1.5 }), 160);
+const _col = new THREE.Color();
+function burst(pool, n, at, colors, speed, size, spread = 1) {
+  for (let i = 0; i < n; i++) { const it = pool.spawn(_col.set(pick(colors)));
+    it.p.copy(at).add(new V3(rand(-0.25, 0.25) * spread, rand(-0.12, 0.12), rand(-0.05, 0.12)));
+    it.v.set(rand(-1, 1) * speed, rand(0.2, 1.3) * speed, rand(0.4, 1.4) * speed); it.av.set(rand(-12, 12), rand(-12, 12), rand(-12, 12));
+    it.s = size * rand(0.5, 1.4); it.sc.set(rand(.7, 1.3), rand(.6, 1.2), rand(.7, 1.3)); it.max = rand(1.2, 2.4); it.q.random(); }
+}
+/* ---- bits of food & slime stuck to the face; they ride on face vertices ---- */
+const BITS = 170;
+const bitMeshes = {
+  crumb: new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 0.7 }), BITS),
+  goo: new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshPhysicalMaterial({ roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, opacity: 0.9, envMapIntensity: 1.5, sheen: 0.3 }), BITS) };
+for (const m of Object.values(bitMeshes)) { const z = new THREE.Matrix4().makeScale(0, 0, 0), w = new THREE.Color(1, 1, 1); for (let i = 0; i < BITS; i++) { m.setMatrixAt(i, z); m.setColorAt(i, w); } m.frustumCulled = false; m.castShadow = true; scene.add(m); }
+const faceBits = [];
+function stickBit(type, color, onLips, size) {
+  const mine = faceBits.filter(b => b.type === type);
+  if (mine.length >= BITS) { const old = mine[0]; faceBits.splice(faceBits.indexOf(old), 1); bitMeshes[type].setMatrixAt(old.slot, new THREE.Matrix4().makeScale(0, 0, 0)); }
+  const used = new Set(faceBits.filter(b => b.type === type).map(b => b.slot)); let slot = 0; while (used.has(slot)) slot++;
+  const lower = Math.random() < 0.72; let idx;
+  if (onLips) { const i = Math.floor(rand(NL * 0.42, NL - 2)), j = Math.floor(lower ? rand(SEG / 2 + 6, SEG - 6) : rand(6, SEG / 2 - 6)); idx = i * (SEG + 1) + j; }
+  else { const r = 1 + Math.floor(Math.pow(Math.random(), 1.5) * 15), j = Math.floor(lower ? rand(SEG / 2 + 2, SEG - 2) : rand(2, SEG / 2 - 2)); idx = r * (SEG + 1) + j; }
+  const b = { type, slot, lips: onLips, idx, color: color, sz: size, s: new V3(rand(0.7, 1.3), type === 'goo' ? rand(0.3, 0.55) : rand(0.6, 1), rand(0.7, 1.3)), spin: rand(0, 6.28), born: G.t };
+  faceBits.push(b); bitMeshes[type].setColorAt(slot, _col.set(color)); bitMeshes[type].instanceColor.needsUpdate = true; return b;
+}
+function messFromBite(def, add, chew) {
+  const k = chew ? 0.25 : 1, goo = [def.sauce?.color, def.juice?.color, def.strings?.color].filter(Boolean), cr = def.crumbs?.colors || def.palette;
+  const crunchy = ['crispy', 'candy', 'soft'].includes(def.texture);
+  const nC = Math.round((crunchy ? 3 + add * 7 : 1 + add * 2) * k * rand(0.6, 1.2)), nG = Math.round((def.texture === 'chewy' || def.texture === 'cheesy' || def.texture === 'juicy' ? 3 + add * 6 : 2 + add * 3) * k * rand(0.6, 1.2));
+  for (let i = 0; i < nC; i++) stickBit('crumb', pick(cr), Math.random() < 0.45, rand(0.014, 0.034) * (def.id === 'mochi' ? 0.6 : 1));
+  for (let i = 0; i < nG; i++) stickBit('goo', pick(goo.length ? goo : def.palette), Math.random() < 0.4, rand(0.03, 0.075) * (def.id === 'mochi' ? 1.3 : 1));
+  addFaceMess(C(goo[0] || def.palette[0]), (def.sauce?.amt || 0.2) * (0.5 + add) * 1.1 * k);
+  if (def.juice && !chew) addFaceMess(C(def.juice.color), 0.25 * (0.4 + add));
+}
+const _bm = new THREE.Matrix4(), _bq = new THREE.Quaternion(), _bq2 = new THREE.Quaternion(), _bn = new V3(), _bp = new V3(), _bs = new V3(), _Y = new V3(0, 1, 0);
+function updateBits(dt) {
+  for (const b of faceBits) {
+    const g = b.lips ? lipGeo : skinGeo, P = g.attributes.position.array, N = g.attributes.normal.array, i = b.idx * 3;
+    _bn.set(N[i], N[i + 1], N[i + 2]).normalize(); const age = Math.min(1, (G.t - b.born) * 6);
+    _bp.set(P[i], P[i + 1], P[i + 2]).addScaledVector(_bn, b.sz * (b.type === 'goo' ? 0.18 : 0.45));
+    _bq.setFromUnitVectors(_Y, _bn).multiply(_bq2.setFromAxisAngle(_Y, b.spin)); _bs.copy(b.s).multiplyScalar(b.sz * age);
+    bitMeshes[b.type].setMatrixAt(b.slot, _bm.compose(_bp, _bq, _bs));
+    if (b.type === 'goo' && !b.lips && P[i + 1] < -0.35 && Math.random() < dt * 0.05) dripAt(P[i] > 0 ? HEAD_R * Math.asin(clamp(P[i] / HEAD_R, -1, 1)) : -HEAD_R * Math.asin(clamp(-P[i] / HEAD_R, -1, 1)), P[i + 1], b.color);
+  }
+  for (const m of Object.values(bitMeshes)) m.instanceMatrix.needsUpdate = true;
+}
+function cleanNearLips(k) {
+  for (let i = faceBits.length - 1; i >= 0; i--) { const b = faceBits[i]; if (b.lips || Math.floor(b.idx / (SEG + 1)) < 4) { if (Math.random() < k) { bitMeshes[b.type].setMatrixAt(b.slot, new THREE.Matrix4().makeScale(0, 0, 0)); faceBits.splice(i, 1); } } }
+  for (let kk = 0; kk < SC; kk++) { if (kk / (SEG + 1) > 6) break; skinRes[kk] *= 1 - k * 0.6; } refreshSkin();
+}
+function wipeFace() { for (const b of faceBits) bitMeshes[b.type].setMatrixAt(b.slot, new THREE.Matrix4().makeScale(0, 0, 0)); faceBits.length = 0; skinRes.fill(0); refreshSkin(); lipSauce.fill(0); refreshLipColors(); G.sauce = 0; }
+function dripAt(x, y, color) { const it = drops.spawn(_col.set(color)); it.mode = 1; it.dx = x; it.dy = y - 0.03; it.ds = rand(0.03, 0.12); it.s = rand(0.02, 0.035); it.max = 9; faceSurf(it.dx, it.dy, 0.03, it.p); }
+function drip(color, side) { const it = drops.spawn(_col.set(color)); it.mode = 1; it.dx = side * rand(0.45, 0.75) + rand(-0.05, 0.05); it.dy = -0.25 - M.jaw * 0.8; it.ds = rand(0.05, 0.2); it.s = rand(0.022, 0.04); it.max = 9; faceSurf(it.dx, it.dy, 0.03, it.p); }
+
+/* ---------------- stretchy strands (cheese, mochi, saliva) ---------------- */
+const TS = 18, TR = 6;
+class Tube {
+  constructor(mat) { const vc = (TS + 1) * (TR + 1); this.pos = new Float32Array(vc * 3); this.nor = new Float32Array(vc * 3); const idx = [];
+    for (let i = 0; i < TS; i++) for (let k = 0; k < TR; k++) { const a = i * (TR + 1) + k, b = a + TR + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3)); g.setIndex(idx);
+    this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.castShadow = true; scene.add(this.mesh); }
+  update(pts, rad) { const t = new V3(), n = new V3(), b = new V3(), ref = new V3();
+    for (let i = 0; i <= TS; i++) { t.subVectors(pts[Math.min(TS, i + 1)], pts[Math.max(0, i - 1)]).normalize(); ref.set(0, Math.abs(t.y) < 0.9 ? 1 : 0, Math.abs(t.y) < 0.9 ? 0 : 1);
+      n.crossVectors(t, ref).normalize(); b.crossVectors(t, n);
+      for (let k = 0; k <= TR; k++) { const a = k / TR * Math.PI * 2, cx = Math.cos(a), sx = Math.sin(a), o = (i * (TR + 1) + k) * 3, dx = n.x * cx + b.x * sx, dy = n.y * cx + b.y * sx, dz = n.z * cx + b.z * sx;
+        this.pos[o] = pts[i].x + dx * rad[i]; this.pos[o + 1] = pts[i].y + dy * rad[i]; this.pos[o + 2] = pts[i].z + dz * rad[i]; this.nor[o] = dx; this.nor[o + 1] = dy; this.nor[o + 2] = dz; } }
+    this.mesh.geometry.attributes.position.needsUpdate = this.mesh.geometry.attributes.normal.needsUpdate = true; }
+  dispose() { scene.remove(this.mesh); this.mesh.geometry.dispose(); }
+}
+const strandMats = {};
+const strandMat = (col, saliva) => strandMats[col] ||= new THREE.MeshPhysicalMaterial({ color: col, roughness: saliva ? 0.02 : 0.35, clearcoat: saliva ? 1 : 0.5, transparent: !!saliva, opacity: saliva ? 0.55 : 1, sheen: 0.4, side: THREE.DoubleSide });
+const strands = [];
+class Strand {
+  constructor(getA, getB, o) { Object.assign(this, { getA, getB, r0: o.r, breakLen: o.breakLen, sagK: o.sag ?? 1, ev: o.ev, tex: o.tex }); this.t1 = new Tube(o.mat); this.t2 = new Tube(o.mat); this.t2.mesh.visible = false;
+    this.broken = false; this.bt = 0; this.dead = false; this.A = new V3(); this.B = new V3(); this.pts = Array.from({ length: TS + 1 }, () => new V3()); this.rad = new Float32Array(TS + 1); strands.push(this); }
+  curve(A, B, sag, rf, taper) { const C2 = new V3().addVectors(A, B).multiplyScalar(0.5); C2.y -= sag;
+    for (let i = 0; i <= TS; i++) { const u = i / TS, a = (1 - u) ** 2, b = 2 * (1 - u) * u, c = u * u;
+      this.pts[i].set(a * A.x + b * C2.x + c * B.x, a * A.y + b * C2.y + c * B.y, a * A.z + b * C2.z + c * B.z); this.rad[i] = Math.max(0.003, rf(u)) * (taper ? (1 - u * 0.85) : 1); } }
+  update(dt) {
+    const A = this.getA(this.A), B = this.getB(this.B), len = A.distanceTo(B);
+    if (!this.broken) {
+      if (len > this.breakLen) { this.broken = true; this.bt = 0; cue(this.ev || 'string_snap', { texture: this.tex, volume: 0.6 }); }
+      else { const st = Math.min(1, len / this.breakLen), r0 = this.r0 * Math.sqrt(0.45 / Math.max(0.45, len));
+        this.curve(A, B, this.sagK * (0.03 + 0.22 * Math.max(0, len - 0.25)), u => r0 * (1 - 0.62 * Math.sin(Math.PI * u) * st ** 1.5), false); this.t1.update(this.pts, this.rad); return; }
+    }
+    this.bt += dt; const k = Math.min(1, this.bt * 2.4), f = Math.max(0, 1 - this.bt / 1.1), r0 = this.r0 * 0.7 * f;
+    const F1 = new V3().lerpVectors(A, B, 0.45 * (1 - k)); F1.y -= 0.32 * k; this.curve(A, F1, 0.05 * k, () => r0, true); this.t1.update(this.pts, this.rad);
+    const F2 = new V3().lerpVectors(B, A, 0.4 * (1 - k)); F2.y -= 0.25 * k; this.curve(B, F2, 0.04 * k, () => r0 * 0.8, true); this.t2.update(this.pts, this.rad); this.t2.mesh.visible = true;
+    if (this.bt > 1.1) { this.dead = true; this.t1.dispose(); this.t2.dispose(); }
+  }
+}
+function salivaStrand(breakLen) { const x = rand(-0.45, 0.45), x2 = x + rand(-0.08, 0.08);
+  new Strand(o => lipPoint(x, true, o).add(new V3(0, -0.015, -0.03)), o => lipPoint(x2, false, o).add(new V3(0, 0.015, -0.03)), { r: rand(0.006, 0.011), breakLen: breakLen ?? rand(0.25, 0.75), sag: 0.5, mat: strandMat('#f7e9ee', true), ev: 'saliva' }); }
+
+/* ---------------- bolus (food in the mouth) ---------------- */
+const bolusGeo = new THREE.IcosahedronGeometry(1, 4); const bolusBase = Float32Array.from(bolusGeo.attributes.position.array);
+bolusGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(bolusGeo.attributes.position.count * 3), 3));
+const bolus = new THREE.Mesh(bolusGeo, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.25, clearcoat: 0.6, clearcoatRoughness: 0.2 })); bolus.visible = false; scene.add(bolus);
+function mashBolus(palette, recolor) {
+  const p = bolusGeo.attributes.position.array, sd = rand(0, 50), col = bolusGeo.attributes.color.array;
+  for (let i = 0; i < p.length; i += 3) { const x = bolusBase[i], y = bolusBase[i + 1], z = bolusBase[i + 2], k = 1 + 0.28 * noise3(x * 2.2 + sd, y * 2.2, z * 2.2) + 0.1 * noise3(x * 7, y * 7 + sd, z * 7); p[i] = x * k; p[i + 1] = y * k; p[i + 2] = z * k;
+    if (recolor) { _col.set(palette[(Math.abs(noise3(x * 3 + sd, y * 3, z * 3)) * 9 | 0) % palette.length]); _col.toArray(col, i); } }
+  bolusGeo.attributes.position.needsUpdate = true; if (recolor) bolusGeo.attributes.color.needsUpdate = true; bolusGeo.computeVertexNormals();
+}
+
+/* =====================================================================
+   SAUCE STATION — a big bowl on a table below the frame. DIP swings the
+   camera down, sinks the whole food under, and lifts it out coated in goop.
+   ===================================================================== */
+const SAUCES = [
+  { id: 'cheese', name: 'Cheese', color: '#f0a21e', str: { r: 0.04, len: [0.9, 1.6], n: 5 } },
+  { id: 'fire', name: 'Fire sauce', color: '#b4170d', str: { r: 0.02, len: [0.4, 0.8], n: 3 } },
+  { id: 'ranch', name: 'Ranch', color: '#efe9da', str: { r: 0.03, len: [0.5, 1.0], n: 4 }, specks: '#4f7a2a' },
+  { id: 'choco', name: 'Chocolate', color: '#4a2313', str: { r: 0.035, len: [0.7, 1.3], n: 4 } },
+];
+let sauceSel = 0;
+const BOWL = new V3(0, -9, 2), SURF_Y = 1.95, SURF_R = 2.08;
+const bowl = new THREE.Group(); bowl.position.copy(BOWL); scene.add(bowl);
+const bowlBody = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [1.3, 0], [1.5, 0.06], [2.0, 1.2], [2.25, 2.1], [2.3, 2.2], [2.22, 2.25], [2.14, 2.16], [1.9, 1.25], [1.3, 0.2], [0, 0.2]].map(([x, y]) => new THREE.Vector2(x, y)), 72),
+  new THREE.MeshPhysicalMaterial({ color: '#f3eee6', roughness: 0.2, clearcoat: 0.8, clearcoatRoughness: 0.08, envMapIntensity: 0.9 }));
+bowlBody.castShadow = bowlBody.receiveShadow = true;
+const table = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 0.16, 72), new THREE.MeshPhysicalMaterial({ color: '#2a1810', roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.3 })); table.position.y = -0.08; table.receiveShadow = true;
+const surfGeo = new THREE.RingGeometry(0.0001, SURF_R, 72, 18); surfGeo.rotateX(-Math.PI / 2);
+const surfBase = Float32Array.from(surfGeo.attributes.position.array); surfGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(surfBase.length), 3));
+const sauceSurf = new THREE.Mesh(surfGeo, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.2 }));
+sauceSurf.position.y = SURF_Y; sauceSurf.receiveShadow = true; bowl.add(table, bowlBody, sauceSurf);
+const bowlLight = new THREE.SpotLight(0xffe2c8, 260, 0, 0.6, 0.8, 2); bowlLight.position.copy(BOWL).add(new V3(3, 7, 6)); bowlLight.target.position.copy(BOWL).add(new V3(0, 1.5, 0)); scene.add(bowlLight, bowlLight.target);
+const bowlRim = new THREE.SpotLight(0xffd2b4, 45, 0, 0.7, 1, 2); bowlRim.position.copy(BOWL).add(new V3(-5, 4, -4)); bowlRim.target.position.copy(BOWL).add(new V3(0, 1.5, 0)); scene.add(bowlRim, bowlRim.target);
+let ripT = -9;
+function paintSauce() { const sc = SAUCES[sauceSel], c = new THREE.Color(), col = surfGeo.attributes.color.array;
+  for (let k = 0; k < surfBase.length; k += 3) { c.set(sc.color).multiplyScalar(0.9 + 0.14 * noise3(surfBase[k] * 3, sauceSel, surfBase[k + 2] * 3)); if (sc.specks && noise3(surfBase[k] * 14, 3, surfBase[k + 2] * 14) > 0.42) c.set(sc.specks); c.toArray(col, k); }
+  surfGeo.attributes.color.needsUpdate = true; }
+paintSauce();
+function updateBowl(t) {
+  const age = t - ripT; if (age > 4) return; const P = surfGeo.attributes.position.array;
+  for (let k = 0; k < P.length; k += 3) { const d = Math.hypot(surfBase[k], surfBase[k + 2]); P[k + 1] = 0.09 * Math.exp(-age * 1.2) * Math.sin(d * 7 - age * 7) * Math.exp(-d * 0.5) + 0.02 * Math.sin(surfBase[k] * 3 + t * 2) * Math.exp(-age); }
+  surfGeo.attributes.position.needsUpdate = true; surfGeo.computeVertexNormals();
+}
+const DIPCAM = { pos: new V3(), target: new V3() };
+function layoutDipCam(a) {
+  const f = Math.tan(camera.fov * Math.PI / 360), dist = Math.max(5.6 / 2 / f, 5.6 / 2 / f / a);
+  DIPCAM.target.copy(BOWL).add(new V3(0, 2.9, 0)); DIPCAM.pos.copy(DIPCAM.target).add(new V3(0.45, 0.8, 1).normalize().multiplyScalar(dist));
+}
+const surfWorld = (out, ox = 0, oz = 0) => out.set(BOWL.x + ox, BOWL.y + SURF_Y, BOWL.z + oz);
+function selectSauce(i) { sauceSel = i; paintSauce(); document.querySelectorAll('.sw').forEach((b, k) => b.classList.toggle('on', k === i)); }
+function startDip(i) {
+  if (i != null) selectSauce(i);
+  const f = G.food; if (!f || G.state !== 'ready' || G.action) return;
+  SFX.play('ui_tap');
+  if (G.showT) { f.spin.quaternion.copy(G.homeQ); G.showT = 0; }
+  f.holder.scale.set(1, 1, 1); f.holder.updateMatrixWorld(true);
+  const e = new THREE.Matrix4().makeRotationFromQuaternion(f.spin.quaternion).elements, R = f.rest;
+  let minY = 1e9, maxY = -1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  f.spin.children.forEach(o => { if (o !== f.mesh) o.traverse(m => { if (m.isMesh) { m.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m); const inv = f.holder.position; minY = Math.min(minY, b.min.y - inv.y); maxY = Math.max(maxY, b.max.y - inv.y); x0 = Math.min(x0, b.min.x - inv.x); x1 = Math.max(x1, b.max.x - inv.x); z0 = Math.min(z0, b.min.z - inv.z); z1 = Math.max(z1, b.max.z - inv.z); } }); });
+  for (let k = 0; k < f.n; k++) { const x = R[k * 3], y = R[k * 3 + 1], z = R[k * 3 + 2], wx = e[0] * x + e[4] * y + e[8] * z, wy = e[1] * x + e[5] * y + e[9] * z, wz = e[2] * x + e[6] * y + e[10] * z;
+    if (wy < minY) minY = wy; if (wy > maxY) maxY = wy; if (wx < x0) x0 = wx; if (wx > x1) x1 = wx; if (wz < z0) z0 = wz; if (wz > z1) z1 = wz; }
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, sw = surfWorld(new V3());
+  G.dip = { i: sauceSel, from: f.holder.position.clone(), hover: new V3(sw.x - cx, sw.y + 0.7 - minY, sw.z - cz), dunk: new V3(sw.x - cx, sw.y - 0.16 - maxY, sw.z - cz), minY, maxY, coated: false, in: false, out: false, drips: false };
+  G.state = 'dip'; G.t0 = G.t;
+}
+function coatFood(f, i) {
+  const sc = SAUCES[i], col = C(sc.color), speck = sc.specks ? C(sc.specks) : null;
+  const qi = f.spin.quaternion.clone().invert(), up = new V3(0, 1, 0).applyQuaternion(qi);
+  const R = f.rest, N = f.geo.attributes.normal.array, cA = f.geo.attributes.color.array, wA = f.geo.attributes.wet.array, c = new THREE.Color();
+  f.coat ||= new Int8Array(f.n).fill(-1); f.coatList = [];
+  for (let k = 0; k < f.n; k++) {
+    const x = R[k * 3], y = R[k * 3 + 1], z = R[k * 3 + 2], nx = N[k * 3], ny = N[k * 3 + 1], nz = N[k * 3 + 2];
+    const th = (f.coat[k] >= 0 ? 0.014 : 0.034) * (1 + 0.7 * noise3(x * 6, y * 6, z * 6)) + 0.012 * Math.max(0, noise3(x * 18, y * 18, z * 18));
+    const down = -(nx * up.x + ny * up.y + nz * up.z), hang = down > 0.35 ? 0.16 * smooth(0.3, 0.65, noise3(x * 11 + i, y * 11, z * 11)) * down : 0;
+    R[k * 3] += nx * th - up.x * hang; R[k * 3 + 1] += ny * th - up.y * hang; R[k * 3 + 2] += nz * th - up.z * hang;
+    c.fromArray(cA, k * 3).lerp(col, 0.93).multiplyScalar(0.9 + 0.16 * noise3(x * 8, y * 8, z * 8)); if (speck && noise3(x * 40, y * 40, z * 40) > 0.4) c.copy(speck); c.toArray(cA, k * 3);
+    wA[k] = 1; f.coat[k] = i; f.coatList.push(k);
+  }
+  f.spin.children.forEach(o => { if (o !== f.mesh) o.traverse(m => { if (m.isMesh) { m.material.color.lerp(col, 0.85); m.material.roughness = 0.12; } }); });
+  f.geo.attributes.color.needsUpdate = f.geo.attributes.wet.needsUpdate = true; f.resetDisplay();
+}
+function sauceStrings(f, i, toLips) {
+  const sc = SAUCES[i]; if (!f.coatList || !f.coatList.length) return;
+  for (let s = 0; s < sc.str.n; s++) { const vi = pick(f.coatList), lp = new V3(f.rest[vi * 3], f.rest[vi * 3 + 1], f.rest[vi * 3 + 2]);
+    const getB = toLips ? (() => { const x = rand(-0.4, 0.4), up = Math.random() < 0.5; return o => lipPoint(x, up, o).add(new V3(0, 0, -0.04)); })()
+      : (() => { const ox = rand(-0.5, 0.5), oz = rand(-0.5, 0.5); return o => surfWorld(o, ox, oz); })();
+    new Strand(o => f.mesh.localToWorld(o.copy(lp)), getB, { r: sc.str.r * rand(0.7, 1.3) * (toLips ? 0.8 : 1.6), breakLen: rand(sc.str.len[0], sc.str.len[1]) * (toLips ? 1 : 1.8), mat: strandMat(sc.color), sag: 1.2, tex: sc.id }); }
+}
+function goopDrips(f, i) { // strands of goop that sag off the underside, then snap
+  const sc = SAUCES[i], wp = new V3(), cand = [];
+  for (let n = 0; n < 160; n++) { const vi = pick(f.coatList); f.mesh.localToWorld(wp.set(f.rest[vi * 3], f.rest[vi * 3 + 1], f.rest[vi * 3 + 2])); cand.push([wp.y, vi]); }
+  cand.sort((a, b) => a[0] - b[0]);
+  for (let n = 0; n < 5; n++) { const vi = cand[n * 3][1], lp = new V3(f.rest[vi * 3], f.rest[vi * 3 + 1], f.rest[vi * 3 + 2]), t0 = G.t + n * 0.18, sp = rand(0.35, 0.7);
+    const getA = o => f.mesh.localToWorld(o.copy(lp));
+    new Strand(getA, o => getA(o).add(new V3(0, -Math.max(0.02, (G.t - t0) * sp), 0)), { r: sc.str.r * rand(0.8, 1.5), breakLen: rand(0.35, 0.85), mat: strandMat(sc.color), sag: 0.1, tex: sc.id, ev: 'goop_drip' }); }
+}
+const DIP_T = 4.1;
+function updateDip(t, dt) {
+  const f = G.food, D = G.dip, s = t - G.t0, H = f.holder.position, sc = SAUCES[D.i];
+  G.camBlend = s < 0.85 ? easeIO(s / 0.85) : s > 3.25 ? 1 - easeIO(clamp((s - 3.25) / 0.85)) : 1;
+  if (s < 0.85) H.lerpVectors(D.from, D.hover, easeIO(s / 0.85));
+  else if (s < 1.35) { const u = (s - 0.85) / 0.5; H.lerpVectors(D.hover, D.dunk, u * u * (3 - 2 * u));
+    if (!D.in && H.y + D.minY < BOWL.y + SURF_Y) { D.in = true; ripT = t; const sw = surfWorld(new V3()); cue('dip_in', { texture: sc.id, at: sw }, pick(['SPLOOSH', 'GLORP', 'SHLUNK']), 'big'); burst(drops, 34, sw.clone().add(new V3(0, 0.1, 0)), [sc.color], 2.4, 0.05, 4); haptic(25); G.shake = 0.04; } }
+  else if (s < 1.95) { const w = (s - 1.35) / 0.6 * Math.PI * 2; H.copy(D.dunk).add(new V3(Math.sin(w) * 0.12, Math.sin(w * 2) * 0.03, Math.cos(w) * 0.12 - 0.12)); if (!D.coated) { D.coated = true; coatFood(f, D.i); } }
+  else if (s < 2.75) { const u = (s - 1.95) / 0.8; H.lerpVectors(D.dunk, D.hover, 1 - (1 - u) ** 2);
+    if (!D.out && u > 0.12) { D.out = true; ripT = t; sauceStrings(f, D.i, false); cue('dip_out', { texture: sc.id, at: surfWorld(new V3()) }, pick(['shlrrrp', 'GLOOP', 'sluuurp']), 'small'); }
+    if (!D.drips && u > 0.65) { D.drips = true; goopDrips(f, D.i); } }
+  else if (s < 3.25) H.copy(D.hover).add(new V3(0, 0.04 * Math.sin((s - 2.75) * 9), 0));
+  else H.lerpVectors(D.hover, PRESENT, easeIO(clamp((s - 3.25) / 0.85)));
+  if (s > 2.0 && s < 3.6 && f.coatList && Math.random() < dt * 14) { const vi = pick(f.coatList), it = drops.spawn(_col.set(sc.color)); f.mesh.localToWorld(it.p.set(f.rest[vi * 3], f.rest[vi * 3 + 1], f.rest[vi * 3 + 2])); if (it.p.y < H.y) { it.v.set(0, -0.3, 0); it.s = rand(0.03, 0.05); it.max = 1.6; } else it.alive = false; }
+  if (s >= DIP_T) { G.state = 'ready'; G.dip = null; G.camBlend = 0; }
+}
+
+/* =====================================================================
+   GAME
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const settings = { sound: true, open: true, words: true, events: false, haptic: true };
+try { Object.assign(settings, JSON.parse(localStorage.getItem('mukbang-settings') || '{}')); } catch (e) {}
+const G = { state: 'title', di: 0, food: null, held: false, chewHeld: false, p: 0, t: 0, pose: null, fill: 0, chewed: 0, grams: 0, bites: 0,
+  action: null, combo: 0, lastChew: -9, lastIntv: 0, sauce: 0, grease: 0, bolusTex: 'soft', palette: ['#ccc'], shake: 0, side: 1, done: new Set(), loop: null,
+  crunchMarks: [], cracked: false, enterFrom: new V3(), present: new V3(), hintStage: 0, cheekSide: 0 };
+const PRESENT = new V3(), camTarget = new V3(), camBase = new V3();
+function layout() {
+  const a = innerWidth / innerHeight, k = clamp((a - 0.7) / 0.6);
+  PRESENT.set(lerp(0.05, -0.35, k), lerp(-1.2, -0.45, k), lerp(1.6, 2.0, k));
+  camTarget.set(lerp(0.1, 0.2, k), lerp(-0.75, -0.22, k), lerp(0.55, 0.85, k));
+  const W = lerp(3.6, 5.7, k), H = lerp(5.8, 3.8, k), f = Math.tan(camera.fov * Math.PI / 360);
+  const dist = Math.max(H / 2 / f, W / 2 / f / a);
+  camBase.copy(camTarget).add(new V3(lerp(0.52, 0.62, k), lerp(0.06, 0.12, k), 0.8).normalize().multiplyScalar(dist));
+  camera.aspect = a; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+  layoutDipCam(a);
+}
+addEventListener('resize', layout); layout();
+
+function haptic(ms) { if (settings.haptic && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} }
+const wordsEl = $('words'); const _pv = new V3();
+function showWord(text, ev, at, cls = '') {
+  if (!settings.words && !settings.events) return;
+  _pv.copy(at).project(camera); const el = document.createElement('div'); el.className = 'word ' + cls;
+  el.style.left = ((_pv.x * .5 + .5) * innerWidth + rand(-40, 40)) + 'px'; el.style.top = ((-_pv.y * .5 + .5) * innerHeight + rand(-30, 20)) + 'px'; el.style.setProperty('--r', rand(-12, 12) + 'deg');
+  if (settings.words) el.textContent = text;
+  if (settings.events) { const s = document.createElement('small'); s.textContent = ev; el.appendChild(s); }
+  wordsEl.appendChild(el); setTimeout(() => el.remove(), 1200); while (wordsEl.children.length > 8) wordsEl.firstChild.remove();
+}
+const MOUTH_PT = new V3(0, -0.1, 0.45);
+function cue(ev, o = {}, word, cls) { SFX.play(ev, o); if (word || settings.events) showWord(word || '', ev + (o.texture ? '.' + o.texture : ''), o.at || MOUTH_PT, cls); }
+
+let toastT = 0; function toast(title, sub) { const el = $('toast'); el.textContent = title; if (sub) { const s = document.createElement('small'); s.textContent = sub; el.appendChild(s); } el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1700); }
+
+// dishes
+function loadDish(i, fromMenu) {
+  if (G.food) { G.food.dispose(); G.food = null; }
+  G.di = i; const def = DISHES[i]; G.food = new Food(def);
+  G.enterFrom.copy(PRESENT).add(new V3(-3.2, -1.2, 0.4)); G.food.holder.position.copy(G.enterFrom); G.state = 'enter'; G.t0 = G.t;
+  $('dishName').textContent = def.name; cue('food_arrive', { texture: def.texture }); renderDishList();
+}
+function nextDish() { let n = -1; for (let k = 1; k <= DISHES.length; k++) { const j = (G.di + k) % DISHES.length; if (!G.done.has(DISHES[j].id)) { n = j; break; } }
+  if (n < 0) { endGame(); return; } loadDish(n); }
+function endGame() { G.state = 'over'; $('endStats').textContent = `${Math.round(G.grams).toLocaleString()} g eaten in ${G.bites} bites.`; $('end').classList.remove('hide'); }
+
+function startBite() {
+  const f = G.food; if (!f || G.state !== 'ready' || G.action) return;
+  if (G.fill >= 1.15) { cue('mouth_full', {}, 'too full!', 'small'); toast('Mouth full', 'Chew and swallow first'); return; }
+  G.pose = poseFor(f); G.pose.from = f.holder.position.clone(); G.state = 'approach'; G.t0 = G.t; G.p = 0; G.cracked = false;
+  const n = f.def.crunches || 0; G.crunchMarks = Array.from({ length: n }, (_, k) => 0.12 + (k + Math.random() * 0.6) / Math.max(1, n) * 0.55);
+  cue('mouth_open', { texture: f.def.texture });
+  if (G.fill > 0 || Math.random() < 0.6) { salivaStrand(); if (Math.random() < 0.5) salivaStrand(); }
+}
+function snap() {
+  const f = G.food, def = f.def, P = G.pose;
+  if (G.loop) { G.loop.stop(); G.loop = null; }
+  const vol = carve(f, UPPER_TIP, P.T / 2), frac = vol / f.V0, grams = def.grams * frac;
+  G.grams += grams; G.bites++;
+  const add = clamp(grams / 55, 0.06, 1);
+  G.chewed = G.fill + add > 0 ? G.chewed * G.fill / (G.fill + add) : 0; G.fill += add; G.bolusTex = def.texture; G.palette = def.palette; mashBolus(def.palette, true);
+  const at = new V3(0, UPPER_TIP, 0.35), big = add > 0.45;
+  cue('bite_snap', { texture: def.texture, volume: 0.7 + add * 0.5, at }, pick(def.words.snap), 'big'); haptic(big ? 40 : 25); G.shake = 0.05 + add * 0.05;
+  if (def.crumbs) burst(crumbs, Math.round(def.crumbs.n * (0.5 + add)), at, def.crumbs.colors, 1.3, def.crumbs.size);
+  if (def.juice) { cue('juice_squirt', { texture: def.texture, volume: 0.5 }); burst(drops, Math.round(def.juice.n * (0.5 + add)), at, [def.juice.color], 1.6, 0.022); for (let i = 0; i < Math.ceil(def.juice.n / 12); i++) setTimeout(() => drip(def.juice.color, Math.random() < .5 ? -1 : 1), 200 + i * 350); }
+  if (def.shards && !G.cracked) burst(shards, def.shards.n, at, [def.shards.color], 1.6, 0.035);
+  if (def.strings && f.lastCut.length) {
+    cue('cheese_stretch', { texture: def.texture }, def.texture === 'chewy' ? 'streeetch' : 'STRETCH~');
+    for (let s = 0; s < def.strings.count; s++) { const vi = pick(f.lastCut), lp = new V3(f.rest[vi * 3], f.rest[vi * 3 + 1], f.rest[vi * 3 + 2]), x = rand(-0.4, 0.4), upper = Math.random() < 0.5;
+      new Strand(o => f.mesh.localToWorld(o.copy(lp)), o => lipPoint(x, upper, o).add(new V3(0, 0, -0.04)), { r: def.strings.r * rand(0.6, 1.2), breakLen: rand(def.strings.len[0], def.strings.len[1]), mat: strandMat(def.strings.color), sag: 1, tex: def.texture }); }
+  }
+  if (def.sauce) { addLipSauce(C(def.sauce.color), def.sauce.amt * (0.6 + add)); G.sauce = Math.min(1.2, G.sauce + def.sauce.amt * (0.6 + add)); G.grease = clamp(G.grease + def.sauce.grease * 0.4, -0.5, 1); }
+  messFromBite(def, add, false);
+  if (f.coat) { const cut = f.lastCut, cnt = {}; for (const vi of cut) if (f.coat[vi] >= 0) { cnt[f.coat[vi]] = (cnt[f.coat[vi]] || 0) + 1; f.coat[vi] = -1; }
+    for (const k in cnt) { const r = cnt[k] / Math.max(1, cut.length), sc = SAUCES[k], col = C(sc.color); if (r < 0.02) continue; const a = Math.min(1, r * 4);
+      addLipSauce(col, 0.35 + 0.6 * a); G.sauce = Math.min(1.2, G.sauce + 0.5 * a); addFaceMess(col, 0.25 + 0.5 * a);
+      for (let n = 0; n < Math.round(3 + 8 * a); n++) stickBit('goo', sc.color, Math.random() < 0.5, rand(0.03, 0.08));
+      f.coatList = f.coatList.filter(v => f.coat[v] >= 0); if (f.coatList.length) sauceStrings(f, +k, true);
+      for (let n = 0; n < 3; n++) setTimeout(() => drip(sc.color, Math.random() < .5 ? -1 : 1), 150 + n * 300); } }
+  if (G.fill > 1) toast('STUFFED!', 'Cheeks at max');
+  G.state = 'retract'; G.t0 = G.t; G.retractFrom = f.holder.position.clone();
+  G.homeQ = f.spin.quaternion.clone();
+  const toCam = new V3().subVectors(camBase, PRESENT).normalize(); toCam.y += 0.25; toCam.normalize();
+  G.showQ = new THREE.Quaternion().slerpQuaternions(new THREE.Quaternion(), new THREE.Quaternion().setFromUnitVectors(new V3(0, 0, -1), toCam), 0.72).multiply(G.homeQ);
+  if (G.hintStage === 0) G.hintStage = 1;
+}
+function abortBite() { if (G.loop) { G.loop.stop(); G.loop = null; } G.food.resetDisplay(); G.homeQ = G.showQ = null; G.state = 'retract'; G.t0 = G.t; G.retractFrom = G.food.holder.position.clone(); }
+function requestChew() {
+  if (G.action || G.fill <= 0.001 || ['approach', 'sink'].includes(G.state)) return;
+  const dt = G.t - G.lastChew; G.lastChew = G.t;
+  if (dt > 0.36 && dt < 0.85 && Math.abs(dt - G.lastIntv) < 0.14) G.combo++; else G.combo = 0; G.lastIntv = dt;
+  G.side = -G.side; G.action = { type: 'chew', t: 0, d: 0.44, fired: false, smack: false };
+}
+function requestSwallow() {
+  if (G.action || G.fill <= 0.001 || ['approach', 'sink'].includes(G.state)) return;
+  if (G.chewed < 0.6 && G.fill > 0.12) { toast('Chew more!', 'Keep chewing until the ring is gold'); return; }
+  G.action = { type: 'swallow', t: 0, d: 0.95, fired: false, start: G.fill };
+}
+
+// input
+const canvas = renderer.domElement; let drag = null;
+canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+SAUCES.forEach((sc, i) => { const b = document.createElement('button'); b.className = 'sw' + (i === 0 ? ' on' : ''); b.style.background = sc.color; b.title = sc.name; b.setAttribute('aria-label', sc.name + ' sauce'); b.addEventListener('click', () => { selectSauce(i); SFX.play('ui_tap'); toast(sc.name, 'Tap DIP to dunk it'); }); $('sauceSel').appendChild(b); });
+$('dipBtn').addEventListener('click', () => startDip());
+canvas.addEventListener('pointermove', e => { if (!drag || !G.food || !['ready', 'enter'].includes(G.state)) { if (drag) { drag.x = e.clientX; drag.y = e.clientY; } return; }
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; if (Math.abs(dx) + Math.abs(dy) > 0) G.showT = 0; rotateFood(dx * 0.009, dy * 0.009); });
+const endDrag = () => { drag = null; }; canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
+function rotateFood(a, b) { const right = new V3().setFromMatrixColumn(camera.matrixWorld, 0); G.food.spin.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), a)).premultiply(new THREE.Quaternion().setFromAxisAngle(right, b)); }
+const holdBtn = (el, on, off) => { el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('held'); on(); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, () => { el.classList.remove('held'); off(); }); el.addEventListener('contextmenu', e => e.preventDefault()); };
+holdBtn($('biteBtn'), () => { G.held = true; }, () => { G.held = false; });
+holdBtn($('chewBtn'), () => { G.chewHeld = true; requestChew(); }, () => { G.chewHeld = false; });
+$('swallowBtn').addEventListener('click', requestSwallow);
+const keys = {};
+addEventListener('keydown', e => { if (e.repeat) return; keys[e.code] = true;
+  if (e.code === 'Space') { G.held = true; e.preventDefault(); } if (e.code === 'KeyC' || e.code === 'KeyJ') { G.chewHeld = true; requestChew(); } if (e.code === 'KeyS') requestSwallow(); if (/^Digit[1-4]$/.test(e.code)) selectSauce(+e.code.slice(5) - 1); if (e.code === 'KeyD') startDip(); if (e.code === 'Escape') toggleMenu(); });
+addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space') G.held = false; if (e.code === 'KeyC' || e.code === 'KeyJ') G.chewHeld = false; });
+
+// menu
+function renderDishList() { const L = $('dishList'); L.textContent = '';
+  DISHES.forEach((d, i) => { const b = document.createElement('button'); if (i === G.di && G.state !== 'title') b.className = 'cur';
+    const img = document.createElement('img'); img.alt = ''; if (THUMBS[i]) img.src = THUMBS[i]; else img.className = 'ph'; const nm = document.createElement('span'); nm.textContent = d.name; b.append(img, nm); const s = document.createElement('small'); s.textContent = `${d.grams} g · ${d.texture}${G.done.has(d.id) ? ' · eaten' : ''}`; b.appendChild(s);
+    b.addEventListener('click', () => { SFX.play('ui_tap'); toggleMenu(false); if (G.state === 'title') return; loadDish(i, true); }); L.appendChild(b); }); }
+function toggleMenu(force) { const m = $('menu'); const show = force ?? m.classList.contains('hide'); m.classList.toggle('hide', !show); if (show) renderDishList(); }
+$('menuBtn').addEventListener('click', () => { SFX.play('ui_tap'); toggleMenu(); }); $('closeMenu').addEventListener('click', () => toggleMenu(false)); $('wipeBtn').addEventListener('click', () => { wipeFace(); toggleMenu(false); toast('Fresh face', 'Ready to get messy again'); });
+SFX.setMuted(!settings.sound);
+for (const [id, k] of [['sSound', 'sound'], ['sOpen', 'open'], ['sWords', 'words'], ['sEvents', 'events'], ['sHaptic', 'haptic']]) { const el = $(id); el.checked = settings[k];
+  el.addEventListener('change', () => { settings[k] = el.checked; if (k === 'sound') SFX.setMuted(!el.checked); try { localStorage.setItem('mukbang-settings', JSON.stringify(settings)); } catch (e) {} }); }
+$('startBtn').addEventListener('click', () => { SFX.unlock(); $('start').classList.add('hide'); G.t = G.t || 0; loadDish(0); });
+$('againBtn').addEventListener('click', () => { $('end').classList.add('hide'); G.done.clear(); G.grams = 0; G.bites = 0; loadDish(0); });
+
+/* ---------------- main update ---------------- */
+const tgt = {}; for (const k in M) tgt[k] = M[k];
+const clock = new THREE.Clock();
+function update(dt) {
+  G.t += dt; const t = G.t, f = G.food;
+  for (const k in M) tgt[k] = 0; tgt.gulpY = M.gulpY; tgt.cheekL = tgt.cheekR = 0;
+  const fillK = Math.min(G.fill, 1.25);
+  tgt.jaw = 0.006 + 0.006 * Math.sin(t * 1.3) + fillK * 0.035; tgt.part = fillK > 0.9 ? 0.012 : 0;
+  const cheek = 0.03 + 0.3 * fillK; tgt.cheekL = cheek * (1 + 0.25 * G.cheekSide); tgt.cheekR = cheek * (1 - 0.25 * G.cheekSide);
+  let rate = 14;
+
+  if (f) {
+    const st = G.state;
+    if (st === 'enter') { const u = clamp((t - G.t0) / 0.8); f.holder.position.lerpVectors(G.enterFrom, PRESENT, 1 - (1 - u) ** 3); if (u >= 1) G.state = 'ready'; }
+    else if (st === 'ready') { const goal = _pv.copy(PRESENT); goal.y += 0.03 * Math.sin(t * 1.6); f.holder.position.lerp(goal, 1 - Math.exp(-6 * dt)); f.holder.scale.y = damp(f.holder.scale.y, 1, 10, dt);
+      if (keys.ArrowLeft) rotateFood(-1.6 * dt, 0); if (keys.ArrowRight) rotateFood(1.6 * dt, 0); if (keys.ArrowUp) rotateFood(0, -1.6 * dt); if (keys.ArrowDown) rotateFood(0, 1.6 * dt);
+      if (G.showT) { if (t - G.showT > 1.5 || G.held) { f.spin.quaternion.slerp(G.homeQ, 1 - Math.exp(-9 * dt)); if (f.spin.quaternion.angleTo(G.homeQ) < 0.04) { f.spin.quaternion.copy(G.homeQ); G.showT = 0; } } }
+      else if (G.held) startBite(); }
+    else if (st === 'approach') { const P = G.pose, u = clamp((t - G.t0) / 0.34), e = easeIO(u);
+      f.holder.position.lerpVectors(P.from, P.pos, e); f.holder.scale.y = lerp(1, P.sy, e);
+      tgt.jaw = Math.min(1.2, (P.T + 0.04) / 0.95 + 0.14); tgt.cheekL *= 0.5; tgt.cheekR *= 0.5; rate = 16;
+      if (u >= 1) { G.state = 'sink'; G.t0 = t; M.sealUp = MS.up; M.sealLo = MS.lo; G.loop = SFX.loop('teeth_sink', { texture: f.def.texture }); } }
+    else if (st === 'sink') {
+      const P = G.pose, def = f.def, bt = 0.55 + def.hardness * 1.3;
+      if (G.held) G.p += dt / bt; else G.p -= dt * 0.35; G.p = clamp(G.p, 0, 1);
+      if (!G.held && G.p <= 0 && t - G.t0 > 0.25) abortBite();
+      else {
+        for (let i = G.crunchMarks.length - 1; i >= 0; i--) if (G.p >= G.crunchMarks[i]) { G.crunchMarks.splice(i, 1); cue('crunch_small', { texture: def.texture, volume: 0.6 }, pick(def.words.sink), 'small'); burst(crumbs, 3, new V3(0, UPPER_TIP, 0.35), def.crumbs?.colors || ['#ddd'], 0.7, def.crumbs?.size || 0.02); haptic(8); G.shake = Math.max(G.shake, 0.015); }
+        if (def.crack && !G.cracked && G.p >= def.crack) { G.cracked = true; G.p = Math.min(0.97, G.p + 0.22); cue('crack', { texture: def.texture }, pick(def.words.crack), 'big'); burst(shards, def.shards.n, new V3(0, UPPER_TIP, 0.35), [def.shards.color], 1.8, 0.04); haptic(30); G.shake = 0.06; }
+        if (G.loop) G.loop.set(0.15 + G.p * 0.85);
+        const p = G.p, T = P.T, trem = (0.002 + 0.008 * p * (0.4 + def.hardness)) * (G.held ? 1 : 0.3);
+        f.holder.position.set(P.pos.x + rand(-trem, trem), P.pos.y + T * p / 2 + rand(-trem, trem), P.pos.z);
+        M.jaw = tgt.jaw = (T * (1 - p) + 0.04) / 0.95;
+        const yOff = P.pos.y + T * p / 2; tgt.seal = 1; M.sealUp = P.hiL * P.sy + yOff + 0.015; M.sealLo = -(P.loL * P.sy + yOff - 0.015); rate = 30;
+        deformFood(f, { yU: UPPER_TIP, yL: UPPER_TIP - T * (1 - p), seal: M.seal });
+        if (def.juice && p > 0.45 && Math.random() < dt * (def.texture === 'juicy' ? 5 : 1.5)) drip(def.juice.color, Math.random() < .5 ? -1 : 1);
+        if (p >= 1) snap();
+      }
+    }
+    else if (st === 'dip') updateDip(t, dt);
+    else if (st === 'retract') { const u = clamp((t - G.t0) / 0.5), e = easeOutBack(u);
+      f.holder.position.lerpVectors(G.retractFrom, PRESENT, e); f.holder.scale.y = damp(f.holder.scale.y, 1, 8, dt); tgt.jaw = 0.05 + fillK * 0.05;
+      if (G.showQ) f.spin.quaternion.slerpQuaternions(G.homeQ, G.showQ, easeIO(clamp(u * 1.3)));
+      if (u >= 1) { if (f.V / f.V0 < 0.14) { G.state = 'last'; G.t0 = t; G.lastFrom = f.holder.position.clone(); } else { G.state = 'ready'; G.showT = G.showQ ? t : 0; } } }
+    else if (st === 'last') { const u = clamp((t - G.t0) / 0.7), e = easeIO(u);
+      f.holder.position.lerpVectors(G.lastFrom, new V3(0, -0.1, 0.1), e); f.holder.scale.setScalar(1 - e * 0.95); tgt.jaw = u < 0.6 ? 0.6 : 0.05;
+      if (u >= 1) { const rest = f.V / f.V0; G.grams += f.def.grams * rest; G.fill = Math.min(1.25, G.fill + rest * 1.2); G.chewed *= 0.7; mashBolus(f.def.palette, true); G.bolusTex = f.def.texture;
+        cue('bite_snap', { texture: f.def.texture }, 'GOBBLE', 'big'); cue('finish_dish', { texture: f.def.texture }); G.done.add(f.def.id); toast('Dish cleared!', f.def.name);
+        f.dispose(); G.food = null; G.state = 'swap'; G.t0 = t; } }
+  } else if (G.state === 'swap' && t - G.t0 > 1.3) { nextDish(); }
+
+  // mouth actions
+  const A = G.action;
+  if (A && !['approach', 'sink'].includes(G.state)) {
+    A.t += dt; const u = clamp(A.t / A.d);
+    if (A.type === 'chew') {
+      const o = Math.sin(Math.PI * u), open = settings.open;
+      tgt.jaw = (0.12 + 0.12 * Math.min(1, fillK)) * o * (open ? 1.2 : 0.55) + fillK * 0.02; tgt.part = open ? 0.08 * o * (0.6 + fillK * 0.4) : 0; tgt.jawX = 0.07 * Math.sin(2 * Math.PI * u) * G.side; rate = 26;
+      G.cheekSide = damp(G.cheekSide, G.side, 6, dt);
+      if (!A.fired && u > 0.62) { A.fired = true; const tex = G.bolusTex, def = DISHES.find(d => d.texture === tex);
+        cue('chew', { texture: tex, volume: 0.5 + 0.5 * Math.min(1, G.fill) }, def ? pick(def.words.chew) : 'mnch', 'small'); mashBolus(G.palette, false); haptic(tex === 'crispy' || tex === 'candy' ? 10 : 4);
+        if (open && Math.random() < 0.3) { if (tex === 'crispy' || tex === 'candy') burst(crumbs, 2, new V3(rand(-.3, .3), -0.05, 0.4), G.palette, 0.4, 0.018); else if (Math.random() < 0.4) salivaStrand(rand(0.08, 0.2)); }
+        if ((tex === 'juicy' || tex === 'cheesy') && Math.random() < 0.18) drip(pick(G.palette), Math.random() < .5 ? -1 : 1);
+        if (open && Math.random() < 0.35 && def) messFromBite(def, 0.3, true);
+        G.chewed = Math.min(1, G.chewed + 0.2 * (DISHES.find(d => d.texture === tex)?.chewEase || 1) / Math.max(0.4, G.fill));
+        if (G.combo >= 3) { if (G.combo % 3 === 0) { showWord('rhythm ×' + G.combo, 'combo', new V3(0.6, 0.5, 0.4), 'small'); } }
+        if (G.hintStage === 1 && G.chewed >= 0.6) G.hintStage = 2; }
+      if (!A.smack && open && u > 0.9) { A.smack = true; if (Math.random() < 0.45) cue('lip_smack', { texture: G.bolusTex, volume: 0.5 }, Math.random() < .5 ? 'smk' : '', 'small'); }
+      if (u >= 1) { G.action = null; if (G.chewHeld) requestChew(); }
+    } else if (A.type === 'swallow') {
+      tgt.jaw = 0; tgt.pucker = 0.15 * Math.sin(Math.PI * clamp(u * 1.6)); M.gulp = Math.sin(Math.PI * u); M.gulpY = lerp(-1.95, -3.0, u); rate = 18;
+      G.fill = A.start * (1 - smooth(0.2, 0.65, u));
+      if (!A.fired && u > 0.3) { A.fired = true; cue('swallow', { texture: G.bolusTex }, 'GULP'); }
+      if (u >= 1) { G.fill = 0; G.chewed = 0; G.action = { type: 'exhale', t: 0, d: 0.55 }; cue('exhale', {}, 'ahh~', 'small'); if (G.hintStage === 2) G.hintStage = 3; }
+    } else if (A.type === 'exhale') { tgt.jaw = 0.05 * Math.sin(Math.PI * u); tgt.part = 0.05 * Math.sin(Math.PI * u);
+      if (u >= 1) { G.action = null; if (G.sauce > 0.25 || faceBits.some(b => b.lips)) { G.action = { type: 'lick', t: 0, d: 1.2, fired: false }; } } }
+    else if (A.type === 'lick') { const o = Math.sin(Math.PI * u); tgt.jaw = 0.16 * o; tgt.part = 0.1 * o; rate = 16;
+      tongue.position.set(tongueHome.x + 0.42 * Math.sin(u * Math.PI * 2.2 - 1.1) * o, tongueHome.y + 0.2 * o, tongueHome.z + 1.15 * o); tongue.scale.set(1 - 0.2 * o, 1 + 0.3 * o, 1 + 0.15 * o);
+      if (!A.fired && u > 0.3) { A.fired = true; cue('lip_lick', {}, 'slrrp', 'small'); }
+      if (u > 0.5 && G.sauce > 0) { const k = Math.exp(-2.4 * dt); for (let i = 0; i < LC; i++) lipSauce[i] *= k; G.sauce *= k; refreshLipColors(); }
+      if (!A.cleaned && u > 0.75) { A.cleaned = true; cleanNearLips(0.6); }
+      if (u >= 1) { G.action = null; tongue.position.copy(tongueHome); tongue.scale.set(1, 1, 1); } }
+  }
+  if (G.chewHeld && !G.action) requestChew();
+
+  // smooth mouth params
+  for (const k of ['jaw', 'jawX', 'part', 'up', 'smile', 'pucker', 'cheekL', 'cheekR', 'seal']) M[k] = damp(M[k], tgt[k], k.startsWith('cheek') ? 7 : rate, dt);
+  if (!A || A.type !== 'swallow') M.gulp = damp(M.gulp, 0, 6, dt);
+  G.grease = damp(G.grease, 0, 0.05, dt); lipMat.clearcoat = clamp(0.85 + G.grease * 0.15, 0.3, 1); lipMat.roughness = clamp(0.28 - G.grease * 0.14, 0.12, 0.6);
+  updateFace(); updateBits(dt); updateBowl(t);
+  jaw.position.set(M.jawX, -0.95 * M.jaw, -0.15 * M.jaw);
+  cavity.position.y = -0.25 - M.jaw * 0.5; cavity.scale.y = 0.8 + M.jaw * 0.55;
+  // bolus between teeth
+  bolus.visible = G.fill > 0.01 && !['sink'].includes(G.state);
+  if (bolus.visible) { const gap = Math.max(0, 0.95 * M.jaw - 0.04), sz = Math.cbrt(Math.min(G.fill, 1.25)); bolus.position.set(M.jawX * 0.5, UPPER_TIP - gap / 2 - 0.02, -0.36);
+    bolus.scale.set(0.42 * sz, Math.max(0.03, gap * 0.5 + 0.03) + 0.05 * sz, 0.3 * sz); }
+
+  // strands & particles
+  for (let i = strands.length - 1; i >= 0; i--) { strands[i].update(dt); if (strands[i].dead) strands.splice(i, 1); }
+  crumbs.update(dt, false); drops.update(dt, true); shards.update(dt, false);
+
+  // camera
+  G.shake = damp(G.shake, 0, 7, dt);
+  const push = G.state === 'sink' ? 0.09 * G.p : G.state === 'approach' ? 0.04 : 0;
+  const cpos = camBase.clone().lerp(camTarget, push), ctgt = camTarget.clone(), cb = G.camBlend || 0;
+  if (cb > 0) { cpos.lerp(DIPCAM.pos, cb); ctgt.lerp(DIPCAM.target, cb); cpos.y += Math.sin(cb * Math.PI) * 1.2; }
+  camera.position.copy(cpos).add(new V3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(G.shake));
+  camera.position.y += 0.02 * Math.sin(t * 0.7); camera.lookAt(ctgt);
+
+  hud();
+}
+let hudCache = {};
+function setTxt(id, v) { if (hudCache[id] !== v) { hudCache[id] = v; $(id).textContent = v; } }
+function hud() {
+  const f = G.food, rem = f ? f.V / f.V0 : 0;
+  $('dishBar').style.width = Math.round(rem * 100) + '%';
+  setTxt('dishMeta', `${Math.round(G.grams).toLocaleString()} g eaten · dish ${G.done.size + (f ? 1 : 0)}/${DISHES.length}`);
+  $('fillBar').style.width = Math.min(100, G.fill / 1.2 * 100) + '%'; setTxt('fillPct', Math.round(G.fill * 100) + '%');
+  const bb = $('biteBtn'); bb.style.setProperty('--p', G.state === 'sink' ? G.p.toFixed(3) : 0); bb.classList.toggle('off', G.fill >= 1.15 || !f);
+  const sb = $('swallowBtn'), ready = G.fill > 0.001 && (G.chewed >= 0.6 || G.fill < 0.12); sb.style.setProperty('--p', G.fill > 0 ? G.chewed.toFixed(3) : 0); sb.classList.toggle('ready', ready); sb.classList.toggle('off', G.fill <= 0.001);
+  $('chewBtn').classList.toggle('off', G.fill <= 0.001); $('dipRow').classList.toggle('off', !f || G.state !== 'ready');
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  try { update(dt); } catch (e) { console.error(e); }
+  renderer.render(scene, camera); requestAnimationFrame(frame);
+}
+updateFace(); renderDishList(); buildThumbs(); $('dishName').textContent = DISHES[0].name;
+requestAnimationFrame(frame);
+window.__G = G; window.__upd = update; // debug hooks: inspect state / step the sim
+}
+</script>
+</body>
+</html>
