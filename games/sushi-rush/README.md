@@ -1,0 +1,21 @@
+# Sushi Rush
+
+A 3D match-three set at a quiet sushi counter. Glossy salmon and tuna nigiri, tamago, maki, onigiri and dango sit on a dark slate board over a pale hinoki counter. Each level is an order written on washi paper: serve the pieces it asks for before your moves run out. Six hand-made levels, then the orders keep coming.
+
+## How to play
+
+- **Swap** two neighbouring pieces to line up three or more of a kind. Drag a piece toward its neighbour, or tap one and then the other.
+- **Four in a row** sets down chopsticks that sweep the whole row or column.
+- **An L or T** ties a red cord that clears a 3×3 square.
+- **Five in a row** makes a wasabi bomb. Swap it with any piece to clear every piece of that kind.
+- Swap two specials together to set both off. Leftover moves turn into bonus points when the order is done, and the score earns up to three stars.
+- After a few seconds of no moves, a possible swap starts to pulse.
+
+Works with touch or a mouse. With a keyboard, the arrow keys move a cursor and Enter picks a piece, then Enter on a neighbour swaps them. Unlocked levels, best stars and the sound setting are saved in the browser.
+
+## Tech
+
+- One self-contained `index.html`
+- three.js r128 from cdnjs. Every piece is built in code with canvas-drawn textures (rice grains, salmon fat lines, nori), and the fish has a wet clearcoat
+- Goal icons are the 3D pieces rendered once to images at startup
+- All sound is synthesized with the Web Audio API, so there are no audio files
