@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>X-Ray Lane</title>
+<meta name="description" content="Run the X-ray lane at an airport checkpoint. Feed bags through the scanner, peel them apart in 3D and catch the knives, guns and disguised threats before the queue boils over.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Code Lab">
+<meta property="og:title" content="X-Ray Lane">
+<meta property="og:description" content="Run the X-ray lane at an airport checkpoint. Feed bags through the scanner, peel them apart in 3D and catch the knives, guns and disguised threats before the queue boils over.">
+<meta property="og:url" content="https://lab.reidsoftware.com/games/x-ray-lane/">
+<meta property="og:image" content="https://lab.reidsoftware.com/games/x-ray-lane/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="X-Ray Lane title card: an airport X-ray monitor showing a suitcase in false colour, orange clothes and blue metal, with a knife boxed by the scanner assist">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="claude:search" content="A 3D airport security screening game built with Three.js. You run the baggage conveyor while a visible passenger queue grows, read each passenger, watch bags on a colour-coded X-ray monitor, then open them in a rotatable 3D X-ray view to peel layers, filter materials and tag hidden or disguised threats before clearing them or sending them to a hand search, where the items spill onto a table. Shift rules change, a scanner assist and sniffer dog give unreliable tips, and test images, rush hours and streak multipliers keep the pressure on. Similar to baggage-screening simulators and Papers, Please-style inspection games.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working screening console under pressure, playful but credible
+   IDEA: the X-ray machine's operator station: warm-grey housing, bezelled monitors, chunky physical keys
+   PICTURE: live 3D checkpoint with queue above, colour X-ray monitor below, 3D inspection and a hand-search table
+   COLOUR and TYPE: housing grey, bezel charcoal, signal yellow keys, alarm red, clear green; Barlow Condensed + Barlow
+   LAYOUT: status strip, two screens (stacked on phones, side by side on wide), control dock */
+:root{color-scheme:light dark;--bg:light-dark(#d6d1c7,#1f2124);--panel:light-dark(#e8e4dc,#2b2e33);--ink:light-dark(#1a1c1f,#eceae4);--mute:light-dark(#5a5d61,#a2a5a9);--bez:#2a2e33;--yel:#f4c21b;--red:#d7372a;--grn:#1d9a56;--org:#f08a1c;--blu:#1f56d6;--line:light-dark(#bdb7ab,#3b3f45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 Barlow,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:0}
+body.shake #app,body.shake #exam{animation:shake .42s}
+@keyframes shake{20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<style>
+#app{position:fixed;inset:0;z-index:1;display:grid;gap:8px;padding:8px;pointer-events:none;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,.85fr) minmax(0,1.15fr) auto;grid-template-areas:"hud" "belt" "xray" "dock"}
+@media (min-width:820px) and (min-aspect-ratio:5/4){#app{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"hud hud" "belt xray" "dock dock"}}
+#app.hide{visibility:hidden}
+#hud{grid-area:hud;display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:10px;padding:6px 8px 6px 12px;box-shadow:inset 0 -2px 0 var(--line);pointer-events:auto}
+.brand{display:flex;align-items:center;gap:8px;margin-right:auto}
+.brand i{width:12px;height:12px;border-radius:50%;background:#7b8086;box-shadow:0 0 0 2px var(--bez);flex:none}
+.brand i.on{background:var(--red);box-shadow:0 0 0 2px var(--bez),0 0 10px var(--red)}
+.stat{display:flex;flex-direction:column;line-height:1.05}
+.stat span{font-size:12px;color:var(--mute);white-space:nowrap}
+.stat b{font:700 19px/1.05 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat b.over{color:var(--red)}
+.streak{font:700 18px/1 "Barlow Condensed",sans-serif;padding:6px 8px;border-radius:7px;background:var(--bez);color:#fff;white-space:nowrap;text-align:center}
+.streak small{display:block;font:600 10px/1 Barlow,sans-serif;opacity:.8;margin-top:2px}
+.streak.hot{background:var(--yel);color:#1a1c1f}
+.pop{animation:pop .3s}
+@keyframes pop{40%{transform:scale(1.25)}}
+.hb{width:40px;height:40px;border-radius:8px;background:var(--bez);color:#fff;display:grid;place-items:center;flex:none}
+.hb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.pane{position:relative;border-radius:6px;box-shadow:0 0 0 4px var(--bez),0 6px 0 4px rgba(0,0,0,.18)}
+#belt{grid-area:belt;margin:4px}
+#xray{grid-area:xray;margin:4px}
+.ptag{position:absolute;left:8px;top:6px;font:600 12px/1 Barlow,sans-serif;padding:5px 7px;border-radius:4px;background:rgba(20,22,25,.72);color:#e9e7e1}
+.hint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);max-width:92%;text-align:center;font-weight:600;font-size:13px;padding:6px 11px;border-radius:8px;background:rgba(20,22,25,.82);color:#fff;transition:opacity .3s}
+.hint:empty{opacity:0}
+#chips{position:absolute;right:8px;top:6px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:62%}
+.chip{font:600 12px/1.2 Barlow,sans-serif;padding:5px 8px;border-radius:6px;background:rgba(20,22,25,.8);color:#fff}
+.chip.rush{background:var(--red)}
+.chip.intel{background:var(--yel);color:#1a1c1f}
+.q{display:flex;align-items:center;gap:7px}
+.q i{width:64px;height:7px;background:rgba(255,255,255,.25);border-radius:4px;overflow:hidden;display:block}
+.q em{display:block;height:100%;width:0;background:var(--grn);transition:width .3s,background .3s}
+@media (max-width:440px){#hud{gap:8px}.stat b{font-size:17px}.hide-s{display:none}}
+</style>
+<div id="app" class="hide">
+  <header id="hud">
+    <div class="brand"><i id="lamp"></i><div class="stat"><span>Shift</span><b id="hShift">1</b></div></div>
+    <div class="stat"><span>Clock / par</span><b id="hClock">0:00</b></div>
+    <div class="stat"><span>Bags</span><b id="hBag">0/12</b></div>
+    <div class="stat"><span>Score</span><b id="hScore">0</b></div>
+    <div class="streak" id="hStreak">×1<small>streak 0</small></div>
+    <button class="hb" id="btnRules" aria-label="Rules"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h4"/></svg></button>
+    <button class="hb hide-s" id="btnSound" aria-label="Sound on or off"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="sndWave" d="M16 9c1.5 1.5 1.5 4.5 0 6M19 6c3 3 3 9 0 12"/></svg></button>
+  </header>
+  <section id="belt" class="pane">
+    <div class="ptag">Checkpoint</div>
+    <div id="chips"><div class="chip q">Queue <span id="qN">0</span><i><em id="qBar"></em></i></div></div>
+    <div id="hint" class="hint"></div>
+  </section>
+
+<style>
+#xray .filters{position:absolute;right:6px;top:6px;display:flex;gap:4px;pointer-events:auto}
+.fb{font:600 12px/1 Barlow,sans-serif;padding:7px 8px;border-radius:5px;background:rgba(20,22,25,.72);color:#e9e7e1;min-height:30px}
+.fb.on{background:var(--yel);color:#1a1c1f}
+.legend{position:absolute;left:8px;bottom:8px;display:flex;gap:8px;flex-wrap:wrap;font:600 11px/1 Barlow,sans-serif;color:#3b3f44;background:rgba(255,255,255,.75);padding:5px 7px;border-radius:5px;max-width:38%}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+@media (max-width:620px){.legend{display:none}}
+.assist{position:absolute;right:8px;bottom:8px;max-width:62%;font:600 13px/1.25 Barlow,sans-serif;padding:7px 10px;border-radius:6px;background:#1d9a56;color:#fff;text-align:right}
+.assist.idle{background:rgba(20,22,25,.6)}
+.assist.alert{background:var(--red);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{background:#8f1f16}}
+.box{position:absolute;border:2px dashed var(--yel);border-radius:3px;pointer-events:none}
+.box.tagged{border:2px solid var(--red)}
+.box b{position:absolute;bottom:100%;margin-bottom:2px;white-space:nowrap;font:700 11px/1 Barlow,sans-serif;background:var(--yel);color:#1a1c1f;padding:3px 5px;border-radius:3px}
+.scan{position:absolute;inset:0;pointer-events:none;border-radius:6px;background:repeating-linear-gradient(0deg,rgba(0,0,0,.035) 0 1px,transparent 1px 3px)}
+.pcard{position:absolute;left:8px;top:36px;display:flex;gap:8px;align-items:flex-start;max-width:min(66%,330px);background:rgba(255,255,255,.92);color:#1a1c1f;border-radius:8px;padding:6px 9px 6px 6px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.pcard[hidden]{display:none}
+.pcard .av{width:42px;height:42px;flex:none;border-radius:7px;overflow:hidden}
+.pcard .av svg{width:100%;height:100%;display:block}
+.pcard b{font:700 15px/1.1 "Barlow Condensed",sans-serif}
+.pcard .pf{font-size:12px;color:#55595e;margin-left:5px;white-space:nowrap}
+.pcard p{margin:2px 0 0;font-size:12px;line-height:1.25;font-style:italic}
+.badge{display:inline-block;font:700 11px/1 Barlow,sans-serif;padding:3px 5px;border-radius:4px;margin:4px 4px 0 0;background:var(--red);color:#fff}
+.badge.y{background:var(--yel);color:#1a1c1f}
+.badge.k{background:#24427c}
+.badge.g{background:#5a5f66}
+</style>
+  <section id="xray" class="pane">
+    <div class="scan"></div>
+    <div id="xrOv"></div>
+    <div class="ptag">X-ray</div>
+    <div class="filters" data-filters></div>
+    <div class="pcard" id="pcard" hidden></div>
+    <div class="legend"><span><i style="background:var(--org)"></i>Organic</span><span><i style="background:#4bb33a"></i>Inorganic</span><span><i style="background:var(--blu)"></i>Metal</span><span><i style="background:#0b1240"></i>Dense</span></div>
+    <div id="assist" class="assist idle">Assist idle</div>
+  </section>
+
+<style>
+#dock{grid-area:dock;display:flex;gap:10px;align-items:stretch;background:var(--panel);border-radius:10px;padding:8px;pointer-events:auto;box-shadow:inset 0 2px 0 var(--line)}
+.keys{display:flex;gap:6px;padding:4px;border-radius:8px;background:var(--bez)}
+.key{width:54px;min-height:52px;border-radius:6px;background:#3b4046;color:#dfe1e3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;box-shadow:inset 0 -3px 0 rgba(0,0,0,.35)}
+.key svg{width:22px;height:18px;fill:currentColor}
+.key.on{background:var(--yel);color:#1a1c1f}
+.key.on.stop{background:var(--red);color:#fff}
+#btnInspect{flex:1;border-radius:8px;background:var(--yel);color:#1a1c1f;font:700 20px/1.05 "Barlow Condensed",sans-serif;box-shadow:inset 0 -4px 0 rgba(0,0,0,.22);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px}
+#btnInspect small{font:500 12px/1.2 Barlow,sans-serif}
+#btnInspect:disabled{background:#8d8a83;color:#4b4a47;cursor:default}
+@media (max-width:420px){.key{width:46px}}
+</style>
+  <footer id="dock">
+    <div class="keys" role="group" aria-label="Belt control">
+      <button class="key" data-sp="-1" aria-label="Reverse belt"><svg viewBox="0 0 24 18"><path d="M12 2v14L2 9zM22 2v14L12 9z"/></svg>Back</button>
+      <button class="key stop on" data-sp="0" aria-label="Stop belt"><svg viewBox="0 0 24 18"><rect x="5" y="2" width="14" height="14" rx="1"/></svg>Stop</button>
+      <button class="key" data-sp="1" aria-label="Run belt"><svg viewBox="0 0 24 18"><path d="M6 2v14l12-7z"/></svg>Run</button>
+      <button class="key" data-sp="2" aria-label="Run belt fast"><svg viewBox="0 0 24 18"><path d="M2 2v14l10-7zM12 2v14l10-7z"/></svg>Fast</button>
+    </div>
+    <button id="btnInspect" disabled>Inspect bag<small id="inspSub">No bag in tunnel</small></button>
+  </footer>
+</div>
+
+<style>
+#exam,#reveal{position:fixed;inset:0;z-index:2;display:none;flex-direction:column;pointer-events:none}
+#exam.show,#reveal.show{display:flex}
+.exbar{background:var(--panel);pointer-events:auto;padding:8px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.exbar.top{box-shadow:inset 0 -2px 0 var(--line)}
+.extitle{display:flex;flex-direction:column;margin-right:auto}
+.extitle b{font:700 22px/1.05 "Barlow Condensed",sans-serif}
+.extitle span{font-size:13px;color:var(--mute)}
+#exPax{position:static;max-width:none;box-shadow:none;background:var(--bg);color:var(--ink);flex:1 1 220px}
+#exPax .pf{color:var(--mute)}
+#exAssist{position:static;max-width:none;text-align:left;flex:1 1 200px}
+.tools{gap:10px;border-top:1px solid var(--line)}
+.seg{display:flex;background:var(--bez);border-radius:7px;padding:3px;gap:3px}
+.seg .fb{background:transparent;min-height:34px;padding:8px 10px;font-size:13px}
+.seg .fb.on{background:var(--yel)}
+.tog{min-height:40px;padding:0 12px;border-radius:7px;background:var(--bez);color:#e9e7e1;font-weight:600;font-size:13px}
+.tog.on{background:var(--yel);color:#1a1c1f}
+.sl{display:flex;flex-direction:column;font-size:12px;color:var(--mute);flex:1 1 130px;font-weight:600}
+.sl input{width:100%;accent-color:var(--yel);height:26px}
+#exView,#rvView{flex:1;position:relative;pointer-events:none;min-height:0}
+#exLabels,#rvLabels{position:absolute;inset:0;overflow:hidden}
+.lab{position:absolute;transform:translate(-50%,-100%);font:700 12px/1 Barlow,sans-serif;padding:4px 6px;border-radius:4px;white-space:nowrap;background:var(--yel);color:#1a1c1f}
+.lab.threat{background:var(--red);color:#fff}
+.lab.tag{background:#fff;color:var(--red);border:2px solid var(--red)}
+.lab.conf{background:var(--red);color:#fff;font-size:13px;padding:5px 8px}
+.exfloat{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+.exfloat button{min-height:40px;padding:0 12px;border-radius:7px;background:rgba(32,35,39,.86);color:#fff;font-weight:600;font-size:13px}
+.exfloat button:disabled{opacity:.45}
+.exhint{position:absolute;left:10px;bottom:10px;font-size:13px;font-weight:600;color:#3b3f44;background:rgba(255,255,255,.78);padding:5px 9px;border-radius:6px;max-width:70%}
+.exbar.bottom{box-shadow:inset 0 2px 0 var(--line);flex-wrap:nowrap}
+.exbar.bottom button{flex:1;min-height:52px;border-radius:8px;font:700 18px/1.05 "Barlow Condensed",sans-serif;box-shadow:inset 0 -4px 0 rgba(0,0,0,.22)}
+#btnBack{background:#3b4046;color:#fff;flex:.7}
+#btnClear{background:var(--grn);color:#fff}
+#btnSearch{background:var(--red);color:#fff}
+@media (max-width:520px){.sl{flex-basis:40%}.extitle b{font-size:19px}.exhint{font-size:12px}#exPax p{display:none}}
+</style>
+<div id="exam">
+  <div class="exbar top">
+    <div class="extitle"><b id="exTitle">Bag</b><span id="exSub"></span></div>
+    <div class="pcard" id="exPax"></div>
+    <div id="exAssist" class="assist idle"></div>
+  </div>
+  <div class="exbar tools">
+    <div class="seg" data-filters></div>
+    <button class="tog on" id="btnShell" aria-pressed="true">Bag shell</button>
+    <label class="sl">Peel layers from top<input id="slSlice" type="range" min="0" max="100" value="0"></label>
+    <label class="sl">Penetration (hide soft)<input id="slPen" type="range" min="0" max="85" value="0"></label>
+  </div>
+  <div id="exView">
+    <div id="exLabels"></div>
+    <div class="exfloat"><button id="btnDeep">Deep scan · <span id="deepN">3</span> left</button><button id="btnReset">Reset view</button></div>
+    <div class="exhint">Drag to rotate · pinch or scroll to zoom · tap an item to tag it</div>
+  </div>
+  <div class="exbar bottom">
+    <button id="btnBack">Back to belt</button>
+    <button id="btnClear">Clear bag</button>
+    <button id="btnSearch">Send to search</button>
+  </div>
+</div>
+
+<style>
+.rvcard{background:var(--panel);pointer-events:auto;padding:12px 14px calc(12px + env(safe-area-inset-bottom));box-shadow:inset 0 2px 0 var(--line);display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center;max-height:48%;overflow:auto}
+.rvcard .cta{grid-column:1/-1;margin-top:6px}
+.stamp{display:inline-block;font:700 30px/1 "Barlow Condensed",sans-serif;color:var(--red);border:4px solid var(--red);border-radius:8px;padding:4px 12px;transform:rotate(-7deg);animation:stamp .35s cubic-bezier(.2,1.6,.4,1) 1.1s both;white-space:nowrap}
+.stamp.grey{color:#6b6f74;border-color:#6b6f74}
+.stamp.yel{color:#b78700;border-color:#d9a700}
+@keyframes stamp{from{opacity:0;transform:rotate(-7deg) scale(2.4)}}
+#rvBody h3{margin:0;font:700 20px/1.1 "Barlow Condensed",sans-serif;display:flex;justify-content:space-between;gap:8px}
+#rvBody p{margin:3px 0 0;font-size:14px;color:var(--mute)}
+#rvBody q{display:block;margin-top:6px;font-style:italic;font-size:15px}
+@media (max-width:520px){.rvcard{grid-template-columns:minmax(0,1fr)}.stamp{justify-self:start}}
+</style>
+<div id="reveal">
+  <div class="exbar top"><div class="extitle"><b>Hand search</b><span id="rvSub"></span></div></div>
+  <div id="rvView"><div id="rvLabels"></div></div>
+  <div class="rvcard"><div id="rvStamp" class="stamp">Confiscated</div><div id="rvBody"></div><button class="cta" id="rvNext">Back to the lane</button></div>
+</div>
+
+<style>
+#toasts{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;gap:6px;width:min(380px,92vw);pointer-events:none}
+.toast{background:var(--panel);color:var(--ink);border-radius:9px;padding:9px 12px;box-shadow:0 8px 24px rgba(0,0,0,.28);animation:tin .25s ease-out}
+.toast.good{box-shadow:0 0 0 3px var(--grn),0 8px 24px rgba(0,0,0,.28)}
+.toast.bad{box-shadow:0 0 0 3px var(--red),0 8px 24px rgba(0,0,0,.28)}
+.toast.warn{box-shadow:0 0 0 3px var(--yel),0 8px 24px rgba(0,0,0,.28)}
+.toast.radio{background:#24292f;color:#f1efe9;box-shadow:0 0 0 3px var(--yel),0 8px 24px rgba(0,0,0,.3)}
+.toast.radio p{color:#c9c6bf}
+.toast header{display:flex;justify-content:space-between;gap:8px;font:700 18px/1.1 "Barlow Condensed",sans-serif}
+.toast p{margin:3px 0 0;font-size:13px;color:var(--mute)}
+@media (max-width:520px){.toast{padding:7px 10px}.toast header{font-size:16px}.toast p{font-size:12px}}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}}
+#modal{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:rgba(20,22,25,.55);padding:16px}
+#modal.off{display:none}
+.card{width:min(540px,100%);max-height:100%;overflow:auto;background:var(--panel);border-radius:14px;padding:22px;box-shadow:0 0 0 5px var(--bez),0 20px 50px rgba(0,0,0,.4)}
+.card h1{font-size:44px;line-height:1.02;margin:0 0 4px}
+.card h2{font-size:28px;line-height:1.05;margin:0 0 6px}
+.card h3{font:700 17px/1.2 "Barlow Condensed",sans-serif;margin:14px 0 6px}
+.card .sub{color:var(--mute);margin:0 0 12px;font-size:16px}
+.card ol,.card ul{margin:0 0 12px;padding-left:20px;font-size:15px}
+.card li{margin:4px 0}
+.card li.new{font-weight:600}
+.card li.new::after{content:"New";margin-left:6px;font:700 11px/1 Barlow,sans-serif;background:var(--yel);color:#1a1c1f;padding:2px 5px;border-radius:4px;vertical-align:2px}
+.swatches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 16px;font-size:14px}
+.swatches span{display:flex;align-items:center;gap:8px}
+.swatches i{width:18px;height:18px;border-radius:4px;flex:none}
+.cta{width:100%;min-height:56px;border-radius:10px;background:var(--yel);color:#1a1c1f;font:700 22px/1 "Barlow Condensed",sans-serif;box-shadow:inset 0 -4px 0 rgba(0,0,0,.22)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 18px}
+.grid div{background:var(--bg);border-radius:8px;padding:8px 10px}
+.grid span{display:block;font-size:12px;color:var(--mute)}
+.grid b{font:700 24px/1.1 "Barlow Condensed",sans-serif}
+.facts{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+.facts span{background:var(--bg);border-radius:6px;padding:5px 9px;font-size:14px;font-weight:600}
+.keysnote{font-size:13px;color:var(--mute);margin:10px 0 0}
+</style>
+<div id="toasts"></div>
+<div id="modal"><div class="card" id="card">
+  <h1>X-Ray Lane</h1>
+  <p class="sub">Airport security · carry-on baggage screening</p>
+  <ol>
+    <li>Passengers keep arriving. Run the belt to feed their bags into the X-ray tunnel, and stop it to hold a bag under the beam.</li>
+    <li>Read the passenger and the monitor. The scanner assist, the sniffer dog and radio intel all help, and all can be wrong.</li>
+    <li>Inspect a bag in 3D: filter materials, peel away layers to look under dense objects, and tap suspicious items to tag them.</li>
+    <li>Clear it, or send it to a hand search and watch the bag get emptied. Streaks multiply your score; mistakes reset them.</li>
+  </ol>
+  <div class="swatches">
+    <span><i style="background:var(--org)"></i>Organic: food, liquids, clothes</span>
+    <span><i style="background:#4bb33a"></i>Inorganic: plastics, electronics</span>
+    <span><i style="background:var(--blu)"></i>Metal</span>
+    <span><i style="background:#0b1240"></i>Dense metal: blades, guns, tools</span>
+  </div>
+  <button class="cta" id="btnStart">Start training shift</button>
+  <p class="keysnote">Keyboard: ← → belt, Space stop, E inspect, C clear, S search, Esc back, 1–4 filters.</p>
+</div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+{
+const $ = s => document.querySelector(s);
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const weighted = list => { let r = Math.random() * list.reduce((s, x) => s + x[1], 0); for (const [v, w] of list) { if ((r -= w) <= 0) return v; } return list[0][0]; };
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const hex = n => '#' + n.toString(16).padStart(6, '0');
+
+/* ---------- renderer ---------- */
+const canvas = $('#gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.autoClear = false;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+/* ---------- sound ---------- */
+let ac = null, master = null, humG = null, beltG = null, soundOn = true;
+function initAudio() {
+  if (ac) { ac.resume && ac.resume(); return; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = 1; master.connect(ac.destination);
+    const o = ac.createOscillator(), f = ac.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = 58; f.type = 'lowpass'; f.frequency.value = 220;
+    humG = ac.createGain(); humG.gain.value = 0; o.connect(f).connect(humG).connect(master); o.start();
+    const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const n = ac.createBufferSource(), bf = ac.createBiquadFilter(); n.buffer = buf; n.loop = true; bf.type = 'lowpass'; bf.frequency.value = 320;
+    beltG = ac.createGain(); beltG.gain.value = 0; n.connect(bf).connect(beltG).connect(master); n.start();
+  } catch (e) { ac = null; }
+}
+function beep(f = 880, d = .12, type = 'square', v = .04, when = 0, f2) {
+  if (!ac || !soundOn) return;
+  try {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + when;
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.linearRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g).connect(master); o.start(t); o.stop(t + d + .02);
+  } catch (e) {}
+}
+const sfx = {
+  alert() { beep(980, .14, 'square', .05); beep(740, .14, 'square', .05, .16); beep(980, .14, 'square', .05, .32); },
+  tag() { beep(1400, .05, 'triangle', .05); },
+  ok() { beep(660, .1, 'sine', .08); beep(990, .18, 'sine', .08, .1); },
+  big() { beep(523, .12, 'triangle', .08); beep(659, .12, 'triangle', .08, .12); beep(784, .12, 'triangle', .08, .24); beep(1046, .3, 'triangle', .08, .36); },
+  bad() { beep(180, .32, 'sawtooth', .06); },
+  siren() { for (let i = 0; i < 3; i++) beep(600, .32, 'sawtooth', .05, i * .34, 1150); },
+  radio() { beep(1800, .04, 'square', .03); beep(1200, .05, 'square', .03, .06); beep(300, .18, 'sawtooth', .015, .12, 260); },
+  woof() { beep(240, .09, 'sawtooth', .07, 0, 160); beep(250, .1, 'sawtooth', .07, .18, 150); },
+  stamp() { beep(90, .18, 'square', .09); },
+  click() { beep(520, .04, 'triangle', .04); }
+};
+
+/* ---------- X-ray material ---------- */
+const filt = { org: { value: 1 }, inorg: { value: 1 }, metal: { value: 1 }, dense: { value: 1 }, shell: { value: 1 } };
+const tint = {
+  org: { value: new THREE.Vector3(1, .5, .08) }, inorg: { value: new THREE.Vector3(.3, .72, .22) },
+  metal: { value: new THREE.Vector3(.1, .3, .95) }, dense: { value: new THREE.Vector3(.03, .05, .24) },
+  shell: { value: new THREE.Vector3(.52, .6, .54) }
+};
+const uThreshold = { value: 0 };
+const XVS = `#include <clipping_planes_pars_vertex>
+varying vec3 vN;
+void main(){ vec4 mvPosition = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix*normal); gl_Position = projectionMatrix*mvPosition;
+#include <clipping_planes_vertex>
+}`;
+const XFS = `#include <clipping_planes_pars_fragment>
+uniform vec3 uTint; uniform float uFilter; uniform float uDensity; uniform float uThreshold;
+varying vec3 vN;
+void main(){
+#include <clipping_planes_fragment>
+  if(uFilter < 0.01 || uDensity < uThreshold) discard;
+  float f = abs(normalize(vN).z);
+  float a = uDensity * (0.42 + 0.8*pow(1.0-f, 2.0));
+  a = clamp(a*uFilter, 0.0, 0.94);
+  gl_FragColor = vec4(mix(vec3(1.0), uTint, a), 1.0);
+}`;
+function xmat(cat, d, fk = cat) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uTint: tint[cat], uFilter: filt[fk], uDensity: { value: d }, uThreshold },
+    vertexShader: XVS, fragmentShader: XFS, side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: false,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, clipping: true
+  });
+}
+
+/* ---------- geometry helpers ---------- */
+const grp = () => new THREE.Group();
+const Bx = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+const CY = (r, h, ax = 'y', s = 16, rt) => { const g = new THREE.CylinderGeometry(rt ?? r, r, h, s); if (ax === 'x') g.rotateZ(-Math.PI / 2); if (ax === 'z') g.rotateX(Math.PI / 2); return g; };
+const CONE = (r, h) => { const c = new THREE.CylinderGeometry(0, r, h, 12); c.rotateZ(-Math.PI / 2); return c; };
+const TO = (R, r, arc = Math.PI * 2) => new THREE.TorusGeometry(R, r, 8, 28, arc);
+const TU = (pts, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), Math.max(20, pts.length * 6), r, 6, false);
+const EX = (pts, depth, holes = []) => {
+  const s = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
+  holes.forEach(h => { const p = new THREE.Path(); p.absarc(h[0], h[1], h[2], 0, Math.PI * 2, true); s.holes.push(p); });
+  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 14 }); g.translate(0, 0, -depth / 2); return g;
+};
+function part(g, geo, cat, d, pos = [0, 0, 0], rot = [0, 0, 0], fk) {
+  const m = new THREE.Mesh(geo, xmat(cat, d, fk)); m.position.set(...pos); m.rotation.set(...rot); g.add(m); return m;
+}
+const flat = g => { g.rotation.x = -Math.PI / 2; return g; };
+const BLADE = [[0, -.045], [.52, -.045], [.66, -.02], [.74, .03], [.5, .05], [0, .05]];
+function cartridge(g, x, y, z) { part(g, CY(.022, .11, 'x', 12), 'metal', .7, [x, y, z]); part(g, CONE(.021, .045), 'dense', .9, [x + .077, y, z]); }
+function umbrellaBody(g) {
+  for (let i = 0; i < 6; i++) part(g, CY(.006, .8, 'x', 6), 'metal', .35, [.05, i % 2 ? .02 : -.02, -.06 + i * .024]);
+  part(g, Bx(.8, .06, .15), 'org', .12, [.05, 0, 0]); part(g, TO(.06, .02, Math.PI), 'org', .45, [-.475, 0, .06], [-Math.PI / 2, 0, 0]);
+}
+
+/* ---------- item library (x-ray only: what's inside never shows on the belt) ---------- */
+const ITEMS = {
+  /* plain threats */
+  knife() { const g = grp();
+    part(g, EX(BLADE, .012), 'metal', .85, [.02, 0, 0]); part(g, Bx(.04, .13, .05), 'metal', .8);
+    part(g, Bx(.32, .085, .05), 'org', .5, [-.18, 0, 0]); for (const x of [-.1, -.26]) part(g, CY(.012, .06, 'z'), 'dense', .9, [x, 0, 0]);
+    return { g: flat(g), name: 'Fixed-blade knife', threat: true, label: 'Blade-shaped metal object' }; },
+  gun() { const g = grp();
+    part(g, Bx(.62, .12, .085), 'dense', .78, [.06, .1, 0]); part(g, CY(.022, .62, 'x'), 'dense', .95, [.08, .1, 0]);
+    part(g, Bx(.42, .06, .08), 'metal', .7, [.02, .02, 0]);
+    part(g, Bx(.15, .34, .085), 'inorg', .6, [-.17, -.13, 0], [0, 0, -.28]); part(g, Bx(.07, .3, .05), 'dense', .9, [-.17, -.13, 0], [0, 0, -.28]);
+    part(g, TO(.065, .012, Math.PI), 'metal', .75, [0, -.01, 0], [0, 0, Math.PI]); part(g, Bx(.018, .07, .02), 'metal', .7, [-.01, -.03, 0], [0, 0, .2]);
+    return { g: flat(g), name: 'Handgun', threat: true, label: 'Firearm profile' }; },
+  ammo() { const g = grp(); part(g, Bx(.42, .11, .28), 'org', .15);
+    for (const y of [-.025, .025]) for (const x of [-.09, .07]) for (let c = 0; c < 5; c++) cartridge(g, x, y, -.1 + c * .05);
+    return { g, name: 'Box of ammunition', threat: true, label: 'Dense cylinders, possible ammunition' }; },
+  bottle() { const g = grp(); part(g, CY(.14, .6, 'x', 22), 'org', .7);
+    const sh = new THREE.CylinderGeometry(.05, .14, .1, 22); sh.rotateZ(-Math.PI / 2); part(g, sh, 'org', .6, [.35, 0, 0]);
+    part(g, CY(.05, .1, 'x'), 'inorg', .45, [.43, 0, 0]); part(g, CY(.058, .06, 'x'), 'inorg', .7, [.5, 0, 0]);
+    return { g, name: 'Large liquid bottle (1 L)', threat: true, label: 'Liquid over 100 ml' }; },
+  shears() { const g = grp(); const bl = () => EX([[0, -.02], [.5, -.004], [.5, .004], [0, .025]], .012);
+    part(g, bl(), 'metal', .85, [0, 0, 0], [0, 0, .1]); part(g, bl(), 'metal', .85, [0, 0, .012], [0, 0, -.1]);
+    for (const s of [1, -1]) { part(g, TO(.065, .016), 'inorg', .5, [-.17, s * .075, 0]); part(g, Bx(.12, .03, .02), 'metal', .7, [-.05, s * .035, 0], [0, 0, -s * .5]); }
+    part(g, CY(.015, .04, 'z'), 'dense', .9);
+    return { g: flat(g), name: 'Large shears', threat: true, label: 'Bladed tool' }; },
+  hammer() { const g = grp(); part(g, CY(.032, .8, 'x'), 'org', .42, [-.05, 0, 0]);
+    part(g, Bx(.1, .3, .09), 'dense', .95, [.37, .03, 0]); part(g, Bx(.05, .16, .07), 'dense', .9, [.33, .21, 0], [0, 0, .5]);
+    part(g, CY(.04, .1, 'x'), 'metal', .6, [.28, 0, 0]);
+    return { g: flat(g), name: 'Claw hammer', threat: true, label: 'Dense metal tool' }; },
+  knuck() { const g = grp();
+    part(g, EX([[-.19, -.02], [.19, -.02], [.19, .09], [-.19, .09]], .03, [[-.135, .035, .034], [-.045, .035, .034], [.045, .035, .034], [.135, .035, .034]]), 'dense', .9);
+    part(g, EX([[-.16, -.02], [.16, -.02], [.1, -.1], [-.1, -.1]], .03), 'dense', .9);
+    return { g: flat(g), name: 'Brass knuckles', threat: true, label: 'Dense metal ring cluster' }; },
+  cutter() { const g = grp(); part(g, Bx(.3, .06, .04), 'inorg', .5, [-.05, 0, 0]);
+    part(g, EX([[0, -.025], [.1, -.025], [.07, .02], [0, .02]], .006), 'metal', .85, [.1, 0, 0]); part(g, Bx(.05, .015, .045), 'metal', .7, [-.02, .035, 0]);
+    return { g: flat(g), name: 'Box cutter', threat: true, label: 'Small blade' }; },
+  spray() { const g = grp(); part(g, CY(.085, .42, 'x', 22), 'metal', .45); part(g, CY(.075, .36, 'x', 22), 'org', .4);
+    part(g, new THREE.SphereGeometry(.085, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), 'metal', .5, [.21, 0, 0], [0, 0, -Math.PI / 2]); part(g, Bx(.04, .04, .04), 'inorg', .6, [.31, 0, 0]);
+    return { g, name: 'Spray paint can', threat: true, label: 'Pressurised canister' }; },
+  /* disguised threats (the assist struggles with these) */
+  ceramic() { const g = grp(); part(g, EX(BLADE, .014), 'inorg', .42, [.02, 0, 0]); part(g, Bx(.3, .08, .05), 'org', .45, [-.17, 0, 0]);
+    return { g: flat(g), name: 'Ceramic knife', threat: true, stealth: true, label: 'Blade-shaped object' }; },
+  gslide() { const g = grp(); part(g, Bx(.62, .12, .085), 'dense', .78); part(g, CY(.022, .62, 'x'), 'dense', .95, [.02, 0, 0]);
+    return { g: flat(g), name: 'Pistol slide and barrel', threat: true, stealth: true, label: 'Firearm component' }; },
+  gframe() { const g = grp(); part(g, Bx(.42, .06, .08), 'metal', .7, [.08, .06, 0]);
+    part(g, Bx(.15, .34, .085), 'inorg', .6, [-.1, -.1, 0], [0, 0, -.28]); part(g, Bx(.07, .3, .05), 'dense', .9, [-.1, -.1, 0], [0, 0, -.28]);
+    for (let i = 0; i < 4; i++) part(g, CY(.016, .06, 'x', 10), 'metal', .7, [-.1 + i * .02, -.02 - i * .06, 0], [0, 0, -.28]);
+    part(g, TO(.065, .012, Math.PI), 'metal', .75, [.06, .03, 0], [0, 0, Math.PI]);
+    return { g: flat(g), name: 'Pistol frame and magazine', threat: true, stealth: true, label: 'Firearm component' }; },
+  swordbrella() { const g = grp(); umbrellaBody(g); part(g, Bx(.72, .012, .035), 'dense', .9, [.08, 0, 0]); part(g, CY(.018, .2, 'x'), 'metal', .5, [-.35, 0, 0]);
+    return { g, name: 'Blade hidden in an umbrella', threat: true, stealth: true, label: 'Elongated metal object' }; },
+  shampoo() { const g = grp(); part(g, CY(.085, .36, 'x', 20), 'org', .62);
+    const sh = new THREE.CylinderGeometry(.03, .085, .06, 20); sh.rotateZ(-Math.PI / 2); part(g, sh, 'org', .55, [.21, 0, 0]);
+    part(g, CY(.025, .08, 'x'), 'inorg', .55, [.27, 0, 0]); part(g, Bx(.07, .03, .04), 'inorg', .55, [.33, .02, 0]);
+    return { g, name: 'Shampoo bottle (500 ml)', threat: true, stealth: true, label: 'Liquid over 100 ml' }; },
+  bookknife() { const g = grp(); part(g, Bx(.5, .11, .36), 'org', .42); part(g, Bx(.5, .012, .36), 'org', .6, [0, .06, 0]);
+    const b = grp(); part(b, EX(BLADE, .012), 'metal', .85, [-.36, 0, 0]); flat(b); b.scale.setScalar(.62); g.add(b);
+    return { g, name: 'Knife hidden in a book', threat: true, stealth: true, label: 'Blade-shaped metal object' }; },
+  looseammo() { const g = grp(); for (let i = 0; i < 5; i++) { const s = grp(); s.position.set(rand(-.16, .16), 0, rand(-.12, .12)); s.rotation.y = rand(0, 6.3); cartridge(s, 0, 0, 0); g.add(s); }
+    for (let i = 0; i < 4; i++) part(g, CY(.026, .006), 'metal', .7, [rand(-.17, .17), .02, rand(-.13, .13)]);
+    return { g, name: 'Loose cartridges', threat: true, stealth: true, label: 'Dense cylinders, possible ammunition' }; },
+  /* items that break a shift rule */
+  snowglobe() { const g = grp(); part(g, new THREE.SphereGeometry(.11, 18, 14), 'org', .6, [0, .05, 0]); part(g, CY(.1, .06), 'inorg', .5, [0, -.08, 0]); part(g, Bx(.04, .07, .03), 'inorg', .5, [0, .03, 0]);
+    return { g, name: 'Snow globe', rule: 'snow', label: 'Liquid in a sealed container' }; },
+  lighter() { const g = grp(); part(g, Bx(.03, .08, .015), 'inorg', .5); part(g, Bx(.03, .02, .016), 'metal', .7, [0, .05, 0]); part(g, CY(.007, .016, 'z'), 'dense', .8, [-.008, .065, 0]);
+    return { g: flat(g), name: 'Lighter', rule: 'lighter', label: 'More than one lighter' }; },
+  pbankbig() { const g = grp(); part(g, Bx(.34, .05, .34), 'inorg', .32); for (let i = 0; i < 6; i++) part(g, CY(.026, .26, 'x'), 'metal', .62, [-.02, 0, -.1375 + i * .055]);
+    part(g, Bx(.05, .02, .3), 'inorg', .5, [.14, 0, 0]);
+    return { g, name: 'Large power bank (6 cells)', rule: 'pbank', label: 'Large battery pack' }; },
+  screwdriver() { const g = grp(); part(g, CY(.035, .16, 'x'), 'inorg', .45, [-.1, 0, 0]); part(g, CY(.009, .2, 'x'), 'metal', .8, [.08, 0, 0]); part(g, Bx(.02, .004, .016), 'dense', .9, [.19, 0, 0]);
+    return { g, name: 'Screwdriver', rule: 'tools', label: 'Metal tool' }; },
+  /* everyday items */
+  clothes() { const g = grp(); const w = rand(.75, 1.05), d = rand(.5, .72); part(g, Bx(w, .05, d), 'org', .16);
+    if (Math.random() < .5) part(g, Bx(w * .9, .04, d * .9), 'org', .14, [.03, .045, .02]);
+    return { g, name: 'Folded clothing', soft: true }; },
+  jeans() { const g = grp(); part(g, Bx(.85, .09, .42), 'org', .22); part(g, CY(.018, .02), 'dense', .7, [.3, .05, .1]);
+    part(g, Bx(.16, .01, .018), 'metal', .5, [.24, .05, 0]); for (const z of [-.15, .15]) part(g, CY(.01, .015), 'metal', .6, [.34, .05, z]);
+    return { g, name: 'Jeans', soft: true }; },
+  shoes() { const g = grp(); for (const s of [-1, 1]) { const h = grp();
+      part(h, Bx(.6, .06, .22), 'org', .42, [0, -.07, 0]); part(h, Bx(.42, .15, .2), 'org', .2, [-.04, .03, 0]); part(h, Bx(.14, .08, .2), 'org', .45, [-.23, -.02, 0]);
+      for (let i = 0; i < 4; i++) for (const z of [-.05, .05]) part(h, CY(.008, .012), 'metal', .6, [.02 + i * .045, .1, z]);
+      h.position.z = s * .13; if (s > 0) h.rotation.y = Math.PI; g.add(h); }
+    return { g, name: 'Pair of shoes' }; },
+  laptop() { const g = grp(); part(g, Bx(.86, .045, .6), 'inorg', .32); part(g, Bx(.86, .03, .6), 'inorg', .28, [0, .04, 0]);
+    part(g, Bx(.68, .02, .2), 'metal', .55, [0, -.005, -.17]); part(g, Bx(.4, .015, .24), 'inorg', .5, [.1, -.005, .1]);
+    for (let i = 0; i < 3; i++) part(g, Bx(.05, .012, .05), 'dense', .8, [-.02 + i * .09, 0, .12]);
+    part(g, CY(.014, .7, 'x'), 'metal', .6, [0, .02, -.3]); part(g, CY(.06, .02), 'metal', .4, [.3, 0, .12]);
+    return { g, name: 'Laptop', decoy: 'Dense electronics' }; },
+  phone() { const g = grp(); part(g, Bx(.3, .035, .15), 'inorg', .48); part(g, Bx(.2, .02, .11), 'metal', .55, [-.02, 0, 0]); part(g, CY(.016, .03), 'dense', .8, [.11, .01, .045]); return { g, name: 'Phone' }; },
+  charger() { const g = grp(); part(g, Bx(.17, .1, .12), 'inorg', .5); part(g, Bx(.08, .06, .06), 'metal', .75);
+    for (const z of [-.025, .025]) part(g, Bx(.06, .01, .012), 'dense', .8, [.11, 0, z]);
+    const pts = [[-.09, 0, 0]]; let x = -.09, z = 0; for (let i = 0; i < 7; i++) { x -= rand(.05, .12); z += rand(-.15, .15); pts.push([x, rand(-.02, .02), z]); }
+    part(g, TU(pts, .012), 'metal', .35); return { g, name: 'Charger and cable' }; },
+  book() { const g = grp(); part(g, Bx(.5, .11, .36), 'org', .46); part(g, Bx(.5, .012, .36), 'org', .6, [0, .06, 0]); return { g, name: 'Book' }; },
+  toilet() { const g = grp(); part(g, Bx(.55, .13, .38), 'inorg', .08);
+    for (let i = 0; i < 3; i++) { part(g, CY(.045, .17, 'x'), 'org', .5, [-.1, 0, -.12 + i * .11]); part(g, CY(.03, .04, 'x'), 'inorg', .6, [.01, 0, -.12 + i * .11]); }
+    part(g, Bx(.3, .02, .025), 'inorg', .4, [.12, 0, -.1]); part(g, Bx(.14, .02, .05), 'metal', .7, [.17, 0, .1]);
+    return { g, name: 'Toiletries under 100 ml' }; },
+  umbrella() { const g = grp(); part(g, CY(.018, .95, 'x'), 'metal', .5); umbrellaBody(g); return { g, name: 'Umbrella', decoy: 'Elongated metal object' }; },
+  phones() { const g = grp(); part(g, TO(.2, .016, Math.PI), 'metal', .45);
+    for (const s of [-1, 1]) { part(g, CY(.075, .06, 'z'), 'inorg', .45, [s * .2, -.02, 0]); part(g, CY(.03, .03, 'z'), 'dense', .8, [s * .2, -.02, 0]); }
+    return { g: flat(g), name: 'Headphones' }; },
+  keys() { const g = grp(); part(g, TO(.04, .006), 'metal', .6, [0, 0, 0], [Math.PI / 2, 0, 0]);
+    for (let i = 0; i < 3; i++) { const kg = grp(); kg.rotation.y = i * .7 - .7; part(kg, EX([[0, -.012], [.11, -.012], [.13, 0], [.11, .012], [0, .012]], .006), 'metal', .75, [.04, 0, 0], [-Math.PI / 2, 0, 0]); g.add(kg); }
+    for (let i = 0; i < 4; i++) part(g, CY(.026, .006), 'metal', .7, [rand(-.12, .12), 0, rand(.09, .18)]);
+    return { g, name: 'Keys and coins', decoy: 'Small dense metal objects' }; },
+  dryer() { const g = grp(); part(g, CY(.08, .34, 'x'), 'inorg', .38, [.04, 0, 0]);
+    const hp = []; for (let i = 0; i <= 60; i++) { const t = i / 60 * Math.PI * 14; hp.push([-.08 + i / 60 * .26, Math.cos(t) * .05, Math.sin(t) * .05]); }
+    part(g, TU(hp, .006), 'metal', .55); part(g, CY(.045, .08, 'x'), 'dense', .7, [-.12, 0, 0]); part(g, Bx(.08, .24, .06), 'inorg', .42, [-.08, -.15, 0]);
+    return { g: flat(g), name: 'Hair dryer', decoy: 'Coiled wire with motor' }; },
+  camera() { const g = grp(); part(g, Bx(.28, .17, .11), 'inorg', .42); part(g, CY(.065, .13, 'z'), 'inorg', .55, [.05, 0, .12]);
+    part(g, CY(.072, .02, 'z'), 'metal', .6, [.05, 0, .17]); part(g, Bx(.07, .1, .04), 'metal', .62, [-.09, 0, 0]); return { g, name: 'Camera' }; },
+  pbank() { const g = grp(); part(g, Bx(.34, .05, .17), 'inorg', .32); for (const z of [-.052, 0, .052]) part(g, CY(.026, .26, 'x'), 'metal', .62, [-.02, 0, z]);
+    part(g, Bx(.05, .02, .13), 'inorg', .5, [.14, 0, 0]); return { g, name: 'Power bank (3 cells)', decoy: 'Cylindrical cells, battery check' }; },
+  snack() { const g = grp(); part(g, new THREE.SphereGeometry(.09, 16, 12), 'org', .45, [-.12, 0, 0]); part(g, Bx(.2, .06, .2), 'org', .3, [.12, 0, 0]); return { g, name: 'Snacks' }; },
+  tablet() { const g = grp(); part(g, Bx(.6, .025, .42), 'inorg', .3); part(g, Bx(.46, .015, .3), 'metal', .45); return { g, name: 'Tablet' }; },
+  tripod() { const g = grp(); for (const z of [-.04, 0, .04]) part(g, CY(.02, .68, 'x'), 'metal', .45, [0, 0, z]);
+    part(g, Bx(.1, .09, .12), 'inorg', .5, [.38, 0, 0]); part(g, CY(.012, .05), 'dense', .85, [.42, .06, 0]); return { g, name: 'Folded tripod', decoy: 'Barrel-like metal tubes' }; },
+  belt() { const g = grp(); part(g, TO(.11, .022), 'org', .3, [0, 0, 0], [Math.PI / 2, 0, 0]); part(g, TO(.085, .02), 'org', .3, [0, 0, 0], [Math.PI / 2, 0, 0]);
+    const bk = grp(); bk.position.set(.14, 0, 0);
+    part(bk, Bx(.012, .02, .08), 'dense', .8, [-.03, 0, 0]); part(bk, Bx(.012, .02, .08), 'dense', .8, [.03, 0, 0]);
+    part(bk, Bx(.06, .02, .012), 'dense', .8, [0, 0, -.035]); part(bk, Bx(.06, .02, .012), 'dense', .8, [0, 0, .035]); g.add(bk);
+    return { g, name: 'Rolled belt' }; },
+  /* scary-looking but allowed */
+  straightener() { const g = grp(); for (const z of [-.025, .025]) { part(g, Bx(.3, .012, .035), 'metal', .7, [.05, 0, z]); part(g, Bx(.32, .03, .03), 'inorg', .45, [.04, 0, z * 2.2]); }
+    part(g, CY(.02, .1, 'z'), 'metal', .6, [-.13, 0, 0]); part(g, TU([[-.14, 0, 0], [-.3, 0, .05], [-.4, .01, -.06], [-.5, 0, .04]], .01), 'metal', .35);
+    return { g, name: 'Hair straightener', decoy: 'Blade-like metal plates' }; },
+  ulock() { const g = grp(); part(g, TO(.14, .024, Math.PI), 'dense', .85); for (const x of [-.14, .14]) part(g, Bx(.048, .16, .048), 'dense', .85, [x, -.08, 0]);
+    part(g, Bx(.38, .06, .06), 'dense', .8, [0, -.18, 0]); return { g: flat(g), name: 'Bike lock', decoy: 'Dense metal shackle' }; },
+  flashlight() { const g = grp(); part(g, CY(.04, .3, 'x'), 'metal', .45); part(g, CY(.06, .08, 'x'), 'metal', .5, [.18, 0, 0]);
+    for (const x of [-.06, .06]) part(g, CY(.03, .11, 'x'), 'metal', .7, [x, 0, 0]); return { g, name: 'Torch', decoy: 'Cylindrical metal object' }; },
+  watchbox() { const g = grp(); part(g, Bx(.36, .08, .16), 'org', .25); for (const x of [-.11, 0, .11]) { part(g, TO(.04, .008), 'metal', .6, [x, 0, 0], [Math.PI / 2, 0, 0]); part(g, CY(.03, .012), 'dense', .7, [x, .01, 0]); }
+    return { g, name: 'Watch case', decoy: 'Small dense metal objects' }; },
+  /* opaque covers: things can hide underneath */
+  pan() { const g = grp(); part(g, CY(.3, .045, 'y', 28), 'dense', 2.4); part(g, TO(.3, .02), 'dense', 1.2, [0, .03, 0], [Math.PI / 2, 0, 0]); part(g, Bx(.42, .04, .07), 'dense', 1.8, [.5, 0, 0]);
+    return { g, name: 'Cast-iron pan', decoy: 'Opaque area, image obscured', cover: true }; },
+  leadbag() { const g = grp(); part(g, Bx(.95, .035, .7), 'dense', 2.6); part(g, Bx(1, .05, .75), 'org', .08);
+    return { g, name: 'Lead-lined film bag', decoy: 'Opaque area, image obscured', cover: true }; }
+};
+const THREATS = ['knife', 'gun', 'ammo', 'bottle', 'shears', 'hammer', 'knuck', 'cutter', 'spray'];
+const STEALTH = ['ceramic', 'gunparts', 'swordbrella', 'shampoo', 'bookknife', 'looseammo'];
+const BENIGN = ['jeans', 'shoes', 'laptop', 'phone', 'charger', 'book', 'toilet', 'umbrella', 'phones', 'keys', 'dryer', 'camera', 'pbank', 'snack', 'tablet', 'tripod', 'belt', 'straightener', 'ulock', 'flashlight', 'watchbox', 'pan', 'leadbag'];
+const EXPAND = { gunparts: ['gslide', 'gframe'], lighters2: ['lighter', 'lighter'] };
+const LIQUID = new Set(['bottle', 'shampoo', 'snowglobe', 'toilet', 'spray']);
+const RULES = {
+  snow: { text: 'Snow globes are banned: the liquid inside counts.', threat: 'snowglobe' },
+  lighter: { text: 'One lighter per passenger. Two or more must be surrendered.', threat: 'lighters2', benign: 'lighter' },
+  pbank: { text: 'Power banks over 100 Wh are banned: count the cells, more than four is too many.', threat: 'pbankbig' },
+  tools: { text: 'All tools are banned today, screwdrivers included.', threat: 'screwdriver' }
+};
+const BASE_RULES = ['Knives, blades, firearms and firearm parts', 'Ammunition', 'Blunt weapons, hammers and brass knuckles', 'Spray paint and pressurised cans', 'Liquids over 100 ml'];
+const BAGDIM = { suitcase: { L: 2.6, H: .95, W: 1.7 }, duffel: { L: 2.4, H: .9, W: 1.1 }, backpack: { L: 1.7, H: .75, W: 1.25 } };
+const INNER = { suitcase: [.18, .1, .16], duffel: [.38, .16, .2], backpack: [.18, .12, .18] };
+const NAMES = { suitcase: 'Hard-shell suitcase', duffel: 'Duffel bag', backpack: 'Backpack' };
+const COLORS = [0x284a7a, 0xb3362b, 0x1e6b57, 0x2f3133, 0xd48a12, 0x5d4b8a, 0x6e7d3a, 0x8a5a32, 0x3b8fb0, 0xc7c2b8];
+const FLIGHTS = ['Lisbon', 'Osaka', 'Denver', 'Nairobi', 'Oslo', 'Lima', 'Dubai', 'Toronto', 'Seoul', 'Rome', 'Cairo', 'Perth'];
+const FIRST = ['Ana', 'Marcus', 'Priya', 'Tomás', 'Yuki', 'Femi', 'Lena', 'Omar', 'Grace', 'Dmitri', 'Sofia', 'Kwame', 'Ingrid', 'Raj', 'Chloe', 'Mateo', 'Hana', 'Felix', 'Nadia', 'Theo', 'Zara', 'Bruno'];
+const SHIRTS = [['red', 0xc8382e], ['blue', 0x2f5fb3], ['green', 0x2e8b57], ['yellow', 0xe0b52a], ['purple', 0x7046a8], ['orange', 0xe07a25], ['grey', 0x7c8288], ['white', 0xe8e6e1], ['pink', 0xe07aa0]];
+const SKIN = [0xf1c9a5, 0xe0ac80, 0xc68a5c, 0x9c6640, 0x6e4426, 0x4a2e1b];
+const HAIR = [0x2b1d14, 0x5a3a22, 0xc9a15a, 0x1a1a1a, 0x9a9a9a, 0xa0522d];
+const LINES = {
+  calm: ['Morning! Busy day?', 'Take your time.', 'Just a weekend trip.', 'Everything should be in order.'],
+  hurry: ['My flight boards in ten minutes!', 'Can we speed this up, please?', 'I cannot miss this connection.', 'Is it always this slow?'],
+  nervous: ['Is... is there a problem?', 'I packed it myself. Mostly.', 'Do you need to open it?', 'Sorry, nervous flyer.'],
+  vip: ['Do you know who I am?', 'I am a platinum member.', 'My assistant packed this.', 'I do not usually queue.'],
+  chatty: ['Did you see the game last night?', 'Visiting my grandkids!', 'First time flying in years!', 'Love the uniform, by the way.']
+};
+const REACT = {
+  found: { calm: 'Oh no. I completely forgot that was in there.', hurry: 'Just bin it, I am late!', nervous: 'I can explain...', vip: 'This is outrageous. Call my lawyer.', chatty: 'Well. That is embarrassing.' },
+  clean: { calm: 'No harm done.', hurry: 'Great. Now I have missed boarding.', nervous: 'See? Nothing. Can I go now?', vip: 'I will be speaking to your manager.', chatty: 'Thorough! I like that.' },
+  tip: 'Your screen showed something that is not in my bag?'
+};
+
+/* ---------- world scene ---------- */
+const BELT_Y = .9, QZ = -3.05;
+const world = new THREE.Scene();
+world.fog = new THREE.Fog(0xd9dde0, 28, 60);
+world.add(new THREE.HemisphereLight(0xffffff, 0x8f8a80, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.7);
+sun.position.set(5, 12, 8); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 8, bottom: -8, near: 1, far: 40 }); sun.shadow.bias = -.0008;
+world.add(sun);
+const std = (c, r = .6, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+function mesh(geo, mat, pos, parent = world, shadow = true) { const m = new THREE.Mesh(geo, mat); m.position.set(...pos); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m; }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+
+const floorTex = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#c9c6bf'; x.fillRect(0, 0, w, h); x.fillStyle = '#d6d3cc'; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) x.fillRect(i * 128 + 3, j * 128 + 3, 122, 122); });
+floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(24, 12);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(96, 48), new THREE.MeshStandardMaterial({ map: floorTex, roughness: .8 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; world.add(floor);
+mesh(new THREE.PlaneGeometry(96, 16), std(0xe4e1da, .9), [0, 8, -8], world, false);
+const signTex = canvasTex(1024, 128, (x, w, h) => { x.fillStyle = '#26292d'; x.fillRect(0, 0, w, h); x.fillStyle = '#f4c21b'; x.font = '700 72px Barlow Condensed, Arial Narrow, sans-serif'; x.textBaseline = 'middle'; x.fillText('Security screening', 40, h / 2 + 4); x.fillText('Lane 3  →', w - 300, h / 2 + 4); });
+const sgM = std(0x26292d);
+mesh(new THREE.BoxGeometry(16, 2, .2), [sgM, sgM, sgM, sgM, new THREE.MeshStandardMaterial({ map: signTex, roughness: .6 }), sgM], [0, 6.5, -7.6], world, false);
+// queue stanchions
+const postM = std(0x9aa1a8, .35, .6), ropeM = std(0x2b4f9e, .6);
+for (let i = 0; i < 6; i++) { const x = -4.2 - i * 1.6; for (const z of [QZ - .55, QZ + .55]) { mesh(CY(.04, .95), postM, [x, .475, z]); mesh(CY(.16, .03), postM, [x, .015, z]); } if (i) for (const z of [QZ - .55, QZ + .55]) mesh(Bx(1.6, .05, .03), ropeM, [x + .8, .85, z], world, false); }
+
+// conveyor
+const beltTex = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#2a2c2f'; x.fillRect(0, 0, w, h); x.fillStyle = '#3a3d41'; x.fillRect(0, 0, 10, h); });
+beltTex.wrapS = beltTex.wrapT = THREE.RepeatWrapping; beltTex.repeat.set(60, 1);
+const beltSurf = new THREE.Mesh(new THREE.PlaneGeometry(30, 2.7), new THREE.MeshStandardMaterial({ map: beltTex, roughness: .9 }));
+beltSurf.rotation.x = -Math.PI / 2; beltSurf.position.y = BELT_Y; beltSurf.receiveShadow = true; world.add(beltSurf);
+const steel = std(0x9aa1a8, .35, .6), steelD = std(0x6c737a, .4, .6);
+mesh(Bx(30, .24, 2.9), steelD, [0, .77, 0]);
+for (const z of [-1.45, 1.45]) mesh(Bx(30, .14, .1), steel, [0, .97, z]);
+for (let x = -14; x <= 14; x += 4) for (const z of [-1.2, 1.2]) mesh(Bx(.12, .66, .12), steelD, [x, .33, z]);
+for (const x of [-15, 15]) mesh(CY(.13, 2.9, 'z', 20), steel, [x, .8, 0]);
+
+// scanner housing
+const housing = std(0xd8d3c9, .5), dark = std(0x3e454c, .6);
+mesh(new RoundedBoxGeometry(5.2, 1.1, 3.8, 3, .14), housing, [0, 2.95, 0]);
+for (const z of [-1.62, 1.62]) mesh(Bx(5, 1.55, .44), housing, [0, 1.62, z]);
+mesh(Bx(5, .62, 3.6), housing, [0, .31, 0]);
+mesh(Bx(5.24, .14, 3.84), dark, [0, 2.42, 0]);
+const hazTex = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#f4c21b'; x.fillRect(0, 0, w, h); x.fillStyle = '#1d1f22'; x.beginPath(); x.moveTo(0, 0); x.lineTo(32, 0); x.lineTo(0, 32); x.fill(); x.beginPath(); x.moveTo(64, 0); x.lineTo(64, 32); x.lineTo(32, 64); x.lineTo(0, 64); x.fill(); });
+hazTex.wrapS = hazTex.wrapT = THREE.RepeatWrapping; hazTex.repeat.set(1, 6);
+const hazM = new THREE.MeshStandardMaterial({ map: hazTex, roughness: .6 });
+for (const x of [-2.52, 2.52]) for (const z of [-1.39, 1.39]) mesh(Bx(.05, 1.5, .1), hazM, [x, 1.65, z], world, false);
+const frontTex = canvasTex(1024, 192, (x, w, h) => {
+  x.fillStyle = '#d8d3c9'; x.fillRect(0, 0, w, h); x.fillStyle = '#2b3036'; x.fillRect(24, 24, 330, 144);
+  x.fillStyle = '#f4c21b'; x.font = '700 96px Barlow Condensed, Arial Narrow, sans-serif'; x.textBaseline = 'middle'; x.fillText('LANE 3', 48, 100);
+  const cx = 520, cy = 96; x.fillStyle = '#f4c21b'; x.beginPath(); x.arc(cx, cy, 70, 0, Math.PI * 2); x.fill(); x.fillStyle = '#1d1f22';
+  for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 - Math.PI / 2; x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, 58, a - .52, a + .52); x.fill(); }
+  x.fillStyle = '#f4c21b'; x.beginPath(); x.arc(cx, cy, 16, 0, Math.PI * 2); x.fill(); x.fillStyle = '#1d1f22'; x.beginPath(); x.arc(cx, cy, 10, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#2b3036'; x.font = '600 56px Barlow, Arial, sans-serif'; x.fillText('X-ray in use', 620, 100);
+});
+const front = new THREE.Mesh(new THREE.PlaneGeometry(4.6, .86), new THREE.MeshStandardMaterial({ map: frontTex, roughness: .5 }));
+front.position.set(0, 2.97, 1.91); world.add(front);
+const lampMat = new THREE.MeshStandardMaterial({ color: 0x5a1712, emissive: 0x000000, roughness: .3 });
+mesh(CY(.13, .22), lampMat, [1.9, 3.6, 1.1]);
+const curtains = [];
+const curtM = new THREE.MeshStandardMaterial({ color: 0x3a3e43, roughness: .85, transparent: true, opacity: .93 });
+for (const cx of [-2.45, 2.45]) for (let i = 0; i < 7; i++) {
+  const pv = grp(); const z = -1.17 + i * .39; pv.position.set(cx, 2.36, z);
+  const s = new THREE.Mesh(Bx(.025, 1.38, .37), curtM); s.position.y = -.69; s.castShadow = true; pv.add(s); world.add(pv);
+  curtains.push({ pv, cx, z, a: 0, v: 0 });
+}
+// side search table, tray stack
+mesh(Bx(6, .1, 1.9), steel, [9, .8, 3.35]);
+for (const x of [6.3, 11.7]) for (const z of [2.6, 4.1]) mesh(Bx(.1, .78, .1), steelD, [x, .39, z]);
+const sTex = canvasTex(512, 96, (x, w, h) => { x.fillStyle = '#d7372a'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = '700 64px Barlow Condensed, Arial Narrow, sans-serif'; x.textBaseline = 'middle'; x.fillText('Bag search', 24, h / 2 + 3); });
+const sSign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .45), new THREE.MeshStandardMaterial({ map: sTex })); sSign.position.set(9, 1.35, 4.32); world.add(sSign);
+mesh(Bx(.06, .9, .06), steelD, [9, .9, 4.3]);
+const trayM = std(0x8b939b, .5);
+for (let i = 0; i < 4; i++) mesh(Bx(1.6, .22, 1.1), trayM, [-8.5, .95 + i * .24, 2.9]);
+mesh(Bx(2, .8, 1.4), steelD, [-8.5, .4, 2.9]);
+
+/* ---------- people and the dog ---------- */
+const pGeo = { body: new THREE.CapsuleGeometry(.24, .5, 4, 10), legs: Bx(.36, .62, .22), head: new THREE.SphereGeometry(.17, 14, 10), hair: new THREE.SphereGeometry(.178, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mark: new THREE.ConeGeometry(.13, .26, 4) };
+pGeo.mark.rotateX(Math.PI);
+const matCache = {};
+const cmat = (c, r = .7) => matCache[c + '_' + r] || (matCache[c + '_' + r] = std(c, r));
+function makePerson(p) {
+  const g = grp();
+  const add = (geo, m, y) => { const o = new THREE.Mesh(geo, m); o.position.y = y; o.castShadow = true; g.add(o); return o; };
+  add(pGeo.legs, cmat(0x2f3338), .31); add(pGeo.body, cmat(p.shirt[1]), 1.0); add(pGeo.head, cmat(p.skin, .8), 1.55); add(pGeo.hair, cmat(p.hair, .9), 1.57);
+  const mk = new THREE.Mesh(pGeo.mark, new THREE.MeshStandardMaterial({ color: 0xf4c21b, emissive: 0xf4c21b, emissiveIntensity: .5 })); mk.position.y = 2.05; mk.visible = false; g.add(mk); p.markMesh = mk;
+  g.scale.setScalar(p.h); g.rotation.y = Math.PI / 2; world.add(g); return g;
+}
+const dog = (() => {
+  const g = grp(), tan = cmat(0xb07a3e, .8), dk = cmat(0x3b2a1a, .8), vest = cmat(0x24427c, .7);
+  const add = (geo, m, pos, parent = g) => { const o = new THREE.Mesh(geo, m); o.position.set(...pos); o.castShadow = true; parent.add(o); return o; };
+  const body = grp(); body.position.y = .42; g.add(body);
+  add(Bx(.7, .28, .26), tan, [0, 0, 0], body); add(Bx(.42, .08, .28), vest, [0, .15, 0], body);
+  add(Bx(.26, .24, .2), tan, [.42, .16, 0], body); add(Bx(.15, .1, .13), dk, [.6, .12, 0], body);
+  for (const z of [-.07, .07]) add(Bx(.05, .12, .06), dk, [.38, .31, z], body);
+  const tail = add(Bx(.25, .05, .05), tan, [-.45, .12, 0], body); tail.rotation.z = .6;
+  const legs = [];
+  for (const x of [-.26, .26]) for (const z of [-.09, .09]) { const pv = grp(); pv.position.set(x, .32, z); add(Bx(.07, .32, .07), tan, [0, -.16, 0], pv); g.add(pv); legs.push(pv); }
+  g.scale.setScalar(1.4); g.visible = false; world.add(g);
+  return { g, body, legs, tail, phase: 'off', x: -15, target: null, t: 0 };
+})();
+
+/* ---------- x-ray scene ---------- */
+const xScene = new THREE.Scene();
+for (const z of [-1.45, 1.45]) part(xScene, Bx(40, .06, .05), 'metal', .3, [0, -.5, z], [0, 0, 0], 'shell');
+const xCam = new THREE.OrthographicCamera(-3, 3, 2, -2, .1, 50);
+xCam.position.set(0, 20, 0); xCam.up.set(0, 0, -1); xCam.lookAt(0, 0, 0);
+
+/* ---------- belt camera ---------- */
+const bCam = new THREE.PerspectiveCamera(36, 1, .1, 120);
+function frameBeltCam(aspect) {
+  const target = new THREE.Vector3(-.6, 1.1, -.3), dir = new THREE.Vector3(0, .78, 1).normalize();
+  const hf = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(bCam.fov / 2)) * aspect);
+  const d = clamp(10.4 / Math.tan(hf / 2), 9, 44);
+  bCam.position.copy(target).addScaledVector(dir, d); bCam.lookAt(target);
+  if (S.shake > 0) bCam.position.add(new THREE.Vector3(rand(-1, 1), rand(-1, 1), 0).multiplyScalar(S.shake * .6));
+}
+
+/* ---------- examine scene ---------- */
+const exScene = new THREE.Scene();
+const exCam = new THREE.PerspectiveCamera(40, 1, .05, 60);
+const controls = new OrbitControls(exCam, canvas);
+Object.assign(controls, { enableDamping: true, dampingFactor: .12, enablePan: false, minDistance: 1.2, maxDistance: 9, enabled: false });
+const exGrid = new THREE.GridHelper(6, 30, 0xb4bcb6, 0xd3d9d4); exScene.add(exGrid);
+const slicePlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 10);
+
+/* ---------- reveal scene ---------- */
+const rv = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(38, 1, .05, 80), objs: [], mats: [], anims: [], labels: [], t: 0 };
+rv.scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8378, 1.2));
+{ const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(3, 8, 5); dl.castShadow = true; dl.shadow.mapSize.set(1024, 1024); Object.assign(dl.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); rv.scene.add(dl); }
+mesh(Bx(10, .2, 6.4), std(0xaab1b8, .4, .5), [0, -.1, -.4], rv.scene);
+mesh(new THREE.PlaneGeometry(40, 20), std(0xd2cdc3, .9), [0, 4, -5], rv.scene, false);
+
+/* ---------- game state ---------- */
+const S = { mode: 'title', paused: false, speedSet: 0, speed: 0, shift: 1, P: null, rules: new Set(), pax: [], queue: [], toArrive: [], arriveT: 0, bags: [], resolved: 0, score: 0, streak: 0, best: 0, t: 0, nextId: 1, stats: null, ended: false, endPending: false, rush: 0, events: [], intel: null, shake: 0, qWarnT: 3, focus: null };
+const SHIFT_RULES = [[], [], ['snow', 'lighter'], ['snow', 'lighter', 'pbank', 'tools']];
+function params(s) {
+  const k = Math.min(s, 4);
+  const n = [0, 12, 14, 16, 18][k];
+  return { n, arrive: [0, 10, 8, 7, 6.2][k], par: n * 17, acc: [0, .8, .7, .6, .55][k], threatP: [0, .4, .45, .5, .55][k], conceal: [0, .3, .4, .5, .6][k],
+    stealth: [0, .2, .35, .45, .55][k], tip: [0, .18, .2, .22, .25][k], extra: [0, 0, 1, 1, 2][k], reliability: ['', 'good', 'fair', 'patchy', 'poor'][k] };
+}
+function bagCountFor(type, extra) { return ({ suitcase: [4, 6], duffel: [3, 5], backpack: [2, 4] })[type].map(v => v + extra); }
+
+/* ---------- bags ---------- */
+function placeItem(bag, it, inn, placed, at) {
+  const o = grp(); o.add(it.g);
+  let best = null;
+  for (let t = 0; t < (at ? 8 : 22); t++) {
+    const yaw = it.soft ? pick([0, Math.PI / 2]) + rand(-.15, .15) : rand(0, Math.PI * 2);
+    o.rotation.set(0, yaw, 0); o.position.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(o), sx = bb.max.x - bb.min.x, sz = bb.max.z - bb.min.z;
+    const s = Math.min(1, 2 * inn.x / sx, 2 * inn.z / sz) * (sx > 2 * inn.x || sz > 2 * inn.z ? .97 : 1);
+    const hx = sx * s / 2, hz = sz * s / 2;
+    const cx = at ? clamp(at.x, -inn.x + hx, inn.x - hx) : rand(-inn.x + hx, inn.x - hx);
+    const cz = at ? clamp(at.z, -inn.z + hz, inn.z - hz) : rand(-inn.z + hz, inn.z - hz);
+    let ov = 0, base = -inn.y;
+    for (const p of placed) {
+      const ox = Math.min(cx + hx, p.x1) - Math.max(cx - hx, p.x0), oz = Math.min(cz + hz, p.z1) - Math.max(cz - hz, p.z0);
+      if (ox > 0 && oz > 0) { ov += (it.soft || p.soft) ? ox * oz * .12 : ox * oz; base = Math.max(base, p.y1); }
+    }
+    const score = at ? (base + inn.y) : ov + (base + inn.y) * .25 + (s < 1 ? .5 : 0);
+    if (!best || score < best.score) best = { score, yaw, s, cx, cz, bb, base };
+  }
+  const { bb, s } = best;
+  o.rotation.set(0, best.yaw, 0); o.scale.setScalar(s);
+  const hy = (bb.max.y - bb.min.y) * s;
+  let y0 = best.base + .004; if (y0 + hy > inn.y) y0 = Math.max(-inn.y, inn.y - hy);
+  o.position.set(best.cx - (bb.min.x + bb.max.x) / 2 * s, y0 - bb.min.y * s, best.cz - (bb.min.z + bb.max.z) / 2 * s);
+  bag.X.add(o); o.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(o);
+  placed.push({ x0: box.min.x, x1: box.max.x, z0: box.min.z, z1: box.max.z, y1: box.max.y, soft: it.soft });
+  const idx = bag.items.length;
+  o.traverse(m => { m.userData.item = idx; });
+  const rec = { idx, key: it.key, name: it.name, threat: !!it.threat, stealth: !!it.stealth, label: it.label, decoy: it.decoy, soft: !!it.soft, cover: !!it.cover, rule: it.rule, tip: false, box, center: box.getCenter(new THREE.Vector3()), obj: o };
+  bag.items.push(rec); return rec;
+}
+function buildBag(spec, pax) {
+  const D = BAGDIM[spec.type], I = INNER[spec.type];
+  const bag = { id: S.nextId++, spec, pax, type: spec.type, D, items: [], tagged: new Set(), state: 'pending', x: 0, z: rand(-.12, .12), seen: false, seenAt: null, assist: null, deep: null, inspected: false };
+  const W = grp(), X = grp(); bag.W = W; bag.X = X;
+  const col = new THREE.Color(pick(COLORS)), wm = std(col, .5, .05), dm = std(col.clone().multiplyScalar(.45), .7);
+  const add = (geo, m, pos, rot = [0, 0, 0]) => { const o = new THREE.Mesh(geo, m); o.position.set(...pos); o.rotation.set(...rot); o.castShadow = true; o.receiveShadow = true; W.add(o); return o; };
+  const { L, H, W: Wd } = D;
+  if (spec.type === 'suitcase') {
+    add(new RoundedBoxGeometry(L, H, Wd, 3, .14), wm, [0, 0, 0]);
+    add(Bx(L - .12, .045, Wd + .012), dm, [0, 0, 0]); add(Bx(L + .012, .045, Wd - .12), dm, [0, 0, 0]);
+    for (let i = -2; i <= 2; i++) add(Bx(.05, .012, Wd - .2), dm, [i * .45, H / 2 + .004, 0]);
+    add(TO(.14, .028, Math.PI), dm, [0, 0, Wd / 2 - .02], [Math.PI / 2, 0, 0]);
+    for (const z of [-1, 1]) add(CY(.08, .06, 'z', 14), std(0x1c1c1c, .8), [-L / 2 + .06, -H / 2 + .1, z * (Wd / 2 - .16)]);
+    add(Bx(.16, .1, .012), std(0xf3efe3, .7), [.16, -.12, Wd / 2 + .06]);
+    part(X, new RoundedBoxGeometry(L, H, Wd, 3, .14), 'shell', .12, [0, 0, 0], [0, 0, 0], 'shell');
+    for (const z of [-.3, .3]) part(X, CY(.024, L * .86, 'x'), 'metal', .55, [0, -H / 2 + .07, z], [0, 0, 0], 'shell');
+    for (const z of [-1, 1]) part(X, CY(.08, .06, 'z', 14), 'dense', .55, [-L / 2 + .06, -H / 2 + .1, z * (Wd / 2 - .16)], [0, 0, 0], 'shell');
+    for (const z of [-1, 1]) part(X, Bx(L - .1, .012, .012), 'metal', .3, [0, 0, z * Wd / 2], [0, 0, 0], 'shell');
+    for (const x of [-1, 1]) part(X, Bx(.012, .012, Wd - .1), 'metal', .3, [x * L / 2, 0, 0], [0, 0, 0], 'shell');
+  } else if (spec.type === 'duffel') {
+    const cap = () => { const g = new THREE.CapsuleGeometry(Wd / 2, L - Wd, 6, 20); g.rotateZ(Math.PI / 2); g.scale(1, H / Wd, 1); return g; };
+    add(cap(), wm, [0, 0, 0]);
+    for (const x of [-.45, .45]) add(TO(.42, .03, Math.PI), dm, [x, 0, 0], [0, Math.PI / 2, 0]);
+    add(Bx(L * .7, .03, .06), dm, [0, H / 2 - .01, 0]);
+    part(X, cap(), 'shell', .1, [0, 0, 0], [0, 0, 0], 'shell');
+    part(X, CY(.008, L * .7, 'x'), 'metal', .4, [0, H / 2 - .03, 0], [0, 0, 0], 'shell');
+    for (const x of [-.45, .45]) for (const z of [-1, 1]) part(X, Bx(.06, .02, .05), 'dense', .6, [x, 0, z * (Wd / 2 - .02)], [0, 0, 0], 'shell');
+  } else {
+    add(new RoundedBoxGeometry(L, H, Wd, 3, .2), wm, [0, 0, 0]);
+    add(new RoundedBoxGeometry(L * .55, .2, Wd * .62, 2, .08), dm, [.18, H / 2, 0]);
+    add(TO(.09, .022, Math.PI), dm, [-L / 2 + .2, H / 2 - .04, 0], [0, Math.PI / 2, 0]);
+    part(X, new RoundedBoxGeometry(L, H, Wd, 3, .2), 'shell', .1, [0, 0, 0], [0, 0, 0], 'shell');
+    part(X, new RoundedBoxGeometry(L * .55, .2, Wd * .62, 2, .08), 'shell', .08, [.18, H / 2, 0], [0, 0, 0], 'shell');
+    for (const z of [-.35, .35]) part(X, Bx(.05, .015, .07), 'dense', .6, [-.55, -H / 2 + .03, z], [0, 0, 0], 'shell');
+    part(X, CY(.007, L * .5, 'x'), 'metal', .35, [.18, H / 2 + .1, Wd * .3], [0, 0, 0], 'shell');
+  }
+  // contents
+  const n = bagCountFor(spec.type, S.P.extra), nC = { suitcase: 4, duffel: 3, backpack: 1 }[spec.type];
+  const pool = [...BENIGN]; for (const r of S.rules) if (RULES[r].benign) pool.push(RULES[r].benign);
+  const threatKeys = spec.threats.flatMap(k => EXPAND[k] || [k]);
+  const ben = shuffle(pool.filter(k => !(spec.conceal && ITEMS[k] && k === 'pan' || k === 'leadbag' && spec.conceal))).slice(0, Math.round(rand(n[0], n[1])));
+  const mid = shuffle([...ben, ...threatKeys]);
+  const inn = { x: D.L / 2 - I[0], y: D.H / 2 - I[1], z: D.W / 2 - I[2] }, placed = [];
+  const mk = key => { const it = ITEMS[key](); it.key = key; return it; };
+  for (let i = 0; i < Math.ceil(nC / 2); i++) placeItem(bag, mk('clothes'), inn, placed);
+  let concealDone = !spec.conceal;
+  for (const key of mid) {
+    const rec = placeItem(bag, mk(key), inn, placed);
+    if (!concealDone && rec.threat && !rec.soft) {
+      const cov = placeItem(bag, mk(pick(['pan', 'leadbag'])), inn, placed, { x: rec.center.x, z: rec.center.z });
+      cov.conceals = rec.idx; rec.concealedBy = cov.idx; concealDone = true;
+    }
+  }
+  for (let i = 0; i < Math.floor(nC / 2); i++) placeItem(bag, mk('clothes'), inn, placed);
+  if (spec.tip) { const t = placeItem(bag, mk(pick(['knife', 'gun', 'hammer', 'knuck', 'ammo'])), inn, placed); t.tip = true; t.threat = false; t.name = 'Projected test image'; }
+  X.traverse(m => { if (m.isMesh && m.userData.item === undefined) m.userData.shell = true; });
+  // rule-based classification
+  const lighters = bag.items.filter(i => i.key === 'lighter');
+  for (const it of bag.items) if (it.rule) it.threat = S.rules.has(it.rule) && (it.rule !== 'lighter' || lighters.length >= 2);
+  // scanner assist decision (made now, revealed when the bag reaches the beam)
+  const acc = S.P.acc, conf = (a, b) => Math.round(rand(a, b));
+  const thr = bag.items.filter(i => i.threat), vis = thr.filter(t => t.concealedBy === undefined), hid = thr.filter(t => t.concealedBy !== undefined);
+  const decoys = bag.items.filter(i => i.decoy);
+  if (spec.assist === 'tp' && thr.length) bag.assist = { i: thr[0].idx, label: thr[0].label, conf: 91 };
+  else {
+    for (const t of shuffle([...vis])) if (Math.random() < acc * (t.stealth || t.rule ? .35 : 1)) { bag.assist = { i: t.idx, label: t.label, conf: conf(72, 96) }; break; }
+    if (!bag.assist && hid.length && Math.random() < acc * .9) { const c = bag.items[hid[0].concealedBy]; bag.assist = { i: c.idx, label: c.decoy, conf: conf(60, 85) }; }
+    if (!bag.assist && decoys.length && Math.random() < (1 - acc) * .8 + (thr.length ? .05 : .14)) { const d = pick(decoys); bag.assist = { i: d.idx, label: d.decoy, conf: conf(50, 76) }; }
+  }
+  world.add(W); xScene.add(X);
+  return bag;
+}
+function disposeBag(b) {
+  world.remove(b.W); xScene.remove(b.X);
+  b.W.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
+  b.X.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+}
+function syncBag(b) {
+  const onTable = b.z > 1.7;
+  b.W.position.set(b.x, (onTable ? .85 : BELT_Y) + b.D.H / 2 + .005, b.z);
+  b.X.position.set(b.x, 0, b.z);
+}
+function bagInTunnel() {
+  let best = null;
+  for (const b of S.bags) if (b.state === 'pending' && Math.abs(b.x) < 1.6 && (!best || Math.abs(b.x) < Math.abs(best.x))) best = b;
+  return best;
+}
+
+/* ---------- shift flow ---------- */
+function pickThreat() {
+  const rk = [...S.rules].map(r => RULES[r].threat);
+  if (rk.length && Math.random() < .3) return pick(rk);
+  return Math.random() < S.P.stealth ? pick(STEALTH) : pick(THREATS);
+}
+function makePlan() {
+  const P = S.P, plan = [];
+  for (let i = 0; i < P.n; i++) {
+    const nT = Math.random() < P.threatP ? (Math.random() < .18 ? 2 : 1) : 0, threats = [];
+    while (threats.length < nT) { const t = pickThreat(); if (!threats.includes(t)) threats.push(t); }
+    plan.push({ type: pick(['suitcase', 'suitcase', 'duffel', 'backpack']), threats, conceal: nT > 0 && Math.random() < P.conceal, tip: nT === 0 && Math.random() < P.tip });
+  }
+  if (S.shift === 1) {
+    plan[0] = { type: 'suitcase', threats: ['knife'], assist: 'tp' };
+    plan[1] = { type: 'duffel', threats: [] };
+    plan[3] = { type: 'suitcase', threats: ['gun'], conceal: true };
+    plan[5] = { type: 'backpack', threats: [], tip: true };
+  }
+  while (plan.filter(p => p.threats.length).length < Math.ceil(P.n * .35)) { const p = plan[2 + Math.floor(Math.random() * (P.n - 2))]; if (!p.threats.length) { p.threats = [pickThreat()]; p.tip = false; } }
+  return plan;
+}
+let paxId = 0;
+function makePassenger(spec) {
+  const thr = spec.threats.length > 0;
+  const mood = weighted(thr ? [['nervous', .4], ['calm', .3], ['hurry', .15], ['vip', .1], ['chatty', .05]] : [['nervous', .14], ['calm', .36], ['hurry', .2], ['vip', .12], ['chatty', .18]]);
+  return { id: ++paxId, name: `${pick(FIRST)} ${pick('ABCDEFGHJKLMNOPRSTVW'.split(''))}.`, flight: pick(FLIGHTS), mood, shirt: pick(SHIRTS), skin: pick(SKIN), hair: pick(HAIR), h: rand(1.35, 1.55),
+    line: pick(LINES[mood]), spec, k9: false, intel: false, mesh: null, state: 'away', x: -16, tx: -16, tz: QZ, phase: Math.random() * 6 };
+}
+function showBrief() {
+  S.mode = 'brief'; S.P = params(S.shift);
+  const rules = SHIFT_RULES[Math.min(S.shift, 3)], prev = SHIFT_RULES[Math.min(S.shift - 1, 3)] || [];
+  const P = S.P;
+  const tips = [
+    'Opaque areas can hide things. Peel layers or rotate the bag to look underneath.',
+    'The scanner may project fake test threats. Tag them in 3D for a bonus.',
+    'A nervous passenger is a clue, not proof. VIP false alarms cost double.'
+  ];
+  if (S.shift >= 2) tips.push('Expect a rush hour. The queue will grow fast, but the streak multiplier gets a boost.');
+  if (S.shift >= 3) tips.push('The assist is patchy today. Trust your own eyes.');
+  $('#card').innerHTML = `<h2>${S.shift === 1 ? 'Training shift' : 'Shift ' + S.shift} briefing</h2>
+  <div class="facts"><span>${P.n} passengers</span><span>Par ${fmt(P.par)}</span><span>Assist reliability: ${P.reliability}</span></div>
+  <h3>Prohibited at this checkpoint</h3><ul>${BASE_RULES.map(r => `<li>${r}</li>`).join('')}${rules.map(r => `<li class="${prev.includes(r) ? '' : 'new'}">${RULES[r].text}</li>`).join('')}</ul>
+  <h3>Supervisor's notes</h3><ul>${tips.map(t => `<li>${t}</li>`).join('')}</ul>
+  <button class="cta" id="btnOpen">Open the lane</button>`;
+  $('#btnOpen').onclick = () => { initAudio(); startShift(); };
+  $('#modal').classList.remove('off');
+}
+function startShift() {
+  S.bags.forEach(disposeBag); S.bags = [];
+  S.pax.forEach(p => { if (p.mesh) world.remove(p.mesh); });
+  S.P = params(S.shift); S.rules = new Set(SHIFT_RULES[Math.min(S.shift, 3)]);
+  const plan = makePlan();
+  Object.assign(S, { mode: 'belt', paused: false, speedSet: 0, speed: 0, resolved: 0, scans: 3, ended: false, endPending: false, t: 0, rush: 0, intel: null, streak: 0, best: 0, qWarnT: 3,
+    stats: { caught: 0, missed: 0, falseAlarms: 0, clears: 0, tagHits: 0, tagWrong: 0, concealed: 0, tipFound: 0, tipMissed: 0, penalties: 0, correct: 0 } });
+  S.pax = plan.map(makePassenger); S.queue = []; S.toArrive = [...S.pax]; S.arriveT = 2;
+  for (let i = 0; i < 3; i++) arrive(-4.6 - i * .78);
+  spawnNext(-6); spawnNext(-10.6);
+  S.events = [{ t: 24, type: 'intel' }, { t: 55, type: 'dog' }, { t: S.shift === 1 ? 105 : 75, type: 'rush' }];
+  if (S.shift >= 3) S.events.push({ t: 120, type: 'intel' }, { t: 150, type: 'dog' });
+  dog.phase = 'off'; dog.g.visible = false;
+  $('#modal').classList.add('off'); $('#app').classList.remove('hide');
+  setSpeed(0); hud(true); hint('Press Run to move the first bag into the scanner');
+}
+function arrive(x) {
+  const p = S.toArrive.shift(); if (!p) return;
+  p.state = 'wait'; p.mesh = makePerson(p); p.x = x ?? -15; p.mesh.position.set(p.x, 0, QZ); S.queue.push(p);
+}
+function spawnNext(x) {
+  const p = S.queue.shift(); if (!p) return false;
+  p.state = 'leave'; p.tx = 4.2;
+  const b = buildBag(p.spec, p); b.x = x; S.bags.push(b); syncBag(b); return true;
+}
+function endShift() {
+  if (S.ended) return;
+  if (S.mode === 'reveal') { S.endPending = true; return; }
+  S.ended = true;
+  if (S.mode === 'examine') exitExamine();
+  S.mode = 'end';
+  const st = S.stats, P = S.P, total = st.caught + st.missed;
+  const parBonus = S.t < P.par ? Math.round((P.par - S.t) * 2) : 0; S.score += parBonus;
+  const acc = Math.round(100 * st.correct / P.n);
+  const rank = acc >= 92 && !st.missed ? 'Lead screener' : acc >= 80 ? 'Senior screener' : acc >= 60 ? 'Screener' : 'Trainee';
+  $('#card').innerHTML = `<h2>${S.shift === 1 ? 'Training shift' : 'Shift ' + S.shift} complete</h2><p class="sub">Rank: <b>${rank}</b> · ${acc}% of bags handled correctly</p>
+  <div class="grid"><div><span>Total score</span><b>${S.score}</b></div><div><span>Time · par ${fmt(P.par)}</span><b>${fmt(S.t)}${parBonus ? ' · +' + parBonus : ''}</b></div>
+  <div><span>Threats caught</span><b>${st.caught} / ${total}</b></div><div><span>Threats missed</span><b>${st.missed}</b></div>
+  <div><span>Found under cover</span><b>${st.concealed}</b></div><div><span>False alarms</span><b>${st.falseAlarms}</b></div>
+  <div><span>Test images spotted</span><b>${st.tipFound} / ${st.tipFound + st.tipMissed}</b></div><div><span>Best streak</span><b>${S.best}</b></div></div>
+  <button class="cta" id="btnNext">Brief me for shift ${S.shift + 1}</button><p class="keysnote">Each shift brings more passengers, new rules, sneakier threats and a less reliable assist. Your score carries over.</p>`;
+  $('#btnNext').onclick = () => { S.shift++; showBrief(); };
+  $('#modal').classList.remove('off'); sfx.big();
+}
+
+/* ---------- UI ---------- */
+const FILTERS = [['all', 'All'], ['org', 'Organic'], ['inorg', 'Inorganic'], ['metal', 'Metal']];
+let fMode = 'all', shellOn = true;
+document.querySelectorAll('[data-filters]').forEach(el => { el.innerHTML = FILTERS.map(([k, t]) => `<button class="fb" data-f="${k}">${t}</button>`).join(''); });
+function applyFilters() {
+  const g = .07;
+  filt.org.value = fMode === 'all' || fMode === 'org' ? 1 : g;
+  filt.inorg.value = fMode === 'all' || fMode === 'inorg' ? 1 : g;
+  filt.metal.value = filt.dense.value = fMode === 'all' || fMode === 'metal' ? 1 : g;
+  filt.shell.value = shellOn ? 1 : 0;
+  document.querySelectorAll('[data-f]').forEach(b => b.classList.toggle('on', b.dataset.f === fMode));
+  $('#btnShell').classList.toggle('on', shellOn); $('#btnShell').setAttribute('aria-pressed', shellOn);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { fMode = b.dataset.f; applyFilters(); sfx.click(); } });
+$('#btnShell').onclick = () => { shellOn = !shellOn; applyFilters(); sfx.click(); };
+$('#slPen').oninput = e => { uThreshold.value = e.target.value / 100; };
+applyFilters();
+function setSpeed(v) { S.speedSet = v; document.querySelectorAll('[data-sp]').forEach(b => b.classList.toggle('on', +b.dataset.sp === v)); }
+document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { if (S.mode !== 'belt') return; setSpeed(+b.dataset.sp); sfx.click(); });
+const mult = () => Math.min(3, 1 + .5 * Math.floor(S.streak / 3)) + (S.rush > 0 ? .5 : 0);
+let hudT = 0, lastMult = 1;
+function hud(force) {
+  if (!S.P) return;
+  hudT = 0;
+  $('#hShift').textContent = S.shift;
+  const c = $('#hClock'); c.textContent = `${fmt(S.t)}/${fmt(S.P.par)}`; c.classList.toggle('over', S.t > S.P.par);
+  $('#hBag').textContent = `${S.resolved}/${S.P.n}`;
+  $('#hScore').textContent = S.score;
+  const m = mult(), st = $('#hStreak');
+  st.innerHTML = `×${m}<small>streak ${S.streak}</small>`; st.classList.toggle('hot', m > 1);
+  if (m !== lastMult) { st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); lastMult = m; }
+  const q = S.queue.length; $('#qN').textContent = `${q}/9`; const qb = $('#qBar'); qb.style.width = Math.min(100, q / 9 * 100) + '%'; qb.style.background = q >= 7 ? 'var(--red)' : q >= 5 ? 'var(--yel)' : 'var(--grn)';
+  $('#deepN').textContent = S.scans; $('#btnDeep').disabled = S.scans <= 0;
+  let chips = '';
+  if (S.rush > 0) chips += `<div class="chip rush">Rush hour · ${Math.ceil(S.rush)}s · bonus ×0.5</div>`;
+  if (S.intel) chips += `<div class="chip intel">Intel: ${S.intel.shirt[0]} top, flight to ${S.intel.flight}</div>`;
+  const ce = $('#chips'); const key = chips; if (ce.dataset.k !== key) { ce.querySelectorAll('.chip:not(.q)').forEach(e => e.remove()); ce.insertAdjacentHTML('beforeend', chips); ce.dataset.k = key; }
+}
+let hintT = 0;
+function hint(t, sec = 0) { $('#hint').textContent = t; hintT = sec; }
+function toast(title, pts, lines, kind, ms = 3800) {
+  const el = document.createElement('div'); el.className = 'toast ' + kind;
+  const h = document.createElement('header'); const a = document.createElement('span'); a.textContent = title; const p = document.createElement('span'); p.textContent = pts === null ? '' : (pts > 0 ? '+' : '') + pts; h.append(a, p); el.append(h);
+  lines.forEach(t => { const q = document.createElement('p'); q.textContent = t; el.append(q); });
+  const box = $('#toasts'); box.prepend(el); while (box.children.length > 2) box.lastChild.remove();
+  setTimeout(() => el.remove(), ms);
+}
+function shake() { S.shake = .5; document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake'); setTimeout(() => document.body.classList.remove('shake'), 450); }
+function avatar(p) {
+  const sk = hex(p.skin), hr = hex(p.hair), sh = hex(p.shirt[1]);
+  let eyes = `<circle cx="11" cy="14" r="1.3" fill="#1a1a1a"/><circle cx="17" cy="14" r="1.3" fill="#1a1a1a"/>`, mouth = `<path d="M11.5 18.5q2.5 2 5 0" stroke="#5a2a1a" stroke-width="1.2" fill="none"/>`, extra = '';
+  if (p.mood === 'vip') eyes = `<rect x="8" y="12.4" width="5.4" height="3" rx="1.2" fill="#111"/><rect x="14.6" y="12.4" width="5.4" height="3" rx="1.2" fill="#111"/><path d="M13.4 13.4h1.2" stroke="#111"/>`, mouth = `<path d="M11.5 19h5" stroke="#5a2a1a" stroke-width="1.2"/>`;
+  if (p.mood === 'nervous') { mouth = `<path d="M10.5 19.2q1-1 2 0t2 0t2 0t2 0" stroke="#5a2a1a" stroke-width="1.1" fill="none"/>`; extra = `<path d="M21.5 9.5c1 1.8 1.6 2.8.2 3.6c-1.4-.6-1.1-1.8-.2-3.6z" fill="#6ec1ff"/>`; }
+  if (p.mood === 'hurry') { mouth = `<ellipse cx="14" cy="19.2" rx="1.6" ry="1.2" fill="#5a2a1a"/>`; eyes += `<path d="M9 11.5l3.5 1M19 11.5l-3.5 1" stroke="#1a1a1a" stroke-width="1.1"/>`; }
+  if (p.mood === 'chatty') mouth = `<path d="M11 18q3 3.6 6 0z" fill="#5a2a1a"/>`;
+  return `<svg viewBox="0 0 28 28"><rect width="28" height="28" fill="${sh}" opacity=".35"/><path d="M3 28c0-6 5-8.5 11-8.5S25 22 25 28z" fill="${sh}"/><circle cx="14" cy="14.5" r="7.2" fill="${sk}"/><path d="M6.8 13.6c0-5.5 3.5-7.6 7.2-7.6s7.2 2.1 7.2 7.6c-1.5-2.6-4-3.6-7.2-3.6s-5.7 1-7.2 3.6z" fill="${hr}"/>${eyes}${mouth}${extra}</svg>`;
+}
+function badges(p) {
+  let s = '';
+  if (p.k9) s += '<span class="badge k">K9 alert</span>';
+  if (p.intel) s += '<span class="badge y">Matches intel</span>';
+  if (p.mood === 'vip') s += '<span class="badge g">VIP</span>';
+  if (p.mood === 'hurry') s += '<span class="badge g">In a hurry</span>';
+  return s;
+}
+function paxCard(el, p) { el.innerHTML = `<div class="av">${avatar(p)}</div><div><b>${p.name}</b><span class="pf">to ${p.flight}</span><p>“${p.line}”</p><div>${badges(p)}</div></div>`; }
+
+/* ---------- decisions and scoring ---------- */
+function decide(b, verdict) {
+  if (b.state !== 'pending') return null;
+  b.state = verdict === 'search' ? 'search' : 'cleared';
+  const st = S.stats, p = b.pax;
+  const thr = b.items.filter(i => i.threat && !i.removed), tip = b.items.find(i => i.tip && !i.removed);
+  const took = b.seenAt != null ? S.t - b.seenAt : 99;
+  let pos = 0, neg = 0, lines = [], title, kind, good = false, react = '', stamp = '';
+  if (verdict === 'search') {
+    if (thr.length) {
+      pos += 150; good = true; kind = 'good'; title = thr.length > 1 ? 'Threats confirmed' : 'Threat confirmed'; stamp = 'Confiscated'; st.caught += thr.length;
+      thr.forEach(t => {
+        if (t.concealedBy !== undefined) st.concealed++;
+        if (b.tagged.has(t.idx)) { pos += 50; st.tagHits++; lines.push(`${t.name}: tagged, +50`); }
+        else if (t.concealedBy !== undefined && b.tagged.has(t.concealedBy)) { pos += 25; lines.push(`${t.name}: you tagged its hiding place, +25`); }
+        else lines.push(`${t.name}: found, but not tagged`);
+      });
+      const wrong = [...b.tagged].filter(i => { const it = b.items[i]; return !it.threat && !(it.conceals !== undefined && b.items[it.conceals].threat); }).length;
+      if (wrong) { neg += 25 * wrong; st.tagWrong += wrong; lines.push(`${wrong} harmless item${wrong > 1 ? 's' : ''} tagged, −${25 * wrong}`); }
+      react = REACT.found[p.mood];
+    } else if (tip) { kind = 'warn'; title = 'It was a test image'; stamp = 'Test image'; lines.push('The scanner projected a fake threat. Tag it in the 3D view to score the bonus.'); react = REACT.tip; st.correct++; }
+    else { neg += p.mood === 'vip' ? 150 : 75; st.falseAlarms++; kind = 'bad'; title = p.mood === 'vip' ? 'False alarm · VIP complaint' : 'False alarm'; stamp = 'Nothing found'; lines.push('The hand search found nothing prohibited.'); react = REACT.clean[p.mood]; }
+  } else {
+    if (thr.length) { neg += 250 * thr.length; st.missed += thr.length; kind = 'bad'; title = verdict === 'pass' ? 'Unchecked bag got through' : 'Missed threat'; lines.push('It contained: ' + thr.map(t => t.name.toLowerCase()).join(', ')); shake(); sfx.siren(); }
+    else if (tip) { neg += 100; st.tipMissed++; kind = 'bad'; title = 'Missed a test image'; lines.push('The scanner projected a fake threat to test you, and it went through.'); sfx.bad(); }
+    else { pos += verdict === 'clear' ? 50 : 20; good = true; kind = 'good'; title = verdict === 'clear' ? 'Bag cleared' : 'Clean bag passed'; st.clears++; if (verdict === 'clear') sfx.ok(); }
+  }
+  if (good) {
+    st.correct++; S.streak++; S.best = Math.max(S.best, S.streak);
+    if (verdict !== 'pass' && took < 15) { const sb = Math.round((15 - took) * 2.5 * (p.mood === 'hurry' ? 2 : 1)); pos += sb; lines.push(`Speed bonus +${sb}${p.mood === 'hurry' ? ', doubled for a passenger in a hurry' : ''}`); }
+  } else if (kind === 'bad') { if (S.streak >= 3) lines.push(`Streak of ${S.streak} lost`); S.streak = 0; }
+  const m = mult(); const pts = Math.round(pos * m) - neg;
+  if (m > 1 && pos > 0) lines.push(`Multiplier ×${m}`);
+  S.score += pts; S.resolved++; hint('');
+  if (S.intel === p) S.intel = null;
+  b.W.add(mark(verdict === 'search' ? 0xd7372a : 0x1d9a56, b.D.H));
+  hud(true);
+  if (S.resolved >= S.P.n) setTimeout(endShift, 1500);
+  return { pts, title, lines, kind, react, stamp, thr };
+}
+function mark(color, H) { const m = new THREE.Mesh(CY(.16, .04, 'y', 20), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .35 })); m.position.y = H / 2 + .04; return m; }
+function resolveToast(r) { if (r) toast(r.title, r.pts, r.lines, r.kind); }
+
+/* ---------- examine mode ---------- */
+const ex = { bag: null, g: null, helpers: [], labels: [] };
+function enterExamine(b) {
+  if (!b || S.mode !== 'belt') return;
+  S.mode = 'examine'; setSpeed(0); S.speed = 0; ex.bag = b; b.inspected = true;
+  if (!b.seen) { b.seen = true; b.seenAt = S.t; }
+  ex.g = b.X.clone(true); ex.g.position.set(0, 0, 0); exScene.add(ex.g);
+  exGrid.position.y = -b.D.H / 2 - .03;
+  resetView(); refreshExam();
+  $('#slSlice').value = 0; slicePlane.constant = 10;
+  $('#exTitle').textContent = `Bag ${S.resolved + 1} of ${S.P.n}`;
+  $('#exSub').textContent = NAMES[b.type];
+  paxCard($('#exPax'), b.pax);
+  const a = $('#exAssist');
+  if (b.assist) { a.className = 'assist alert'; a.textContent = `Assist alert: ${b.assist.label} · ${b.assist.conf}%`; }
+  else { a.className = 'assist'; a.textContent = 'Assist: no automatic alert'; }
+  $('#app').classList.add('hide'); $('#exam').classList.add('show'); controls.enabled = true;
+  hud(true); sfx.click();
+}
+function exitExamine() {
+  exScene.remove(ex.g); clearHelpers(); ex.g = null; ex.bag = null;
+  $('#exam').classList.remove('show'); $('#app').classList.remove('hide'); controls.enabled = false;
+  S.mode = 'belt';
+}
+function resetView() { const L = ex.bag ? ex.bag.D.L : 2.6; exCam.position.set(0, L * 1.45, L * .75); controls.target.set(0, 0, 0); controls.update(); }
+function clearHelpers() {
+  ex.helpers.forEach(h => { exScene.remove(h); h.geometry.dispose(); h.material.dispose(); }); ex.helpers = [];
+  ex.labels.forEach(l => l.el.remove()); ex.labels = [];
+}
+function helper(box, color, pad) { const h = new THREE.Box3Helper(box.clone().expandByScalar(pad), color); h.material.depthTest = false; h.material.transparent = true; h.renderOrder = 10; exScene.add(h); ex.helpers.push(h); }
+function label(list, holder, text, cls, pos) { const el = document.createElement('div'); el.className = 'lab ' + cls; el.textContent = text; holder.append(el); list.push({ el, pos: pos.clone() }); }
+function refreshExam() {
+  clearHelpers(); const b = ex.bag; if (!b) return;
+  const hold = $('#exLabels'), live = i => !b.items[i].removed;
+  if (b.assist && live(b.assist.i)) { const it = b.items[b.assist.i]; helper(it.box, 0xf4c21b, .05); label(ex.labels, hold, `Assist ${b.assist.conf}%`, '', new THREE.Vector3(it.center.x, it.box.max.y + .03, it.center.z)); }
+  (b.deep || []).forEach(d => { if (!live(d.i)) return; const it = b.items[d.i]; helper(it.box, d.kind === 'threat' ? 0xd7372a : 0xf4c21b, .07); label(ex.labels, hold, d.text, d.kind === 'threat' ? 'threat' : '', new THREE.Vector3(it.center.x, it.box.max.y + .03, it.box.max.z + .32)); });
+  let n = 0; b.tagged.forEach(i => { n++; const it = b.items[i]; helper(it.box, 0xd7372a, .025); label(ex.labels, hold, `Tag ${n}`, 'tag', new THREE.Vector3(it.box.min.x, it.box.max.y + .03, it.box.min.z - .02)); });
+  $('#btnSearch').textContent = b.tagged.size ? `Send to search · ${b.tagged.size} tagged` : 'Send to search';
+}
+$('#slSlice').oninput = e => { if (!ex.bag) return; const H = ex.bag.D.H; slicePlane.constant = e.target.value == 0 ? 10 : H / 2 + .02 - (e.target.value / 100) * (H + .04); };
+$('#btnReset').onclick = () => { resetView(); sfx.click(); };
+$('#btnBack').onclick = () => { exitExamine(); sfx.click(); };
+$('#btnClear').onclick = () => { const b = ex.bag; if (!b) return; exitExamine(); resolveToast(decide(b, 'clear')); setSpeed(1); };
+$('#btnSearch').onclick = () => { const b = ex.bag; if (!b) return; exitExamine(); const r = decide(b, 'search'); enterReveal(b, r); };
+$('#btnDeep').onclick = () => {
+  const b = ex.bag; if (!b || S.scans <= 0) return;
+  if (b.deep) { toast('Already scanned', null, ['Deep scan results are shown on this bag.'], 'warn'); return; }
+  S.scans--; b.deep = [];
+  b.items.forEach(it => {
+    if (it.soft || it.removed) return;
+    if (it.threat && Math.random() < .86) b.deep.push({ i: it.idx, text: `Threat ${Math.round(rand(78, 97))}%`, kind: 'threat' });
+    else if (it.tip && Math.random() < .5) b.deep.push({ i: it.idx, text: `Signal mismatch ${Math.round(rand(40, 70))}%`, kind: 'check' });
+    else if (!it.threat && it.decoy && Math.random() < .3) b.deep.push({ i: it.idx, text: `Check ${Math.round(rand(30, 58))}%`, kind: 'check' });
+  });
+  if (!b.deep.length) toast('Deep scan', null, ['No threat signatures found. Deep scans are good, not perfect.'], 'warn'); else sfx.alert();
+  refreshExam(); hud(true);
+};
+function removeItem(b, i) {
+  const rm = g => { const c = g.children.find(o => o.userData.item === i); if (c) g.remove(c); return c; };
+  const c = rm(b.X); if (ex.g) rm(ex.g);
+  if (c) c.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+  b.items[i].removed = true; b.tagged.delete(i);
+}
+
+// tap to tag
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let down = null;
+canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+canvas.addEventListener('pointerup', e => {
+  if (!down) return; const d = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null;
+  if (d > 8 || dt > 500) return;
+  if (S.mode === 'belt') { const r = $('#xray').getBoundingClientRect(); if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) enterExamine(bagInTunnel()); return; }
+  if (S.mode !== 'examine' || !ex.g) return;
+  const r = $('#exView').getBoundingClientRect();
+  ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ndc, exCam);
+  const hits = ray.intersectObject(ex.g, true).filter(h => {
+    const m = h.object; if (!m.isMesh || m.userData.shell || m.userData.item === undefined) return false;
+    const u = m.material.uniforms; return u.uFilter.value > .5 && u.uDensity.value >= uThreshold.value && h.point.y <= slicePlane.constant;
+  });
+  if (!hits.length) return;
+  const b = ex.bag, hard = hits.find(h => !b.items[h.object.userData.item].soft), h = hard || hits[0], i = h.object.userData.item, it = b.items[i];
+  if (it.tip) {
+    removeItem(b, i); S.streak++; S.best = Math.max(S.best, S.streak); S.stats.tipFound++;
+    const pts = Math.round(100 * mult()); S.score += pts; sfx.big();
+    toast('Test image spotted!', pts, ['The scanner projected a fake threat to test you. It has been removed from the image.'], 'good');
+    refreshExam(); hud(true); return;
+  }
+  if (b.tagged.has(i)) b.tagged.delete(i); else b.tagged.add(i);
+  sfx.tag(); refreshExam();
+});
+
+/* ---------- hand-search reveal ---------- */
+const FABRIC = [0x3d5a80, 0xb5543c, 0x6d8a5a, 0xd9c7a1, 0x2e2e33, 0x8a5c9e, 0xc99a3e, 0xe8e4dc];
+function realMat(m, it, cache) {
+  const u = m.material.uniforms, t = u.uTint, d = u.uDensity.value;
+  let key, make;
+  if (d < .13) { key = 'clear'; make = () => new THREE.MeshStandardMaterial({ color: 0xdfe6ea, transparent: true, opacity: .28, roughness: .2 }); }
+  else if (t === tint.org) {
+    if (it.soft) { key = 'fab' + it.idx; make = () => std(pick(FABRIC), .95); }
+    else if (LIQUID.has(it.key)) { key = 'liq'; make = () => new THREE.MeshStandardMaterial({ color: 0x5fa8d8, transparent: true, opacity: .78, roughness: .15 }); }
+    else if (it.key === 'book' || it.key === 'bookknife') { key = 'book'; make = () => std(0x7d3f28, .8); }
+    else { key = 'org' + it.idx; make = () => std(pick([0xb98a5a, 0x8b5a2b, 0x5e4430, 0xc84a3a]), .8); }
+  } else if (t === tint.inorg) { key = 'in' + it.idx; make = () => std(pick([0x3d4247, 0xd9dadc, 0x2f5f9e, 0x48494d]), .45); }
+  else if (t === tint.metal) { key = 'metal'; make = () => std(0xc2c8ce, .3, .85); }
+  else { key = 'dense'; make = () => std(0x6f767d, .35, .9); }
+  if (!cache[key]) { cache[key] = make(); rv.mats.push(cache[key]); }
+  return cache[key];
+}
+function enterReveal(b, r) {
+  S.mode = 'reveal'; $('#app').classList.add('hide'); $('#reveal').classList.add('show');
+  rv.t = 0; rv.anims = []; const cache = {};
+  const bw = b.W.clone(); bw.position.set(0, b.D.H / 2, -2.1); bw.rotation.set(0, 0, 0); rv.scene.add(bw); rv.objs.push(bw);
+  const list = b.items.filter(i => !i.removed && !i.tip).sort((a, c) => ((a.threat ? 1 : 0) - (c.threat ? 1 : 0)) || ((c.soft ? 1 : 0) - (a.soft ? 1 : 0)));
+  const maxW = 4.4, gap = .22, rows = [[]]; let cur = 0, rowW = [0];
+  for (const it of list) {
+    const sx = it.box.max.x - it.box.min.x;
+    if (cur > 0 && cur + sx > maxW) { rows.push([]); rowW.push(0); cur = 0; }
+    rows[rows.length - 1].push(it); cur += sx + gap; rowW[rowW.length - 1] = cur - gap;
+  }
+  let z = -1.1, k = 0, maxRow = 0;
+  rows.forEach((row, ri) => {
+    let x = -rowW[ri] / 2, depth = 0; maxRow = Math.max(maxRow, rowW[ri]);
+    for (const it of row) {
+      const sx = it.box.max.x - it.box.min.x, sz = it.box.max.z - it.box.min.z; depth = Math.max(depth, sz);
+      const c = it.obj.clone(true); c.traverse(o => { if (o.isMesh) { o.material = realMat(o, it, cache); o.castShadow = true; o.receiveShadow = true; } });
+      const from = it.obj.position.clone().add(new THREE.Vector3(0, b.D.H / 2, -2.1));
+      const to = new THREE.Vector3(x + sx / 2 - (it.center.x - it.obj.position.x), it.obj.position.y - it.box.min.y + .005, z + sz / 2 - (it.center.z - it.obj.position.z));
+      c.position.copy(from); rv.scene.add(c); rv.objs.push(c);
+      const a = { o: c, from, to, delay: .35 + k * .1, dur: .55, threat: it.threat, base: c.rotation.y };
+      if (it.threat) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(Math.max(sx, sz) / 2 + .1, .025, 8, 40), new THREE.MeshStandardMaterial({ color: 0xd7372a, emissive: 0xd7372a, emissiveIntensity: .8 }));
+        ring.rotation.x = Math.PI / 2; ring.position.set(x + sx / 2, .02, z + sz / 2); ring.scale.setScalar(.01); rv.scene.add(ring); rv.objs.push(ring); rv.mats.push(ring.material); a.ring = ring;
+        label(rv.labels, $('#rvLabels'), it.name, 'conf', new THREE.Vector3(x + sx / 2, .95, z + sz / 2)); a.lab = rv.labels[rv.labels.length - 1]; a.lab.el.style.display = 'none';
+      }
+      rv.anims.push(a); x += sx + gap; k++;
+    }
+    z += depth + gap;
+  });
+  const ext = Math.max(maxRow, z + 1.4, 3.2);
+  rv.cam.position.set(0, 1.6 + ext * .78, 1.4 + ext * .82); rv.cam.lookAt(0, 0, (z - 1.1) / 2 - .5);
+  // card
+  const p = b.pax; $('#rvSub').textContent = `${p.name} · flight to ${p.flight}`;
+  const stp = $('#rvStamp'); stp.textContent = r.stamp; stp.className = 'stamp' + (r.kind === 'good' ? '' : r.kind === 'warn' ? ' yel' : ' grey');
+  stp.style.animation = 'none'; void stp.offsetWidth; stp.style.animation = '';
+  $('#rvBody').innerHTML = `<h3><span></span><span>${r.pts > 0 ? '+' : ''}${r.pts}</span></h3>${r.lines.map(() => '<p></p>').join('')}<q></q>`;
+  $('#rvBody h3 span').textContent = r.title; [...$('#rvBody').querySelectorAll('p')].forEach((el, i) => el.textContent = r.lines[i]); $('#rvBody q').textContent = r.react;
+  rv.kind = r.kind; rv.stamped = false;
+  if (r.kind === 'bad') { sfx.bad(); }
+}
+function exitReveal() {
+  rv.objs.forEach(o => rv.scene.remove(o)); rv.objs = [];
+  rv.mats.forEach(m => m.dispose()); rv.mats = [];
+  rv.labels.forEach(l => l.el.remove()); rv.labels = []; rv.anims = [];
+  $('#reveal').classList.remove('show'); $('#app').classList.remove('hide');
+  S.mode = 'belt'; setSpeed(1);
+  if (S.endPending) { S.endPending = false; endShift(); }
+}
+$('#rvNext').onclick = () => { sfx.click(); exitReveal(); };
+function updateReveal(dt) {
+  rv.t += dt;
+  if (!rv.stamped && rv.t > 1.15) { rv.stamped = true; sfx.stamp(); if (rv.kind === 'good') { sfx.big(); } }
+  for (const a of rv.anims) {
+    const t = clamp((rv.t - a.delay) / a.dur, 0, 1), e = 1 - Math.pow(1 - t, 3);
+    a.o.position.lerpVectors(a.from, a.to, e); a.o.position.y += Math.sin(Math.PI * t) * .9;
+    if (t >= 1 && a.threat) {
+      const f = rv.t - a.delay - a.dur;
+      a.o.position.y = a.to.y + Math.min(.35, f * .8) + Math.sin(rv.t * 3) * .03; a.o.rotation.y = a.base + f * .9;
+      a.ring.scale.setScalar(Math.min(1, f * 4)); if (a.lab) a.lab.el.style.display = 'block';
+    }
+  }
+}
+
+/* ---------- monitor overlay ---------- */
+const xrOv = $('#xrOv'); const ovPool = [];
+const v3 = new THREE.Vector3();
+function projBox(box, ox, oz, r) {
+  v3.set(box.min.x + ox, 0, box.min.z + oz).project(xCam); const x0 = (v3.x + 1) / 2 * r.width, y0 = (1 - v3.y) / 2 * r.height;
+  v3.set(box.max.x + ox, 0, box.max.z + oz).project(xCam); const x1 = (v3.x + 1) / 2 * r.width, y1 = (1 - v3.y) / 2 * r.height;
+  return [Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)];
+}
+function updateMonitor(r) {
+  const boxes = []; let focus = null;
+  for (const b of S.bags) {
+    if (Math.abs(b.x) > 5 || b.z > 1 || b.state !== 'pending') continue;
+    if (!focus || Math.abs(b.x) < Math.abs(focus.x)) focus = b;
+    if (b.seen && b.assist && !b.items[b.assist.i].removed) boxes.push({ box: b.items[b.assist.i].box, b, cls: '', text: `${b.assist.label} · ${b.assist.conf}%` });
+    b.tagged.forEach(i => boxes.push({ box: b.items[i].box, b, cls: 'tagged', text: '' }));
+  }
+  while (ovPool.length < boxes.length) { const d = document.createElement('div'); d.className = 'box'; d.append(document.createElement('b')); xrOv.append(d); ovPool.push(d); }
+  ovPool.forEach((d, k) => {
+    const o = boxes[k]; if (!o) { d.style.display = 'none'; return; }
+    const [x, y, w, h] = projBox(o.box, o.b.x, o.b.z, r), p = 4;
+    d.style.display = 'block'; d.className = 'box ' + o.cls; d.style.left = (x - p) + 'px'; d.style.top = (y - p) + 'px'; d.style.width = (w + 2 * p) + 'px'; d.style.height = (h + 2 * p) + 'px';
+    const lb = d.firstChild; lb.textContent = o.text; lb.style.display = o.text ? 'block' : 'none';
+    const right = x + w / 2 > r.width / 2; lb.style.left = right ? 'auto' : '-2px'; lb.style.right = right ? '-2px' : 'auto';
+  });
+  const a = $('#assist'); let cls = 'assist idle', txt = 'Assist idle';
+  if (focus && focus.seen) { if (focus.assist && !focus.items[focus.assist.i].removed) { cls = 'assist alert'; txt = `Alert: ${focus.assist.label}`; } else { cls = 'assist'; txt = 'No automatic alert'; } }
+  else if (focus) txt = 'Waiting for the bag to reach the beam';
+  if (a.className !== cls) a.className = cls; if (a.textContent !== txt) a.textContent = txt;
+  const pc = $('#pcard'), key = focus ? focus.pax.id + badges(focus.pax) : '';
+  if (pc.dataset.k !== key) { pc.dataset.k = key; if (focus) { paxCard(pc, focus.pax); pc.hidden = false; } else pc.hidden = true; }
+}
+
+/* ---------- events: intel, K9, rush hour ---------- */
+function runEvent(e) {
+  const upcoming = [...S.queue, ...S.toArrive].filter(p => !p.intel && !p.k9);
+  if (e.type === 'intel') {
+    if (upcoming.length < 2 || S.intel) return false;
+    const thr = upcoming.filter(p => p.spec.threats.length);
+    const p = thr.length && Math.random() < .8 ? pick(thr) : pick(upcoming);
+    p.intel = true; S.intel = p; if (p.mesh) p.markMesh.visible = true;
+    sfx.radio(); toast('Radio · supervisor', null, [`Intel says a passenger in a ${p.shirt[0]} top, flying to ${p.flight}, may be carrying something prohibited.`], 'radio', 6500);
+  } else if (e.type === 'dog') {
+    if (S.queue.length < 2 || dog.phase !== 'off') return false;
+    const cand = S.queue.slice(0, 7), thr = cand.filter(p => p.spec.threats.length);
+    dog.target = thr.length && Math.random() < .75 ? pick(thr) : pick(cand);
+    dog.phase = 'walk'; dog.x = -15; dog.g.visible = true; dog.t = 0;
+    sfx.radio(); toast('K9 unit on the floor', null, ['A sniffer dog is walking the queue. Watch where it sits.'], 'radio', 4500);
+  } else if (e.type === 'rush') {
+    S.rush = 30; sfx.siren(); toast('Rush hour!', null, ['Three flights are boarding at once. Passengers arrive twice as fast, and scores get an extra ×0.5.'], 'warn', 5000);
+  }
+  hud(true); return true;
+}
+function updateDog(dt) {
+  if (dog.phase === 'off') return;
+  dog.t += dt; const g = dog.g; const walk = dog.phase === 'walk' || dog.phase === 'leave';
+  if (dog.phase === 'walk') {
+    const p = dog.target, tx = p && p.mesh ? p.mesh.position.x + .1 : 6;
+    dog.x += Math.sign(tx - dog.x) * Math.min(Math.abs(tx - dog.x), 2.4 * dt);
+    if (Math.abs(tx - dog.x) < .05) { dog.phase = 'sit'; dog.t = 0; sfx.woof(); }
+  } else if (dog.phase === 'sit') {
+    if (dog.t > 1.0 && dog.target && !dog.target.k9) {
+      const p = dog.target; p.k9 = true;
+      toast('K9 alert', null, [`The dog sat down beside ${p.name}, flying to ${p.flight}. Dogs are right most of the time.`], 'radio', 5500); hud(true);
+    }
+    if (dog.t > 2.6) { dog.phase = 'leave'; }
+  } else if (dog.phase === 'leave') { dog.x += 2.6 * dt; if (dog.x > 7) { dog.phase = 'off'; g.visible = false; } }
+  g.position.set(dog.x, 0, QZ + .8);
+  const sit = dog.phase === 'sit' ? Math.min(1, dog.t * 4) : 0;
+  dog.body.rotation.z = sit * .45; dog.body.position.y = .42 - sit * .08;
+  dog.legs.forEach((l, i) => { l.rotation.z = walk ? Math.sin(dog.t * 14 + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI / 2 : 0)) * .5 : (i < 2 ? -sit * 1.2 : 0); });
+  dog.tail.rotation.z = .6 + Math.sin(dog.t * 18) * .35;
+}
+function updatePeople(dt) {
+  S.queue.forEach((p, i) => { p.tx = -4.6 - i * .78; });
+  for (const p of S.pax) {
+    if (!p.mesh) continue;
+    const dx = p.tx - p.x, moving = Math.abs(dx) > .02;
+    p.x += Math.sign(dx) * Math.min(Math.abs(dx), 1.7 * dt);
+    p.phase += dt * (moving ? 9 : 2);
+    p.mesh.position.set(p.x, moving ? Math.abs(Math.sin(p.phase)) * .05 : 0, QZ);
+    p.mesh.rotation.y = Math.PI / 2 + (p.mood === 'nervous' && !moving ? Math.sin(p.phase * 3) * .25 : p.mood === 'hurry' && !moving ? Math.sin(p.phase * 2) * .15 : 0);
+    p.markMesh.visible = p.intel && p.state === 'wait'; p.markMesh.position.y = 2.05 + Math.sin(performance.now() / 300) * .05;
+    if (p.state === 'leave' && !moving) { world.remove(p.mesh); p.mesh = null; p.state = 'gone'; }
+  }
+}
+
+/* ---------- keyboard and buttons ---------- */
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (S.mode === 'belt' && !S.paused) {
+    if (k === 'arrowright' || k === 'd') setSpeed(Math.min(2, Math.max(1, S.speedSet + 1)));
+    else if (k === 'arrowleft' || k === 'a') setSpeed(S.speedSet > 0 ? 0 : -1);
+    else if (k === ' ') { setSpeed(0); e.preventDefault(); }
+    else if (k === 'e' || k === 'enter') enterExamine(bagInTunnel());
+  } else if (S.mode === 'examine') {
+    if (k === 'escape') $('#btnBack').click(); else if (k === 'c') $('#btnClear').click(); else if (k === 's') $('#btnSearch').click();
+    else if (k === 'r') $('#btnReset').click(); else if (k >= '1' && k <= '4') { fMode = FILTERS[+k - 1][0]; applyFilters(); }
+  } else if (S.mode === 'reveal' && (k === 'enter' || k === ' ' || k === 'escape')) { e.preventDefault(); $('#rvNext').click(); }
+});
+$('#btnInspect').onclick = () => enterExamine(bagInTunnel());
+$('#btnStart').onclick = () => { initAudio(); showBrief(); };
+$('#btnSound').onclick = () => { soundOn = !soundOn; if (master) master.gain.value = soundOn ? 1 : 0; $('#sndWave').style.display = soundOn ? '' : 'none'; };
+$('#btnRules').onclick = () => {
+  if (S.mode !== 'belt') return;
+  S.paused = true; setSpeed(0);
+  const rules = [...S.rules];
+  $('#card').innerHTML = `<h2>Rules · paused</h2><h3>Prohibited at this checkpoint</h3><ul>${BASE_RULES.map(r => `<li>${r}</li>`).join('')}${rules.map(r => `<li>${RULES[r].text}</li>`).join('')}</ul>
+  <h3>Scoring</h3><ul><li>Clear a clean bag +50. Catch a threat +150, plus 50 for each threat you tagged.</li><li>Missed threat −250. False alarm −75, or −150 for a VIP.</li><li>Every 3 correct calls in a row adds ×0.5 to the multiplier, up to ×3.</li><li>Spot a projected test image +100. Let one through −100.</li></ul>
+  <div class="swatches"><span><i style="background:var(--org)"></i>Organic</span><span><i style="background:#4bb33a"></i>Inorganic</span><span><i style="background:var(--blu)"></i>Metal</span><span><i style="background:#0b1240"></i>Dense or opaque</span></div>
+  <button class="tog" id="btnSnd2" style="margin:0 0 12px">Sound: ${soundOn ? 'on' : 'off'}</button>
+  <button class="cta" id="btnResume">Back to the lane</button>`;
+  $('#btnSnd2').onclick = () => { $('#btnSound').click(); $('#btnSnd2').textContent = `Sound: ${soundOn ? 'on' : 'off'}`; };
+  $('#btnResume').onclick = () => { S.paused = false; $('#modal').classList.add('off'); };
+  $('#modal').classList.remove('off');
+};
+
+/* ---------- loop ---------- */
+function update(dt) {
+  if (S.paused || !(S.mode === 'belt' || S.mode === 'examine')) { if (beltG) beltG.gain.setTargetAtTime(0, ac.currentTime, .1); if (humG) humG.gain.setTargetAtTime(0, ac.currentTime, .1); return; }
+  S.t += dt; S.shake = Math.max(0, S.shake - dt);
+  const target = S.mode === 'belt' ? [-1.4, 0, 1.4, 2.8][S.speedSet + 1] : 0;
+  S.speed += (target - S.speed) * Math.min(1, dt * 6);
+  if (Math.abs(S.speed) < .002) S.speed = 0;
+  const v = S.speed;
+  beltTex.offset.x -= v * dt / .5;
+  for (const b of S.bags) {
+    if (!b.detached) b.x += v * dt;
+    if (b.state === 'search' && b.x > 6.6 && !b.detached) { b.z += (3.3 - b.z) * Math.min(1, dt * 3.5); if (b.z > 3.2) { b.detached = true; b.life = 5; } }
+    if (b.detached) { b.life -= dt; if (b.life < 0) b.dead = true; }
+    if (!b.seen && b.state === 'pending' && b.x > -.7) { b.seen = true; b.seenAt = S.t; if (b.assist) { sfx.alert(); hint('Assist alert! Stop the belt and inspect the bag', 4); } }
+    if (b.x > 14.6) { b.dead = true; if (b.state === 'pending') resolveToast(decide(b, 'pass')); }
+    syncBag(b);
+  }
+  S.bags = S.bags.filter(b => { if (b.dead) disposeBag(b); return !b.dead; });
+  if (v < 0 && S.bags.some(b => !b.detached && b.x - b.D.L / 2 < -14.6)) { setSpeed(0); hint('Start of the belt reached', 2.5); }
+  if (S.mode === 'belt' && v > .1 && S.queue.length) {
+    const back = S.bags.filter(b => !b.detached).reduce((m, b) => Math.min(m, b.x - b.D.L / 2), Infinity);
+    const L = BAGDIM[S.queue[0].spec.type].L;
+    if (back > -14.5 + L / 2 + 1.5) spawnNext(-14.5);
+  }
+  // arrivals and queue pressure
+  if (S.rush > 0) S.rush = Math.max(0, S.rush - dt);
+  if (S.toArrive.length) { S.arriveT -= dt * (S.rush > 0 ? 2.2 : 1); if (S.arriveT <= 0) { arrive(); S.arriveT = S.P.arrive * rand(.75, 1.25); } }
+  if (S.queue.length >= 9) { S.qWarnT -= dt; if (S.qWarnT <= 0) { S.qWarnT = 8; S.score -= 40; S.stats.penalties++; if (S.streak >= 3) toast('Streak lost', null, [], 'bad'); S.streak = 0; toast('Supervisor: the queue is overflowing', -40, ['Passengers are missing boarding. Keep the belt moving.'], 'warn'); sfx.bad(); shake(); } }
+  else S.qWarnT = 3;
+  for (const e of S.events) if (!e.done && S.t >= e.t) { if (runEvent(e)) e.done = true; else e.t += 6; }
+  updatePeople(dt); updateDog(dt);
+  // curtains
+  const dir = v >= 0 ? 1 : -1;
+  for (const c of curtains) {
+    let push = 0;
+    for (const b of S.bags) if (!b.detached && Math.abs(b.x - c.cx) < b.D.L / 2 + .05 && Math.abs(c.z - b.z) < b.D.W / 2 + .1) push = 1;
+    c.v += (((push ? dir * 1.05 : 0) - c.a) * 40 - c.v * 6) * dt; c.a += c.v * dt; c.pv.rotation.z = c.a;
+  }
+  const beam = S.bags.some(b => Math.abs(b.x) < 2.6 && !b.detached) && Math.abs(v) > .05;
+  lampMat.emissive.setHex(beam ? 0xff2a1a : 0x000000); $('#lamp').classList.toggle('on', beam);
+  if (ac && soundOn) { humG.gain.setTargetAtTime(beam ? .035 : 0, ac.currentTime, .15); beltG.gain.setTargetAtTime(Math.abs(v) / 2.8 * .05, ac.currentTime, .15); }
+  if (S.mode === 'belt') {
+    const t = bagInTunnel(), btn = $('#btnInspect');
+    btn.disabled = !t;
+    const sub = t ? (Math.abs(v) > .05 ? 'Bag in tunnel. Stop the belt or tap to inspect' : 'Bag under the beam') : 'No bag in tunnel';
+    if ($('#inspSub').textContent !== sub) $('#inspSub').textContent = sub;
+    if (hintT > 0) { hintT -= dt; if (hintT <= 0) hint(''); }
+    else if (S.resolved === 0 && t && !t.inspected && Math.abs(v) < .05) hint('Tap Inspect bag (or the monitor) to examine it in 3D');
+    else if (S.resolved === 0 && !t && S.speedSet === 0 && $('#hint').textContent === '') hint('Press Run to move bags into the scanner');
+    else if (S.resolved > 0 && $('#hint').textContent.startsWith('Press Run')) hint('');
+  }
+  hudT += dt; if (hudT > .2) hud();
+}
+function rectOf(el) { const r = el.getBoundingClientRect(), H = canvas.clientHeight; return { x: r.left, y: H - r.bottom, w: r.width, h: r.height, el: r }; }
+function draw(scene, cam, r, clear) {
+  renderer.setViewport(r.x, r.y, r.w, r.h); renderer.setScissor(r.x, r.y, r.w, r.h);
+  renderer.setClearColor(clear, 1); renderer.clear(); renderer.render(scene, cam);
+}
+function placeLabels(list, cam, r, vis = () => true) {
+  for (const l of list) { if (l.el.style.display === 'none' && list === rv.labels) continue; v3.copy(l.pos).project(cam); const ok = v3.z < 1 && vis(l); l.el.style.display = ok ? 'block' : 'none'; l.el.style.left = (v3.x + 1) / 2 * r.w + 'px'; l.el.style.top = (1 - v3.y) / 2 * r.h + 'px'; }
+}
+const clock = new THREE.Clock();
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), .05);
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  if (canvas.width !== Math.floor(W * renderer.getPixelRatio()) || canvas.height !== Math.floor(H * renderer.getPixelRatio())) renderer.setSize(W, H, false);
+  update(dt);
+  renderer.setScissorTest(false); renderer.setClearColor(0, 0); renderer.clear(); renderer.setScissorTest(true);
+  if (S.mode === 'examine') {
+    controls.update();
+    const r = rectOf($('#exView'));
+    exCam.aspect = r.w / Math.max(1, r.h); exCam.updateProjectionMatrix();
+    renderer.clippingPlanes = slicePlane.constant < 5 ? [slicePlane] : [];
+    draw(exScene, exCam, r, 0xeef1ec);
+    renderer.clippingPlanes = [];
+    placeLabels(ex.labels, exCam, r, l => l.pos.y <= slicePlane.constant + .4);
+  } else if (S.mode === 'reveal') {
+    updateReveal(dt);
+    const r = rectOf($('#rvView'));
+    rv.cam.aspect = r.w / Math.max(1, r.h); rv.cam.updateProjectionMatrix();
+    draw(rv.scene, rv.cam, r, 0xd2cdc3);
+    placeLabels(rv.labels, rv.cam, r);
+  } else {
+    const rb = rectOf($('#belt')), rx = rectOf($('#xray'));
+    if (rb.w > 2 && rb.h > 2) { bCam.aspect = rb.w / rb.h; bCam.updateProjectionMatrix(); frameBeltCam(bCam.aspect); draw(world, bCam, rb, 0xd9dde0); }
+    if (rx.w > 2 && rx.h > 2) {
+      const a = rx.w / rx.h, hh = Math.max(1.25, 2.1 / a);
+      Object.assign(xCam, { left: -hh * a, right: hh * a, top: hh, bottom: -hh }); xCam.updateProjectionMatrix();
+      draw(xScene, xCam, rx, 0xf3f5ef);
+      updateMonitor(rx.el);
+    }
+  }
+}
+frame();
+}
+</script>
+</body>
+</html>

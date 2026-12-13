@@ -11,6 +11,7 @@ Small browser game prototypes from [Reid Software](https://reidsoftware.com). Ea
 | Mukbang ASMR | [`games/mukbang-asmr`](games/mukbang-asmr) | 3D eating game: bite, chew, dip and swallow six huge dishes |
 | Backyard Boom | [`games/backyard-boom`](games/backyard-boom) | 3D fireworks sandbox: tape a bundle together, light the fuse, duck |
 | Sushi Rush | [`games/sushi-rush`](games/sushi-rush) | 3D match-three at a sushi counter: fill each order before the moves run out |
+| X-Ray Lane | [`games/x-ray-lane`](games/x-ray-lane) | 3D airport bag screening: inspect X-rays, tag hidden threats, clear or search |
 | Load Out | [`games/load-out`](games/load-out) | Moving-truck packing puzzle with boxes and odd-shaped household stuff |
 | Pack Rat | [`games/pack-rat`](games/pack-rat) | Inventory-grid packing puzzle |
 | Slap Jake | [`games/slap-jake`](games/slap-jake) | Carnival slap-o-meter with a rubber-necked 3D bust |
