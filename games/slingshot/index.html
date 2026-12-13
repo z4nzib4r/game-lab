@@ -143,7 +143,7 @@ button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
   <div class="trow"><button class="tb" id="tLv">Levels</button><button class="tb" id="tHelp">How to play</button></div></div>
  <a class="tback" href="../../">← All games</a></div></div>
 <div class="modal" id="mHelp" hidden><div class="card" role="dialog" aria-labelledby="hT">
- <h2 class="disp" id="hT" style="font-size:44px;color:var(--gold)">Slingshot</h2><p>A gravity playground. One shot per try.</p>
+ <h2 class="disp" id="hT" style="font-size:44px;color:var(--gold)">Slingshot</h2><p>A gravity playground. One shot per try, and the fewer tries you take, the more you score.</p>
  <ul class="steps"><li><i style="background:var(--mint);color:#06261d">1</i><span><b>Drag anywhere</b> in the direction you want to fly, then fine-tune with the angle and power sliders.</span></li>
  <li><i style="background:var(--gold);color:#2a1d00">2</i><span>The grid dips where gravity pulls. The <b>dotted line</b> shows the start of your flight.</span></li>
  <li><i style="background:var(--fire)">3</i><span>Hit <b>Fire</b>. Whip around the wells to reach the portal. Stuck? Turn on <b>Hints</b> in Levels to show stars along the best path.</span></li></ul>
@@ -236,7 +236,10 @@ let store={};try{store=JSON.parse(localStorage.getItem('slingplay.v1')||'{}')||{
 store.best=store.best||{};delete store.aims;
 const save=()=>{try{localStorage.setItem('slingplay.v1',JSON.stringify(store));}catch(e){}};
 const hints=()=>!!store.hints;
-let li=0,L=null,aim={ang:0,pow:.6},mode='aim',fly=null,P=null,dirty=true,frame=0,last=performance.now(),toastT=0,shake=0,drag=null,ROT=false;
+let li=0,L=null,aim={ang:0,pow:.6},mode='aim',fly=null,P=null,dirty=true,frame=0,last=performance.now(),toastT=0,shake=0,drag=null,ROT=false,shots=0;
+const SHOT_BONUS=[1000,700,450,250,100];   // win bonus by shots taken on this level: 1st try, 2nd, ... (0 after)
+const shotBonus=n=>SHOT_BONUS[n-1]||0;
+function syncGoal(){$('lvGoal').textContent=shots?`Shot ${shots+1} · bonus +${shotBonus(shots+1)}`:'Whip around, hit the portal';}
 const waves=[];
 
 // ---------- sound ----------
@@ -357,15 +360,15 @@ function predict(){const s=launch(aim),tr=tracker(),pg=predPts.geometry,pa=pg.at
 function loadLevel(i){li=i;L=LEVELS[i];setLevel(L);store.last=i;save();
  aim={ang:Math.atan2(-L.pad.y,-L.pad.x),pow:.7};   // every level starts from the same neutral aim (toward the arena centre); retries keep your aim
  buildLevel();fly=null;trailN=0;trail.geometry.setDrawRange(0,0);ghostN=0;ghostL.geometry.setDrawRange(0,0);setMode('aim');
- $('lvName').textContent=`${i+1}. ${L.name}`;$('lvGoal').textContent='Whip around, hit the portal';$('score').textContent=store.best[L.id]?'Best '+store.best[L.id].score:'0';starsHTML(0,$('hudStars'));
+ $('lvName').textContent=`${i+1}. ${L.name}`;shots=0;syncGoal();$('score').textContent=store.best[L.id]?'Best '+store.best[L.id].score:'0';starsHTML(0,$('hudStars'));
  dirty=true;syncPow();}
 function setMode(m){mode=m;$('barAim').hidden=m!=='aim';$('barFly').hidden=m==='aim';}
 function syncPow(){$('powT').textContent=(aim.pow*100).toFixed(aim.pow<.995?1:0)+'%';$('pSl').value=aim.pow*100;let d=(aim.ang*180/Math.PI)%360;if(d>180)d-=360;else if(d<=-180)d+=360;$('aSl').value=-d;$('angT').textContent=d.toFixed(1)+'°';}
 function setAim(ang,pow){aim.ang=ang;aim.pow=Math.min(1,Math.max(.08,pow));dirty=true;syncPow();}
 
 // ---------- flight ----------
-function fire(){if(mode!=='aim')return;ac();save();const s=launch(aim);fly={s,tr:tracker(),acc:0,n:0,ev:null,boosts:L.boosts,pts:0,sling:0,got:(L.stars||[]).map(()=>false)};
- trailN=0;trail.geometry.setDrawRange(0,0);setMode('fly');syncPips();SFX.fire();shake=6;burst(s.x,s.y,40,1.4,[1,.6,.3],.7);wave(L.pad.x,L.pad.y,.2,5,.8);$('score').textContent='0';}
+function fire(){if(mode!=='aim')return;ac();save();shots++;const s=launch(aim);fly={s,tr:tracker(),acc:0,n:0,ev:null,boosts:L.boosts,pts:0,sling:0,got:(L.stars||[]).map(()=>false)};
+ trailN=0;trail.geometry.setDrawRange(0,0);setMode('fly');syncPips();SFX.fire();shake=6;burst(s.x,s.y,40,1.4,[1,.6,.3],.7);wave(L.pad.x,L.pad.y,.2,5,.8);$('score').textContent='0';$('lvGoal').textContent=`Shot ${shots}`;}
 function syncPips(){const t=Array.from({length:L.boosts},(_,i)=>i<fly.boosts?'●':'○').join(' ');$('pip1').textContent=$('pip2').textContent=t;$('bBoost').disabled=$('bBrake').disabled=!fly.boosts||!!fly.ev;}
 function kick(dir){if(!fly||fly.ev||!fly.boosts)return;const s=fly.s,sp=Math.hypot(s.vx,s.vy);s.vx+=s.vx/sp*BOOST*dir;s.vy+=s.vy/sp*BOOST*dir;fly.boosts--;syncPips();
  (dir>0?SFX.boost:SFX.brake)();for(let i=0;i<24;i++){const a=Math.atan2(s.vy,s.vx)+(dir>0?Math.PI:0)+(Math.random()-.5)*.8,v=.8+Math.random()*1.2;emit(s.x,s.y,Math.cos(a)*v,Math.sin(a)*v,.5,dir>0?.3:1,dir>0?.8:.5,1);}
@@ -388,12 +391,12 @@ function showEnd(){const f=fly;if(!f)return;const ev=f.ev,win=ev.type==='win',H=
  $('eT').textContent=T[ev.type];$('eT').style.color=win?'var(--mint)':'var(--fire)';$('eS').hidden=!win||!H;starsHTML(n,$('eS'));
  $('eP').textContent=win?(!H?'Through the portal! Bigger slingshots score more.':n===3?'All three stars. Perfect shot!':'Grab every star for a perfect run.'):ev.type==='crash'?'Skim the wells, don\'t touch them. Try a slightly wider line.':f.tr.min<1.2?'So close! Nudge your aim a hair.':'Watch where the grid dips: that\'s where you\'ll bend.';
  const R=$('eR');R.textContent='';$('eTot').textContent='';
- if(win){const rows=[['Portal',1000],...(H?[[`Stars ×${n}`,n*500]]:[]),['Slingshots',f.sling],[`Boosts left ×${f.boosts}`,f.boosts*200]],tot=rows.reduce((a,r)=>a+r[1],0);
+ if(win){const rows=[['Portal',1000],...(H?[[`Stars ×${n}`,n*500]]:[]),['Slingshots',f.sling],[shots===1?'First try!':`Shots ×${shots}`,shotBonus(shots)],[`Boosts left ×${f.boosts}`,f.boosts*200]],tot=rows.reduce((a,r)=>a+r[1],0);
   for(const[a,b]of rows){const x=document.createElement('span');x.textContent=a;const y=document.createElement('span');y.className='v';y.textContent='+'+b;R.append(x,y);}
   const best=store.best[L.id]||{score:0,stars:0};const nb=tot>best.score;store.best[L.id]={score:Math.max(best.score,tot),stars:Math.max(best.stars,n)};save();
   const a=document.createElement('span');a.textContent=nb?'New best!':'Total';const b=document.createElement('span');b.textContent=tot;$('eTot').append(a,b);$('score').textContent=tot;}
  $('eTot').hidden=!win;$('eR').hidden=!win;$('eNext').hidden=!win;$('eNext').textContent=li<LEVELS.length-1?'Next':'Levels';$('mEnd').hidden=false;$(win?'eNext':'eRe').focus();}
-function retry(){$('mEnd').hidden=true;fly=null;trailN=0;trail.geometry.setDrawRange(0,0);starsHTML(0,$('hudStars'));setMode('aim');dirty=true;$('score').textContent=store.best[L.id]?'Best '+store.best[L.id].score:'0';}
+function retry(){$('mEnd').hidden=true;if(fly&&fly.ev&&fly.ev.type==='win')shots=0;fly=null;syncGoal();trailN=0;trail.geometry.setDrawRange(0,0);starsHTML(0,$('hudStars'));setMode('aim');dirty=true;$('score').textContent=store.best[L.id]?'Best '+store.best[L.id].score:'0';}
 
 // ---------- render ----------
 function render(dt){frame++;updCam();const now=performance.now()/1000;
