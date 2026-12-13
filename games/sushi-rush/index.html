@@ -53,7 +53,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <ul id="goals" class="goals" aria-label="Pieces still to serve"></ul>
 <div class="sc"><b id="sc">0</b><small id="lvl">Level 1</small></div>
 <button id="menu" class="menu" aria-label="Menu"><svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><path d="M1 1h18M1 7h18M1 13h12" stroke="#1d1b18" stroke-width="1.4"/></svg></button>
-<div class="bar" aria-hidden="true"><i id="bar" style="width:0"></i><s style="left:45.5%"></s><s style="left:68.2%"></s><s style="left:calc(100% - 1px)"></s></div>
+<div class="bar" aria-hidden="true"><i id="bar" style="width:0"></i><s style="left:62.5%"></s><s style="left:calc(100% - 1px)"></s></div>
 </header></div>
 
 <style>
@@ -108,7 +108,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <button id="ovB" class="go"></button>
 <div id="lv" class="lv" aria-label="Levels"></div>
 <div class="foot"><button id="snd" aria-pressed="true">Sound on</button>
-<details><summary>How to play</summary><p>Swap neighbours to line up three of a kind before your moves run out.</p><p><b>Four in a row</b> sets down chopsticks that sweep a whole line. <b>An L or T</b> ties a red cord that clears a 3×3 square. <b>Five in a row</b> makes a wasabi bomb: swap it with any piece to clear every one of that kind.</p><p><b>Chains</b> of three or more cascades earn a bonus special from the chef, and four or more give back a move. Moves left at the end turn into chopsticks and go off.</p></details></div>
+<details><summary>How to play</summary><p>Swap neighbours to line up three of a kind before your moves run out.</p><p><b>Four in a row</b> sets down chopsticks that sweep a whole line. <b>An L or T</b> ties a red cord that clears a 3×3 square. <b>Five in a row</b> makes a wasabi bomb: swap it with any piece to clear every one of that kind.</p><p><b>Chains</b> of three or more cascades earn a bonus special from the chef, and four or more give back a move. Moves left at the end turn into chopsticks and go off.</p><p><b>Stars:</b> one for serving the order. A second for finishing with 35% of your moves to spare or reaching the first mark on the score bar, a third for 60% to spare or filling the bar.</p></details></div>
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -120,10 +120,10 @@ const N=8,S=1,H=(N-1)/2,W=N*S+.7;
 const NAMES=['Salmon','Tuna','Tamago','Maki','Onigiri','Dango'];
 const PC=[0xff5a1a,0xff1d4d,0xffd000,0x3ddc84,0xf4f1e8,0xff4fa8];
 const TOP=[.46,.46,.58,.5,.34,.36];
-const LV=[{m:26,tg:22000,types:4,g:{0:10}},{m:25,tg:24000,types:5,g:{1:12,2:12}},{m:26,tg:27000,types:5,g:{3:15,4:12}},{m:24,tg:27000,types:5,g:{5:18}},{m:28,tg:32000,types:6,g:{0:16,1:16,2:16}},{m:26,tg:34000,types:5,g:{3:22,4:22}}];
+const LV=[{m:26,tg:16000,types:4,g:{0:10}},{m:25,tg:18000,types:5,g:{1:12,2:12}},{m:26,tg:20000,types:5,g:{3:15,4:12}},{m:24,tg:20000,types:5,g:{5:18}},{m:28,tg:25000,types:6,g:{0:16,1:16,2:16}},{m:26,tg:27000,types:5,g:{3:22,4:22}}];
 /* pool: the kinds that fall on this level, always including the ones the order asks for */
 const withPool=o=>{const p=Object.keys(o.g).map(Number);for(let t=0;p.length<o.types;t++)if(!p.includes(t))p.push(t);return Object.assign(o,{pool:p})};
-const level=n=>{if(n<=LV.length)return withPool({...LV[n-1]});const a=(n*7)%6,b=(n*11+3)%6,q=14+Math.round(n*1.5),g={[a]:q};if(b!==a)g[b]=q;return withPool({m:22+n%4,tg:30000+n*1200,types:n<12?5:6,g})};
+const level=n=>{if(n<=LV.length)return withPool({...LV[n-1]});const a=(n*7)%6,b=(n*11+3)%6,q=14+Math.round(n*1.5),g={[a]:q};if(b!==a)g[b]=q;return withPool({m:22+n%4,tg:25000+n*1000,types:n<12?5:6,g})};
 const ease={io:k=>k<.5?4*k*k*k:1-((-2*k+2)**3)/2,back:k=>{const x=k-1;return 1+2.6*x*x*x+1.6*x*x}};
 const tweens=[],tween=(dur,fn)=>new Promise(res=>tweens.push({t:0,dur,fn,res})),sleep=d=>tween(d,()=>{});
 
@@ -308,13 +308,14 @@ async function trySwap(a,b){if(busy||over)return;busy=true;giftMv=0;clearHint();
     moves--;hud();await clearCells(res.clear,res.creates,1);await collapse();await cascade(2)}
   hud();await afterTurn();busy=false;lastAct=performance.now()}
 async function afterTurn(){if(Object.values(goals).every(v=>v<=0))await win();else if(moves<=0)lose()}
-async function win(){over=true;popCombo(0,['お待たせ','Order up']);beep(660,.3,'sine',.08);await sleep(.6);
+async function win(){over=true;const left=moves;popCombo(0,['お待たせ','Order up']);beep(660,.3,'sine',.08);await sleep(.6);
   const fire=[],pick=[];grid.forEach((row,r)=>row.forEach((p,c)=>{if(p&&!p.sp&&p.t>=0)pick.push([r,c])}));
   while(moves>0){moves--;score+=250;if(pick.length&&fire.length<12){const at=pick.splice(Math.random()*pick.length|0,1)[0],p=G(at);p.sp=Math.random()<.5?'h':'v';scene.remove(p.m);p.m=makeMesh(p.t,p.sp);p.m.position.copy(P(at));fire.push(key(at));fxRing(at[0],at[1],.8)}
     hud();beep(600+moves*12,.05,'square',.025);await sleep(.09)}
   if(fire.length){await sleep(.25);await clearCells(new Set(fire),[],1);await collapse();await cascade(2)}
-  const st=1+(score>=lv.tg*1.5)+(score>=lv.tg*2.2);save.best[lvlN]=Math.max(save.best[lvlN]||0,st);save.un=Math.max(save.un,lvlN+1);store();
-  overlay({kata:'お待たせしました',title:'Order up',stars:st,text:`Level ${lvlN} served · ${score.toLocaleString()} points`,btn:'Next level',fn:()=>{startLevel(lvlN+1);intro(false)}})}
+  /* stars: serving the order is one; finishing with moves to spare, or a big score, earns the others */
+  const st=1+(left>=lv.m*.35||score>=lv.tg)+(left>=lv.m*.6||score>=lv.tg*1.6);save.best[lvlN]=Math.max(save.best[lvlN]||0,st);save.un=Math.max(save.un,lvlN+1);store();
+  overlay({kata:'お待たせしました',title:'Order up',stars:st,text:`Level ${lvlN} served with ${left} ${left===1?'move':'moves'} to spare · ${score.toLocaleString()} points`,btn:'Next level',fn:()=>{startLevel(lvlN+1);intro(false)}})}
 function lose(){over=true;const left=Object.keys(goals).filter(t=>goals[t]>0).map(t=>`${goals[t]} ${NAMES[t].toLowerCase()}`).join(', ');
   overlay({kata:'残念',title:'Out of moves',text:`Still to serve: ${left}`,btn:'Try again',fn:()=>startLevel(lvlN)})}
 
@@ -324,7 +325,7 @@ const star=on=>`<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="tru
 const icon=t=>thumbs[t]?`<img src="${thumbs[t]}" alt="${NAMES[t]}">`:`<i class="dot" style="background:#${PC[t].toString(16).padStart(6,'0')}"></i>`;
 const goalHTML=(g,full)=>Object.keys(g).map(t=>`<li>${icon(t)}${full?`<span>${NAMES[t]}</span>`:''}<b>${g[t]>0?g[t]:CHECK}</b></li>`).join('');
 function hud(){$('lvl').textContent='Level '+lvlN;$('mv').textContent=moves;$('sc').textContent=score.toLocaleString();
-  $('bar').style.width=Math.min(100,score/(lv.tg*2.2)*100)+'%';$('goals').innerHTML=goalHTML(goals,false)}
+  $('bar').style.width=Math.min(100,score/(lv.tg*1.6)*100)+'%';$('goals').innerHTML=goalHTML(goals,false)}
 function chips(){let h='';for(let i=1;i<=save.un;i++){const b=save.best[i]||0;h+=`<button data-l="${i}"${i===lvlN?' class="on"':''} aria-label="Level ${i}${b?', '+b+' stars':''}">${i}${b?`<small>${'★'.repeat(b)}</small>`:''}</button>`}return h}
 function overlay(o){$('ovK').textContent=o.kata||'';$('ovT').textContent=o.title;$('ovT').className=o.big?'big':'';$('ovP').textContent=o.text||'';
   $('ovG').innerHTML=o.goals?goalHTML(o.goals,true):'';$('ovS').innerHTML=o.stars?[1,2,3].map(i=>star(i<=o.stars)).join(''):'';$('ovS').setAttribute('aria-label',o.stars?o.stars+' of 3 stars':'');
