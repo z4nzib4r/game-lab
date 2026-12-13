@@ -27,5 +27,5 @@ Keyboard: WASD or arrows steer, Space fires, F fires a torpedo, P pauses. The ti
 - The scene renders to a low-resolution target, then a post shader adds film grain, scanlines, chromatic fringing, a cheap mipmap bloom, colour grading, damage glitches and the final whiteout
 - Explosions, trails and smoke are two GPU point systems; lasers are instanced meshes
 - The HUD readouts and the wireframe targeting computer are drawn on a 2D canvas
-- All sound is synthesized with the Web Audio API: an engine drone that bends and pans as you bank, lasers, doppler fly-bys for near misses, shields, blaster heat and targeting beeps. Impacts (explosions, hull and shield hits, laser strikes, flak) run through a soft-clipping bus and are randomized on every call, so no two sound quite alike
+- All sound is synthesized with the Web Audio API: an engine drone that bends and pans as you bank, lasers, shields, blaster heat and targeting beeps. Impacts (explosions, hull and shield hits, laser strikes, flak) run through a soft-clipping bus and are randomized on every call, so no two sound quite alike
 - `?shot` exposes a small `window.GR` hook for staging screenshots
