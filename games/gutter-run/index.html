@@ -218,9 +218,9 @@ let best=store.get('best',0);
 const W=26, HW=13, D=32, SEG=64, NSEG=11, SURF=170;
 const TB={x0:-9.6,x1:9.6,y0:-29.5,y1:-3.5};      // trench flight box
 const AB={x0:-40,x1:40,y0:5,y1:24};               // approach flight box
-const WIN0=25, WIN1=175;
+const REL_Y=-21, TLEAD=0.32;                       // torpedo release height (y) and lateral lead time
 const SHMAX=40, HULLMAX=60, SH_DELAY=3.5, SH_RATE=9;
-const HEAT_SHOT=0.05, HEAT_COOL=0.55, HEAT_COOL_FIRING=0.12, OVERHEAT_T=2.2;  // blaster heat (0..1)   // shields + hull = the old 100                          // torpedo window (metres before the target)
+const HEAT_SHOT=0.05, HEAT_COOL=0.55, HEAT_COOL_FIRING=0.12, OVERHEAT_T=2.2;  // blaster heat (0..1)   // shields + hull = the old 100
 
 // ---------- renderer
 let renderer;
@@ -679,9 +679,17 @@ function banner(t,sub='',dur=2.2){const b=$('banner');b.innerHTML='';b.append(t)
 // ---------- level
 function makeLevel(n,demo=false){
   const trenchLen=Math.min(2800+260*(n-1),4200);
-  const ae=demo?-400:1500,ts=demo?-100:1800;
-  return{n,demo,speed:demo?62:Math.min(70+6*(n-1),106),approachEnd:ae,trenchStart:ts,portS:demo?1e9:ts+trenchLen,
-    diff:1+0.17*(n-1),tol:Math.max(3,4.6-0.3*(n-1)),events:[],attempt:0};
+  const ae=demo?-400:1500,ts=demo?-100:1800,speed=demo?62:Math.min(70+6*(n-1),106);
+  // torpedo window: centred 90 m out, open for ~0.6 s on sortie 1 down to ~0.4 s
+  const hw=speed*Math.max(0.38,0.62-0.04*(n-1))/2;
+  return{n,demo,speed,approachEnd:ae,trenchStart:ts,portS:demo?1e9:ts+trenchLen,portX:0,gph:0,
+    diff:1+0.17*(n-1),tol:Math.max(1,1.9-0.15*(n-1)),tolY:Math.max(1.8,3-0.2*(n-1)),win0:90-hw,win1:90+hw,
+    gust:demo?0:18+4*Math.min(n,6),tgtObs:[],events:[],attempt:0};
+}
+// place the target somewhere across the gutter floor and line up the target-run obstacles
+function aimTarget(){
+  if(L.demo)return;const m=Math.min(3+0.6*(L.n-1),6);
+  L.portX=rand(-m,m);L.gph=rand(0,6);L.tgtObs=[L.portS-400,L.portS-220];
 }
 function bounds(s){
   if(P.escape&&s>=L.trenchStart)return{x0:TB.x0,x1:TB.x1,y0:TB.y0,y1:400};
@@ -847,6 +855,7 @@ function hurt(n,src='bolt'){
   if(P.dead||L.demo||P.escape||P.iv>0)return;
   G.dmg[src]=(G.dmg[src]||0)+n;
   P.iv=0.15;P.shT=0;
+  if(G.phase==='target'){P.vx+=rand(-1,1)*(7+L.n);P.vy+=rand(-1,1)*5}
   const absorbed=Math.min(P.sh,n),rest=n-absorbed;
   if(absorbed>0){
     P.sh-=absorbed;if(src!=='obs')G.shieldHit=1;G.shake=Math.max(G.shake,0.2+absorbed/60);sfx.shield();haptic(18);
@@ -869,20 +878,28 @@ function killWing(w){
 }
 
 // ---------- torpedo
+// where the torpedo would land right now: it carries the ship's sideways drift
+function tgtState(){
+  const r=L.portS-P.s,ex=P.x+P.vx*TLEAD-L.portX,ey=P.y-REL_Y,c=(L.win0+L.win1)/2,hw=(L.win1-L.win0)/2;
+  return{r,ex,ey,er:(r-c)/hw,inWin:r>=L.win0&&r<=L.win1,aligned:Math.abs(ex)<L.tol,level:Math.abs(ey)<L.tolY};
+}
 function fireTorp(){
   if(P.torps<=0||torp||P.dead||P.escape||G.phase!=='target')return;
-  const r=L.portS-P.s;P.torps--;sfx.torp();haptic(30);
-  const aligned=Math.abs(P.x)<L.tol,inWin=r>=WIN0&&r<=WIN1,hit=aligned&&inWin;
+  const T=tgtState(),r=T.r;P.torps--;sfx.torp();haptic(30);
+  const hit=T.aligned&&T.inWin&&T.level;
   const p0=ship.root.position.clone();p0.y-=0.6;
-  const pz=-L.portS;let end;
-  if(hit)end=new V3(0,-D-4,pz);
-  else if(r<WIN0)end=new V3(P.x*0.9,-D,pz-rand(25,45));
-  else if(!inWin)end=new V3(P.x*0.9,-D,-(P.s+r*rand(0.55,0.7)));
-  else end=new V3(Math.sign(P.x)*(L.tol+rand(1,3)),-D,pz+rand(-2,2));
+  const pz=-L.portS,px=L.portX;let end,why='',grade=null;
+  if(hit){end=new V3(px,-D-4,pz);
+    const q=(Math.abs(T.ex)/L.tol+Math.abs(T.ey)/L.tolY+Math.abs(T.er))/3;grade=q<0.3?'PERFECT':q<0.6?'CLEAN':'GRAZING'}
+  else if(r<L.win0){end=new V3(P.x*0.9,-D,pz-rand(25,45));why='TOO CLOSE'}
+  else if(!T.inWin){end=new V3(P.x*0.9,-D,-(P.s+r*rand(0.55,0.7)));why='TOO FAR OUT'}
+  else if(!T.aligned){end=new V3(px+Math.sign(T.ex)*(L.tol+rand(1,3)),-D,pz+rand(-2,2));why='OFF CENTRE'}
+  else if(T.ey>0){end=new V3(px+rand(-1.5,1.5),-D,pz-rand(12,24));why='RELEASED TOO HIGH'}
+  else{end=new V3(px+rand(-1.5,1.5),-D,pz+rand(10,18));why='RELEASED TOO LOW'}
   const p1=new V3(p0.x*0.7+end.x*0.3,p0.y+1,(p0.z+end.z)/2-(hit?6:0));
   if(end.z>p0.z-8)end.z=p0.z-20;
   const dur=clamp(p0.distanceTo(end)/170,0.45,1.4);
-  torp={t:0,dur,p0,p1,end,hit,r,aligned,inWin};torpMesh.visible=true;torpMesh.position.copy(p0);
+  torp={t:0,dur,p0,p1,end,hit,r,why,grade};torpMesh.visible=true;torpMesh.position.copy(p0);
 }
 function updTorp(dt){
   if(!torp)return;torp.t+=dt;const k=Math.min(1,torp.t/torp.dur),u=1-k;
@@ -890,27 +907,27 @@ function updTorp(dt){
   const p=torpMesh.position;for(let i=0;i<3;i++)fx.emit(p.x,p.y,p.z,rand(-1,1),rand(-1,1),rand(-1,1),.6,.8,1,1.6,0.3,0.35,1);
   if(k>=1){
     torpMesh.visible=false;
-    if(torp.hit){win()}
+    if(torp.hit){win(torp.grade)}
     else{
       explode(torp.end,0.9);G.stats.miss++;
-      banner('MISSED',!torp.inWin?(torp.r<WIN0?'TOO CLOSE':'TOO FAR OUT'):'OFF CENTRE',1.8);
+      banner('MISSED',torp.why,1.8);
     }
     torp=null;
   }
 }
-function win(){
-  G.win={t:0,booms:0};P.escape=true;G.stats.torp=true;G.freeze=true;
+function win(grade='CLEAN'){
+  G.win={t:0,booms:0};P.escape=true;G.stats.torp=true;G.stats.grade=grade;G.freeze=true;
   {const pi=Math.floor(L.portS/SEG),want=new Set();for(let i=pi-6;i<=pi+4;i++)want.add(i);
    const have=new Set(segs.map(s=>s.idx)),miss=[...want].filter(i=>!have.has(i));
    for(const sg of segs)if(!want.has(sg.idx)&&miss.length)placeSeg(sg,miss.pop());}
-  explode(new V3(0,-D+2,-L.portS),2);G.flash=0.35;G.shake=1;haptic([60,30,60,30,200]);
-  banner('DIRECT HIT','PULL UP',2.4);
+  explode(new V3(L.portX,-D+2,-L.portS),2);G.flash=grade==='PERFECT'?0.6:0.35;G.shake=1;haptic([60,30,60,30,200]);
+  banner(grade==='PERFECT'?'PERFECT HIT':grade==='GRAZING'?'GRAZING HIT':'DIRECT HIT','PULL UP',2.4);
   for(const e of enemies)if(e.on){e.mode='flee';e.t=0}
   for(const w of WING)w.hunted=-1;
 }
 function comeAround(){
   L.attempt++;G.stats.passes++;
-  const ns=P.s+1500;L.portS=ns;P.torps=2;portG.visible=false;
+  const ns=P.s+1500;L.portS=ns;P.torps=2;portG.visible=false;aimTarget();
   banner('SECOND TARGET','1.5 KM',2.4);
   L.events.push({s:P.s+300,fn:()=>{spawnChasers(2+(L.n>2?1:0));}});
   L.events.sort((a,b)=>a.s-b.s);
@@ -937,8 +954,9 @@ function runEvents(){for(const e of L.events){if(!e.done&&P.s>=e.s){e.done=true;
 function spawner(){
   const lim=P.s+560;
   while(SP.obs<lim){const s=SP.obs;if(s>L.trenchStart+150&&s<L.portS-520)makeObstacle(s,obsType());SP.obs+=rand(110,180)/Math.min(1.5,0.85+0.15*L.n)}
+  while(L.tgtObs.length&&L.tgtObs[0]<lim)makeObstacle(L.tgtObs.shift(),pick(['side','pillars','pillars','window','beam']));
   while(SP.tower<lim){const s=SP.tower;if(s<L.approachEnd-120&&s>150)makeObstacle(s,'tower');SP.tower+=rand(80,150)}
-  while(SP.tur<lim){const s=SP.tur,ph=phaseAt(s);if(ph==='approach'&&s>160)spawnTurret(s,'surf');else if(ph==='trench'&&s>L.trenchStart+80)spawnTurret(s,chance(.68)?'wall':'rim');SP.tur+=rand(48,90)/L.diff}
+  while(SP.tur<lim){const s=SP.tur,ph=phaseAt(s);if(ph==='approach'&&s>160)spawnTurret(s,'surf');else if(ph==='trench'&&s>L.trenchStart+80)spawnTurret(s,chance(.68)?'wall':'rim');else if(ph==='target'&&s<L.portS-40)spawnTurret(s,'wall');SP.tur+=rand(48,90)/L.diff}
   while(SP.head<lim){const s=SP.head;if(L.demo&&s>L.trenchStart+300&&s<L.portS-500&&chance(0.5))spawnWave(1,true);SP.head+=rand(400,700)}
   while(SP.flak<lim){const s=SP.flak;if(phaseAt(s)==='approach'&&!L.demo)flak.push({s,x:clamp(P.x+rand(-16,16),-38,38),y:rand(6,22),t:-1});SP.flak+=rand(28,60)/L.diff}
 }
@@ -976,6 +994,13 @@ function updPlayer(dt){
   P.speed=L.speed*(P.escape?0.6:1);P.s+=P.speed*dt;
   const mv=30;
   P.vx+=(ix*mv-P.vx)*damp(7,dt);P.vy+=(iy*mv*0.85*(P.escape?1.4:1)-P.vy)*damp(7,dt);
+  // turbulence over the target: it grows as you close in, so holding the line takes constant correction
+  if(G.phase==='target'&&!P.escape&&!torp&&L.gust){
+    const k=clamp(1.15-(L.portS-P.s)/450,0.35,1)*L.gust,t=G.time,g=L.gph;
+    P.vx+=k*(Math.sin(t*1.9+g)+0.7*Math.sin(t*4.7+g*2.3)+0.4*Math.sin(t*9.1+g*0.7))*dt;
+    P.vy+=k*0.55*(Math.sin(t*1.4+g*1.7)+0.6*Math.sin(t*5.3+g))*dt;
+    G.shake=Math.max(G.shake,0.04+0.04*k/40);
+  }
   P.x+=P.vx*dt;P.y+=P.vy*dt;
   const b=bounds(P.s),inT=P.s>=L.trenchStart&&!P.escape;
   if(P.x<b.x0){P.x=b.x0;if(P.vx<0)P.vx=0;if(inT&&ix<-0.3)scrape(-1,dt)}
@@ -1110,9 +1135,9 @@ function updTurrets(dt){
     t.head.updateWorldMatrix(true,false);t.wp.setFromMatrixPosition(t.head.matrixWorld);
     const ah=sz-t.wp.z;
     if(ah>-5&&ah<300)t.head.lookAt(sp);
-    if(ah>38&&ah<240&&!P.dead&&!P.escape&&!(G.phase==='target')){
+    if(ah>38&&ah<240&&!P.dead&&!P.escape){
       t.cd-=dt;
-      if(t.cd<=0){t.cd=rand(1.3,2.4)/L.diff;
+      if(t.cd<=0){t.cd=rand(1.3,2.4)/L.diff*(G.phase==='target'?1.4:1);
         for(const s of [-1,1]){const m=t.head.localToWorld(_a.set(s*0.45,0,2.9)).clone();enemyShoot(m,sp,_d.set(P.vx,P.vy,-P.speed),165,1.6+Math.hypot(P.vx,P.vy)*0.1,false,'turret')}
       }
     }
@@ -1202,15 +1227,15 @@ function simulate(dt){
   updSegs();
   // port
   const r=L.portS-P.s;
-  if(r<620&&r>-200&&!L.demo){portG.visible=true;portG.position.z=-L.portS;
+  if(r<620&&r>-200&&!L.demo){portG.visible=true;portG.position.set(L.portX,0,-L.portS);
     const pulse=0.6+0.4*Math.sin(G.time*8);portCore.material.color.setRGB(1*pulse+.2,.45*pulse,.12*pulse);
     const ic=guideMesh.instanceColor.array;for(let i=0;i<32;i++){const v=Math.max(0,Math.sin(i*0.55+G.time*9))**6;for(const s of [0,1]){const j=(i*2+s)*3;ic[j]=0.4+v*0.8;ic[j+1]=1*(0.25+v*0.8);ic[j+2]=0.5*(0.25+v*0.8)}}guideMesh.instanceColor.needsUpdate=true;
   }else if(!G.win)portG.visible=false;
   if(G.phase==='past'&&!G.win&&!torp&&!P.dead)comeAround();
   // win sequence
   if(G.win){const w=G.win;w.t+=dt;
-    const pp=new V3(0,-D,-L.portS);
-    if(w.t<4.2&&Math.random()<0.6){fx.emit(rand(-2,2),-D+1,pp.z+rand(-2,2),rand(-3,3),rand(30,70),rand(-3,3),1,.7,.35,rand(4,8),rand(10,18),rand(0.6,1.2),0.6);smoke.emit(rand(-3,3),-D+4,pp.z+rand(-3,3),rand(-2,2),rand(15,30),rand(-2,2),.1,.09,.08,6,16,2.5,0.4,0.7)}
+    const pp=new V3(L.portX,-D,-L.portS);
+    if(w.t<4.2&&Math.random()<0.6){fx.emit(pp.x+rand(-2,2),-D+1,pp.z+rand(-2,2),rand(-3,3),rand(30,70),rand(-3,3),1,.7,.35,rand(4,8),rand(10,18),rand(0.6,1.2),0.6);smoke.emit(rand(-3,3),-D+4,pp.z+rand(-3,3),rand(-2,2),rand(15,30),rand(-2,2),.1,.09,.08,6,16,2.5,0.4,0.7)}
     if(w.t>1&&w.t<4.2&&w.booms<Math.floor((w.t-1)*3)){w.booms++;explode(new V3(rand(-9,9),rand(-26,-4),pp.z+rand(-60,90)),1.6)}
     if(w.t>4.2&&!w.big){w.big=true;G.flash=1;G.shake=1.6;sfx.big();haptic([200,80,300]);ringMesh.visible=true;ringMesh.position.set(0,4,pp.z);w.ring=0;
       for(let i=0;i<160;i++){const a=rand(0,PI*2),v=rand(60,180);fx.emit(rand(-4,4),rand(-10,10),pp.z+rand(-4,4),Math.cos(a)*v,rand(-10,80),Math.sin(a)*v,1,rand(.6,.9),rand(.3,.5),rand(12,26),rand(30,60),rand(1.2,2.6),0.5)}
@@ -1244,8 +1269,8 @@ function updHUD(dt){
   else if(G.win){setText('objT','CLEAR');setText('objD','PULL UP')}
   else{setText('objT',ph==='target'?'TARGET':'GUTTER');setText('objD',(ph==='target'?'RANGE ':'TARGET ')+km(L.portS-P.s))}
   setText('torpN',String(P.torps));
-  const tb=$('torpBtn'),r=L.portS-P.s,ready=ph==='target'&&P.torps>0&&!torp&&!P.escape;
-  tb.classList.toggle('ready',ready);tb.classList.toggle('hot',ready&&r>=WIN0&&r<=WIN1&&Math.abs(P.x)<L.tol);
+  const tb=$('torpBtn'),ready=ph==='target'&&P.torps>0&&!torp&&!P.escape,T=ready?tgtState():null;
+  tb.classList.toggle('ready',ready);tb.classList.toggle('hot',!!T&&T.inWin&&T.aligned&&T.level);
   const fb=$('fireBtn'),hp=Math.round(P.heat*100),ov=P.ovh>0;
   fb.classList.toggle('on',inp.fireIds.size>0&&!ov);
   if(hudCache.heat!==hp){hudCache.heat=hp;fb.style.setProperty('--h',hp);fb.style.setProperty('--hc',hp>75?'#ff4b36':hp>50?'#ffd23a':'#ffb43a')}
@@ -1302,7 +1327,7 @@ function brackets(x,y,z,l){hg.beginPath();for(const [sx,sy] of [[-1,-1],[1,-1],[
 function drawTargeting(dt){
   const vw=VW,vh=VH,r=L.portS-P.s;
   const land=vw>vh,S=Math.min(vw*0.88,vh*(land?0.68:0.5),440),H=S*0.78,x0=vw/2-S/2,y0=vh*(land?0.58:0.53)-H/2;
-  const inWin=r>=WIN0&&r<=WIN1,off=clamp(P.x/(L.tol*2.2),-1,1),aligned=Math.abs(P.x)<L.tol;
+  const T=tgtState(),inWin=T.inWin,SCL=6,off=clamp(T.ex/SCL,-1,1),aligned=T.aligned,level=T.level,ready=aligned&&level;
   G.tgtPhase=(G.tgtPhase+dt*P.speed/22)%1;
   hg.save();hg.fillStyle='rgba(2,16,8,.5)';hg.fillRect(x0,y0,S,H);
   hg.beginPath();hg.rect(x0,y0,S,H);hg.clip();
@@ -1319,29 +1344,37 @@ function drawTargeting(dt){
   hg.globalAlpha=1;hg.strokeStyle=inWin?'#ffffff':GRN;hg.lineWidth=2;
   hg.beginPath();hg.moveTo(fx0-tw,fy);hg.lineTo(fx0,fy-tw*0.5);hg.lineTo(fx0+tw,fy);hg.lineTo(fx0,fy+tw*0.5);hg.closePath();hg.stroke();
   // crosshair (fixed)
-  hg.strokeStyle=aligned?GRN:'rgba(141,255,176,.55)';hg.lineWidth=1.2;
+  hg.strokeStyle=ready?GRN:'rgba(141,255,176,.55)';hg.lineWidth=1.2;
   const chx=vw/2,chy=y0+H*0.48+H*0.45*0.92;
   hg.beginPath();hg.moveTo(chx,y0+6);hg.lineTo(chx,y0+H-6);hg.stroke();
-  hg.beginPath();hg.moveTo(chx-L.tol/(L.tol*2.2)*S*0.32,y0+H-14);hg.lineTo(chx-L.tol/(L.tol*2.2)*S*0.32,y0+H-4);hg.moveTo(chx+L.tol/(L.tol*2.2)*S*0.32,y0+H-14);hg.lineTo(chx+L.tol/(L.tol*2.2)*S*0.32,y0+H-4);hg.stroke();
+  const tx=L.tol/SCL*S*0.32;
+  hg.beginPath();hg.moveTo(chx-tx,y0+H-14);hg.lineTo(chx-tx,y0+H-4);hg.moveTo(chx+tx,y0+H-14);hg.lineTo(chx+tx,y0+H-4);hg.stroke();
   hg.beginPath();hg.moveTo(fx0,y0+H-16);hg.lineTo(fx0-5,y0+H-24);hg.lineTo(fx0+5,y0+H-24);hg.closePath();hg.fillStyle=aligned?'#fff':RED;hg.fill();
   hg.restore();
   hg.save();hg.strokeStyle=GRN;hg.lineWidth=1;hg.strokeRect(x0+0.5,y0+0.5,S-1,H-1);
   // range bar (right side)
   const bx=x0+S-16,by0=y0+12,bh=H-24;hg.strokeRect(bx,by0,8,bh);
-  const wy0=by0+bh*(1-WIN1/450),wy1=by0+bh*(1-WIN0/450);hg.fillStyle='rgba(141,255,176,.3)';hg.fillRect(bx,wy0,8,wy1-wy0);
+  const wy0=by0+bh*(1-L.win1/450),wy1=by0+bh*(1-L.win0/450);hg.fillStyle=inWin?'rgba(255,255,255,.7)':'rgba(141,255,176,.35)';hg.fillRect(bx,wy0,8,wy1-wy0);
+  // release-height ladder (left side): band = tolerance, tick = your height
+  const ax=x0+10,ay0=y0+30,ah=H-80,AR=8;hg.strokeRect(ax,ay0,8,ah);
+  const ay=e=>ay0+ah*(0.5-clamp(e,-AR,AR)/(AR*2));
+  hg.fillStyle=level?'rgba(141,255,176,.45)':'rgba(141,255,176,.2)';hg.fillRect(ax,ay(L.tolY),8,ay(-L.tolY)-ay(L.tolY));
+  hg.fillStyle=level?'#fff':RED;hg.fillRect(ax-4,ay(T.ey)-1.5,16,3);
   const my=by0+bh*(1-clamp(r,0,450)/450);hg.fillStyle='#fff';hg.fillRect(bx-4,my-1.5,16,3);
   hg.font='16px VT323, monospace';hg.textAlign='left';hg.fillStyle=GRN;hg.shadowColor=GRN;hg.shadowBlur=5;
-  hg.fillText('TGT COMP 7',x0+8,y0+18);
+  hg.fillText('TGT COMP 7',x0+8,y0+18);hg.font='13px VT323, monospace';hg.fillText('ALT',ax+12,ay0+8);hg.textAlign='right';hg.fillText('RNG',bx-4,by0+8);hg.textAlign='left';
   hg.font='34px VT323, monospace';hg.fillText(pad(Math.max(0,r),4),x0+8,y0+H-12);
   hg.font='18px VT323, monospace';hg.textAlign='center';
   let msg,col=GRN;
   if(P.torps<=0&&!torp){msg='NO TORPEDOES';col=RED}
-  else if(r>WIN1){msg=aligned?'HOLD… OUT OF RANGE':(P.x>0?'◀ STEER LEFT':'STEER RIGHT ▶')}
-  else if(r>=WIN0){msg=aligned?'FIRE TORPEDO':(P.x>0?'◀ STEER LEFT':'STEER RIGHT ▶');if(aligned)col='#fff'}
-  else{msg='TOO CLOSE';col=RED}
+  else if(r<L.win0){msg='TOO CLOSE';col=RED}
+  else if(!aligned)msg=T.ex>0?'◀ STEER LEFT':'STEER RIGHT ▶';
+  else if(!level)msg=T.ey>0?'▼ GET LOWER':'▲ GET HIGHER';
+  else if(r>L.win1)msg='HOLD… OUT OF RANGE';
+  else{msg='FIRE TORPEDO';col='#fff'}
   if(col!=='#fff'||Math.sin(G.time*16)>-0.4){hg.fillStyle=col;hg.fillText(msg,vw/2,y0+H+22)}
   hg.restore();
-  G.beepT-=dt;if(G.beepT<=0&&r>0){G.beepT=0.06+clamp(r/450,0,1)*0.42;sfx.beep(inWin&&aligned?1760:1320,0.045,0.05)}
+  G.beepT-=dt;if(G.beepT<=0&&r>0){G.beepT=0.06+clamp(r/450,0,1)*0.42;sfx.beep(inWin&&ready?1760:1320,0.045,0.05)}
 }
 
 // ---------- audio params per frame
@@ -1411,7 +1444,7 @@ function startLevel(n,demo){
   G.stats={kills:0,tur:0,shots:0,hits:0,saves:0,miss:0,passes:0,torp:false,t0:G.time};
   Object.assign(P,{s:0,x:0,y:demo?-15:14,vx:0,vy:0,hull:HULLMAX,sh:SHMAX,shT:0,heat:0,ovh:0,lastShot:-9,cd:0,torps:2,iv:0,dead:false,escape:false,auto:demo,speed:L.speed});
   ship.root.visible=true;
-  resetSegs(P.s);resetSpawner();
+  aimTarget();resetSegs(P.s);resetSpawner();
   WING.forEach((w,i)=>{w.alive=true;w.hp=8;w.hunted=-1;w.m.root.visible=true;
     if(demo){w.rz=w.row;w.x=w.lane[0];w.y=w.lane[1]}else{w.rz=w.form[2]-30;w.x=w.form[0];w.y=12+w.form[1]}});
   if(!demo)buildEvents();
@@ -1429,7 +1462,8 @@ function sortieDone(ok){
   const rows=[];let bonus=0;
   const add=(k,v,pts)=>{rows.push([k,v]);if(pts)bonus+=pts};
   if(ok){
-    const tb=2000+500*n;add('Torpedo on target',`+${tb}`,tb);
+    const gr=st.grade||'CLEAN',gm={PERFECT:2,CLEAN:1.5,GRAZING:1}[gr]||1,tb=Math.round((2000+500*n)*gm);
+    add(`Torpedo: ${gr.toLowerCase()} hit${gm>1?' x'+gm:''}`,`+${tb}`,tb);
     const hp=Math.round(P.hull/HULLMAX*100),hb=hp*15;add(`Hull ${hp}%`,`+${hb}`,hb);
     const alive=WING.filter(w=>w.alive).length,wb=alive*600;add(`Wingmen home ${alive}/3`,`+${wb}`,wb);
     if(st.passes===0&&st.miss===0){add('First pass, first torpedo','+1000',1000)}
@@ -1529,7 +1563,7 @@ $('loading').style.display='none';$('goBtn').disabled=false;
 requestAnimationFrame(frame);
 
 if(SHOT){
-  window.GR={G,P,camera,ship,sfx,A,L:()=>L,startRun,startSortie,setState,WING,enemies,spawnChasers,spawnWave,explode,
+  window.GR={G,P,camera,ship,sfx,A,L:()=>L,inp,fireTorp,tgtState,obstacles,turrets,startRun,startSortie,setState,WING,enemies,spawnChasers,spawnWave,explode,
     jump(s){P.s=s;resetSegs(s);resetSpawner();SP.obs=Math.max(SP.obs,s+100);SP.tur=s+60;SP.tower=s+60;SP.flak=s+60;SP.head=s+300;for(const e of L.events)if(e.s<s)e.done=true;G.snap=true;},
     hideUI(){document.querySelectorAll('.scr,#hud,#hc').forEach(e=>e.style.display='none')}};
 }
