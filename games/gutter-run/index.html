@@ -64,6 +64,10 @@ canvas{display:block}
 #banner.on{opacity:1}
 .pad{position:absolute;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font:22px/1 VT323,monospace;letter-spacing:.12em}
 #fireBtn{right:calc(env(safe-area-inset-right) + 18px);bottom:calc(env(safe-area-inset-bottom) + 24px);width:100px;height:100px;border:2px solid var(--amber);background:radial-gradient(rgba(255,120,40,.22),rgba(10,10,8,.45));color:var(--amber)}
+#heat{position:absolute;inset:-8px;border-radius:50%;background:conic-gradient(var(--hc,#ffb43a) calc(var(--h,0)*1%),rgba(255,180,58,.12) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}
+#fireBtn.hot{color:var(--red);border-color:var(--red)}
+#fireBtn.hot #fireT{animation:blink .4s steps(2) infinite}
+#fireBtn.hot #heat{--hc:#ff4b36}
 #fireBtn.on{background:radial-gradient(rgba(255,150,60,.55),rgba(80,30,8,.55));box-shadow:0 0 22px rgba(255,140,60,.55)}
 #torpBtn{right:calc(env(safe-area-inset-right) + 128px);bottom:calc(env(safe-area-inset-bottom) + 100px);width:80px;height:80px;border:2px solid rgba(141,255,176,.22);color:rgba(141,255,176,.3);background:rgba(4,14,8,.45)}
 #torpBtn span{font-size:16px;margin-top:2px}
@@ -142,7 +146,7 @@ h1{font:700 clamp(46px,15vw,118px)/.92 Syncopate,sans-serif;letter-spacing:.04em
   <div id="stickHint">DRAG<br>TO<br>STEER</div>
   <div id="stick"><i id="knob"></i></div>
   <div id="torpBtn" class="pad">TORP<span id="torpN">2</span></div>
-  <div id="fireBtn" class="pad">FIRE</div>
+  <div id="fireBtn" class="pad"><i id="heat"></i><span id="fireT">FIRE</span></div>
 </div>
 
 <div id="title" class="scr">
@@ -221,7 +225,8 @@ const W=26, HW=13, D=32, SEG=64, NSEG=11, SURF=170;
 const TB={x0:-9.6,x1:9.6,y0:-29.5,y1:-3.5};      // trench flight box
 const AB={x0:-40,x1:40,y0:5,y1:24};               // approach flight box
 const WIN0=25, WIN1=175;
-const SHMAX=40, HULLMAX=60, SH_DELAY=3.5, SH_RATE=9;   // shields + hull = the old 100                          // torpedo window (metres before the target)
+const SHMAX=40, HULLMAX=60, SH_DELAY=3.5, SH_RATE=9;
+const HEAT_SHOT=0.05, HEAT_COOL=0.55, HEAT_COOL_FIRING=0.12, OVERHEAT_T=2.2;  // blaster heat (0..1)   // shields + hull = the old 100                          // torpedo window (metres before the target)
 
 // ---------- renderer
 let renderer;
@@ -477,7 +482,7 @@ const _o=new THREE.Object3D();
 // ---------- state
 const G={dmg:{},state:'title',time:0,score:0,sortie:1,chain:1,lastKill:-9,phase:'',freeze:false,shake:0,hurt:0,glitch:0,flash:0,win:null,dead:null,stats:null,hidden:false,tgtPhase:0,beepT:0,warnT:0,bannerT:0,popups:[],paused:false};
 let L=null;
-const P={s:0,x:0,y:0,vx:0,vy:0,hull:HULLMAX,sh:SHMAX,shT:0,cd:0,gun:0,torps:2,iv:0,dead:false,escape:false,auto:false,ix:0,iy:0,scrapeT:0,speed:70};
+const P={s:0,x:0,y:0,vx:0,vy:0,hull:HULLMAX,sh:SHMAX,shT:0,heat:0,ovh:0,lastShot:-9,dryT:0,cd:0,gun:0,torps:2,iv:0,dead:false,escape:false,auto:false,ix:0,iy:0,scrapeT:0,speed:70};
 const ship=makeShip();
 
 // ---------- wingmen
@@ -596,7 +601,7 @@ function env(g,t,a,pk,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRam
 function tone(type,f0,f1,dur,vol,delay=0){if(!A.ctx||A.ctx.state!=='running')return;const t=A.ctx.currentTime+delay,o=A.ctx.createOscillator(),g=A.ctx.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);env(g,t,0.004,vol,dur);o.connect(g).connect(A.sfx);o.start(t);o.stop(t+dur+0.05)}
 function noise(dur,vol,type,f0,f1,q=1,delay=0){if(!A.ctx||A.ctx.state!=='running')return;const t=A.ctx.currentTime+delay,s=A.ctx.createBufferSource(),f=A.ctx.createBiquadFilter(),g=A.ctx.createGain();s.buffer=A.noise;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+dur);env(g,t,0.006,vol,dur);s.connect(f).connect(g).connect(A.sfx);s.start(t,Math.random()*1.5);s.stop(t+dur+0.05)}
 const sfx={
-  laser(){const p=rand(.92,1.08);tone('sawtooth',1500*p,180*p,0.13,0.07);tone('square',900*p,120,0.08,0.025)},
+  laser(h=0){const p=rand(.92,1.08)*(1+h*0.18);tone('sawtooth',1500*p,180*p,0.13,0.07);tone('square',900*p,120,0.08,0.025)},
   elaser(v=1){tone('square',2400,700,0.09,0.03*v);},
   boom(s=1,v=1){noise(0.5+s*0.5,0.5*v,'lowpass',2600,120,0.8);tone('sine',110,32,0.4+s*0.3,0.45*v)},
   hit(){noise(0.25,0.5,'bandpass',900,300,1.2);tone('square',140,60,0.2,0.12)},
@@ -610,6 +615,9 @@ const sfx={
   shield(){tone('sine',520,1900,0.16,0.09);noise(0.14,0.12,'highpass',2600,5000,0.8)},
   shieldDown(){tone('square',700,90,0.5,0.08);tone('square',466,60,0.5,0.06,0.05);noise(0.4,0.15,'bandpass',1200,200,2)},
   shieldUp(){tone('sine',300,900,0.6,0.035)},
+  overheat(){tone('square',1200,300,0.35,0.07);tone('square',1500,380,0.35,0.05,0.12);noise(1.6,0.22,'highpass',5000,1800,0.7,0.05)},
+  dry(){tone('square',180,90,0.05,0.05);noise(0.04,0.08,'bandpass',3000,null,3)},
+  cooled(){tone('sine',880,null,0.06,0.05);tone('sine',1320,null,0.07,0.045,0.07)},
   shieldFull(){tone('sine',1320,null,0.08,0.04);tone('sine',1760,null,0.1,0.04,0.09)},
   flyby(pan,v){
     if(!A.ctx||A.ctx.state!=='running')return;const ctx=A.ctx,t=ctx.currentTime;
@@ -831,7 +839,7 @@ function hurt(n,src='bolt'){
   P.iv=0.15;P.shT=0;
   const absorbed=Math.min(P.sh,n),rest=n-absorbed;
   if(absorbed>0){
-    P.sh-=absorbed;G.shieldHit=1;G.shake=Math.max(G.shake,0.2+absorbed/60);sfx.shield();haptic(18);
+    P.sh-=absorbed;if(src!=='obs')G.shieldHit=1;G.shake=Math.max(G.shake,0.2+absorbed/60);sfx.shield();haptic(18);
     if(P.sh<=0){P.sh=0;sfx.shieldDown();G.glitch=Math.min(1,G.glitch+0.4)}
   }
   if(rest>0){
@@ -994,15 +1002,26 @@ function updPlayer(dt){
   }
   // guns
   P.cd-=dt;
-  if(fire&&P.cd<=0&&!P.escape){
+  if(P.ovh>0){
+    // overheated: guns locked while the heat vents
+    P.ovh-=dt;P.heat=Math.max(0,P.ovh/OVERHEAT_T);
+    if(Math.random()<0.5){ship.model.updateMatrixWorld();const s=chance(.5)?1:-1,p=ship.model.localToWorld(_a.set(s*2.95,-0.1,1.4));smoke.emit(p.x,p.y,p.z,rand(-1,1),rand(2,5),rand(1,4),.55,.55,.55,0.4,2.2,0.7,0.8,0.5)}
+    if(fire){P.dryT-=dt;if(P.dryT<=0){P.dryT=0.32;if(!L.demo)sfx.dry()}}
+    if(P.ovh<=0){P.ovh=0;P.heat=0;if(!L.demo)sfx.cooled()}
+  }else P.heat=Math.max(0,P.heat-dt*(G.time-P.lastShot>0.25?HEAT_COOL:HEAT_COOL_FIRING));
+  if(fire&&P.cd<=0&&!P.escape&&P.ovh<=0){
     P.cd=0.095;P.gun^=1;const s=P.gun?1:-1;
+    P.heat+=HEAT_SHOT;P.lastShot=G.time;
+    if(P.heat>=1){P.heat=1;P.ovh=OVERHEAT_T;P.dryT=0.4;if(!L.demo){sfx.overheat();haptic(70)}G.shake=Math.max(G.shake,0.15)}
+    else if(P.heat>0.82&&!P.heatWarn){P.heatWarn=true;if(!L.demo)sfx.beep(1980,0.05,0.05)}
+    if(P.heat<0.7)P.heatWarn=false;
     ship.model.updateMatrixWorld();
     const mz=ship.model.localToWorld(_a.set(s*2.95,-0.22,1.8)).clone();
     spawnBolt('p',mz,G.aimP,650);
     if(!L.demo)G.stats.shots++;
     fx.emit(mz.x,mz.y,mz.z,0,0,-P.speed,1,.7,.35,1.4,0.6,0.07,0);
     gunLight.position.copy(mz);gunLight.intensity=160;
-    if(!L.demo)sfx.laser();
+    if(!L.demo)sfx.laser(P.heat);
   }
   if(inp.torpQ){inp.torpQ=false;fireTorp()}
 }
@@ -1135,7 +1154,7 @@ function updShields(dt){
   if(regen){if(!G.shRegen){G.shRegen=true;sfx.shieldUp()}P.sh=Math.min(SHMAX,P.sh+SH_RATE*dt);if(P.sh>=SHMAX){G.shRegen=false;sfx.shieldFull()}}
   else G.shRegen=false;
   G.shieldHit=Math.max(0,(G.shieldHit||0)-dt*3);
-  const k=G.shieldHit*1.6+(regen?0.25+0.15*Math.sin(G.time*14):0);
+  const k=G.shieldHit*1.6;
   shieldMat.uniforms.k.value=k;shieldMat.uniforms.t.value=G.time;shieldMesh.visible=k>0.01;
 }
 function updShipVis(dt){
@@ -1231,7 +1250,10 @@ function updHUD(dt){
   setText('torpN',String(P.torps));
   const tb=$('torpBtn'),r=L.portS-P.s,ready=ph==='target'&&P.torps>0&&!torp&&!P.escape;
   tb.classList.toggle('ready',ready);tb.classList.toggle('hot',ready&&r>=WIN0&&r<=WIN1&&Math.abs(P.x)<L.tol);
-  $('fireBtn').classList.toggle('on',inp.fireIds.size>0);
+  const fb=$('fireBtn'),hp=Math.round(P.heat*100),ov=P.ovh>0;
+  fb.classList.toggle('on',inp.fireIds.size>0&&!ov);
+  if(hudCache.heat!==hp){hudCache.heat=hp;fb.style.setProperty('--h',hp);fb.style.setProperty('--hc',hp>75?'#ff4b36':hp>50?'#ffd23a':'#ffb43a')}
+  if(hudCache.ovh!==ov){hudCache.ovh=ov;fb.classList.toggle('hot',ov);$('fireT').textContent=ov?'HOT':'FIRE'}
   if(G.bannerT>0){G.bannerT-=dt;if(G.bannerT<=0)$('banner').classList.remove('on')}
 }
 const AMB='#ffb43a',GRN='#8dffb0',RED='#ff4b36';
@@ -1255,7 +1277,15 @@ function drawHUD(dt){
     if(a){hg.strokeStyle=G.assist?'rgba(255,90,60,.95)':'rgba(255,180,58,.85)';hg.lineWidth=1.6;hg.beginPath();hg.arc(a.x,a.y,13,0,PI*2);hg.stroke();
       hg.beginPath();for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){hg.moveTo(a.x+dx*18,a.y+dy*18);hg.lineTo(a.x+dx*26,a.y+dy*26)}hg.stroke();
       hg.fillStyle=hg.strokeStyle;hg.fillRect(a.x-1.5,a.y-1.5,3,3);
-      if(G.assist){const s=scr(G.assist.p,_s2);if(s){hg.strokeStyle='rgba(255,90,60,.9)';hg.lineWidth=2;const z=16+Math.sin(G.time*14)*2;brackets(s.x,s.y,z,7)}}}
+      if(G.assist){const s=scr(G.assist.p,_s2);if(s){hg.strokeStyle='rgba(255,90,60,.9)';hg.lineWidth=2;const z=16+Math.sin(G.time*14)*2;brackets(s.x,s.y,z,7)}}
+      // blaster heat gauge: an arc under the reticle
+      const a0=PI*0.82,span=PI*0.64,ov=P.ovh>0;
+      if(P.heat>0.01||ov){
+        hg.lineWidth=3;hg.strokeStyle='rgba(255,180,58,.18)';hg.beginPath();hg.arc(a.x,a.y,33,a0,a0-span,true);hg.stroke();
+        hg.strokeStyle=ov?(Math.sin(G.time*20)>0?RED:'rgba(255,75,54,.4)'):P.heat>0.75?RED:P.heat>0.5?'#ffd23a':AMB;
+        hg.beginPath();hg.arc(a.x,a.y,33,a0,a0-span*P.heat,true);hg.stroke();
+        if(ov){hg.font='17px VT323, monospace';hg.fillStyle=RED;hg.fillText('OVERHEAT',a.x,a.y+50)}
+      }}
   }
   // rear warning
   const tails=enemies.filter(e=>e.on&&e.mode==='tail'&&e.rz<70);
@@ -1387,7 +1417,7 @@ function resetWorld(){
 function startLevel(n,demo){
   resetWorld();L=makeLevel(n,demo);
   G.stats={kills:0,tur:0,shots:0,hits:0,saves:0,miss:0,passes:0,torp:false,t0:G.time};
-  Object.assign(P,{s:0,x:0,y:demo?-15:14,vx:0,vy:0,hull:HULLMAX,sh:SHMAX,shT:0,cd:0,torps:2,iv:0,dead:false,escape:false,auto:demo,speed:L.speed});
+  Object.assign(P,{s:0,x:0,y:demo?-15:14,vx:0,vy:0,hull:HULLMAX,sh:SHMAX,shT:0,heat:0,ovh:0,lastShot:-9,cd:0,torps:2,iv:0,dead:false,escape:false,auto:demo,speed:L.speed});
   ship.root.visible=true;
   resetSegs(P.s);resetSpawner();
   WING.forEach((w,i)=>{w.alive=true;w.hp=8;w.hunted=-1;w.m.root.visible=true;

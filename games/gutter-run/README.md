@@ -8,10 +8,11 @@ Made for phones first. It plays in portrait or landscape, and with a keyboard or
 
 - **Steer:** drag anywhere on the left half of the screen. The stick appears under your thumb and follows it.
 - **Fire:** hold anywhere on the right half. Lasers lock onto whatever is near the reticle.
+- **Blaster heat:** every shot adds heat, shown as a ring around the FIRE button and an arc under the reticle. Ease off and it cools. Hold the trigger too long and the guns overheat: they lock for about two seconds while they vent.
 - **Approach:** stay low, dodge towers and flak, and shoot down the interceptors coming head-on.
 - **The gutter:** fly through the gaps in beams, bulkheads, pipes and blast windows. Hitting one costs a big chunk of hull. Gun nests on the walls and rim fire on you; shoot them or slide past.
 - **Bandits on your six:** a warning shows when interceptors sit behind you. You can't shoot back, so keep moving to throw off their aim. Followers that clip an obstacle crash. When they overtake they go after your wingmen; shoot a hunter off a wingman's tail to save them.
-- **Shields and hull:** deflector shields soak up hits before the hull does. Leave them alone for a few seconds without taking a hit and they recharge. The hull doesn't, and when it's gone so are you.
+- **Shields and hull:** deflector shields soak up hits before the hull does, flaring blue as they take fire. Leave them alone for a few seconds without taking a hit and they recharge. The hull doesn't, and when it's gone so are you.
 - **The target:** the targeting computer comes up 450 m out. Steer until the target is under the centre line, wait for the range window, then hit **TORP**. You carry two torpedoes. Too early, too late or off-centre and it hits the plating. Overshoot and you're sent on to a second target with more interceptors behind you.
 
 A hit ends the sortie with a bonus for the torpedo, remaining hull, wingmen brought home and a clean first pass. Each sortie is faster and longer, with tighter obstacles, more guns and a narrower torpedo window. Your score carries over until you're shot down.
