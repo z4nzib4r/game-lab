@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Gutter Run</title>
-<meta name="claude:search" content="An arcade 3D space-fighter game built with Three.js. You fly a torpedo fighter with your squadron low over a giant battle station, dive into a narrow trench, dodge beams and wall guns, shake interceptors off your tail and drop a torpedo into a tiny coolant sump. Gritty late-70s sci-fi look with film grain, CRT readouts and a green wireframe targeting computer. Similar to classic trench-run and on-rails space shooters.">
-<meta name="description" content="Fly low with Ochre Squadron, dive into the gutter of a moon-sized battle station, dodge the wall guns and interceptors, and put one torpedo down a coolant sump two metres wide.">
+<meta name="claude:search" content="An arcade 3D space-fighter game built with Three.js. You fly a torpedo fighter with your squadron low over a giant battle station, dive into a narrow trench, dodge beams and wall guns, shake interceptors off your tail and drop a torpedo onto a tiny target at the end. Gritty late-70s sci-fi look with film grain, CRT readouts and a green wireframe targeting computer. Similar to classic trench-run and on-rails space shooters.">
+<meta name="description" content="Fly low with Ochre Squadron, dive into the gutter of a moon-sized battle station, dodge the wall guns and interceptors, and put one torpedo on a target two metres wide.">
 <meta name="theme-color" content="#050605">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Code Lab">
 <meta property="og:title" content="Gutter Run">
-<meta property="og:description" content="Fly low with Ochre Squadron, dive into the gutter of a moon-sized battle station, dodge the wall guns and interceptors, and put one torpedo down a coolant sump two metres wide.">
+<meta property="og:description" content="Fly low with Ochre Squadron, dive into the gutter of a moon-sized battle station, dodge the wall guns and interceptors, and put one torpedo on a target two metres wide.">
 <meta property="og:url" content="https://lab.reidsoftware.com/games/gutter-run/">
 <meta property="og:image" content="https://lab.reidsoftware.com/games/gutter-run/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -38,10 +38,15 @@ canvas{display:block}
 #hud.off{display:none}
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:10px;align-items:start}
 .lbl{font:16px/1 VT323,monospace;color:var(--amber);letter-spacing:.1em}
-#hullBar{display:flex;gap:2px;margin-top:5px}
-#hullBar i{width:9px;height:13px;background:var(--amber);box-shadow:0 0 6px rgba(255,180,58,.55)}
-#hullBar i.off{background:rgba(255,180,58,.13);box-shadow:none}
+.bars{display:grid;grid-template-columns:auto auto;gap:4px 7px;align-items:center;justify-content:start}
+.bar{display:flex;gap:2px}
+.bar i{width:9px;height:11px;background:var(--amber);box-shadow:0 0 6px rgba(255,180,58,.55)}
+.bar i.off{background:rgba(255,180,58,.13);box-shadow:none}
+#shBar i{background:#9be3ff;box-shadow:0 0 6px rgba(155,227,255,.6)}
+#shBar i.off{background:rgba(155,227,255,.13);box-shadow:none}
 #hullBar.low i:not(.off){background:var(--red);box-shadow:0 0 8px var(--red)}
+#shLbl.down{color:var(--red);animation:blink .5s steps(2) infinite}
+#shLbl{color:#9be3ff}
 .obj{text-align:center;font-family:VT323,monospace}
 .obj b{display:block;font-weight:400;font-size:22px;line-height:1;letter-spacing:.12em}
 .obj span{font-size:18px;color:var(--amber);font-variant-numeric:tabular-nums}
@@ -127,7 +132,7 @@ h1{font:700 clamp(46px,15vw,118px)/.92 Syncopate,sans-serif;letter-spacing:.04em
 
 <div id="hud" class="off">
   <div class="top">
-    <div><div class="lbl">HULL</div><div id="hullBar"></div></div>
+    <div class="bars"><span class="lbl" id="shLbl">SHLD</span><div class="bar" id="shBar"></div><span class="lbl">HULL</span><div class="bar" id="hullBar"></div></div>
     <div class="obj"><b id="objT">APPROACH</b><span id="objD">--</span></div>
     <div class="score"><b id="score">000000</b><span id="mult"></span></div>
     <button id="pauseBtn" aria-label="Pause">II</button>
@@ -151,7 +156,7 @@ h1{font:700 clamp(46px,15vw,118px)/.92 Syncopate,sans-serif;letter-spacing:.04em
     <div class="how">
       <div><b>LEFT THUMB</b>drag to steer</div>
       <div><b>RIGHT THUMB</b>hold to fire</div>
-      <div><b>AT THE SUMP</b>centre, then TORP</div>
+      <div><b>AT THE TARGET</b>centre, then TORP</div>
     </div>
     <div class="keys">Keys: WASD or arrows steer · Space fire · F torpedo · P pause</div>
     <div id="loading">LOADING FLIGHT COMPUTER…</div>
@@ -182,7 +187,7 @@ h1{font:700 clamp(46px,15vw,118px)/.92 Syncopate,sans-serif;letter-spacing:.04em
 
 <div id="result" class="scr mid off">
   <div class="panel">
-    <h2 id="rH">SUMP DESTROYED</h2>
+    <h2 id="rH">TARGET DESTROYED</h2>
     <div class="sub" id="rSub">SORTIE 01</div>
     <div class="tally" id="tally"></div>
     <button class="btn" id="nextBtn">NEXT SORTIE</button>
@@ -215,7 +220,8 @@ let best=store.get('best',0);
 const W=26, HW=13, D=32, SEG=64, NSEG=11, SURF=170;
 const TB={x0:-9.6,x1:9.6,y0:-29.5,y1:-3.5};      // trench flight box
 const AB={x0:-40,x1:40,y0:5,y1:24};               // approach flight box
-const WIN0=25, WIN1=175;                          // torpedo window (metres before the sump)
+const WIN0=25, WIN1=175;
+const SHMAX=40, HULLMAX=60, SH_DELAY=3.5, SH_RATE=9;   // shields + hull = the old 100                          // torpedo window (metres before the target)
 
 // ---------- renderer
 let renderer;
@@ -240,7 +246,7 @@ function cnv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;
 function hullTexture(){
   const S=512,c=cnv(S,S),g=c.getContext('2d'),R=mulberry(11);
   g.fillStyle='#7d807b';g.fillRect(0,0,S,S);
-  const words=['B-07','N2','14','VENT','C3','88','K-4','02','7A','SUMP','LX','310'];
+  const words=['B-07','N2','14','VENT','C3','88','K-4','02','7A','D-9','LX','310'];
   function hazard(x,y,w,h){g.save();g.beginPath();g.rect(x+3,y+3,w-6,h-6);g.clip();g.fillStyle='rgba(190,150,40,.55)';g.fillRect(x,y,w,h);g.fillStyle='rgba(25,22,15,.7)';for(let i=-h;i<w;i+=14){g.beginPath();g.moveTo(x+i,y+h);g.lineTo(x+i+7,y+h);g.lineTo(x+i+7+h,y);g.lineTo(x+i+h,y);g.fill()}g.restore()}
   function panel(x,y,w,h,d){
     if(d>0&&(w>40||h>40)&&R()<0.86){
@@ -471,7 +477,7 @@ const _o=new THREE.Object3D();
 // ---------- state
 const G={dmg:{},state:'title',time:0,score:0,sortie:1,chain:1,lastKill:-9,phase:'',freeze:false,shake:0,hurt:0,glitch:0,flash:0,win:null,dead:null,stats:null,hidden:false,tgtPhase:0,beepT:0,warnT:0,bannerT:0,popups:[],paused:false};
 let L=null;
-const P={s:0,x:0,y:0,vx:0,vy:0,hull:100,cd:0,gun:0,torps:2,iv:0,dead:false,escape:false,auto:false,ix:0,iy:0,scrapeT:0,speed:70};
+const P={s:0,x:0,y:0,vx:0,vy:0,hull:HULLMAX,sh:SHMAX,shT:0,cd:0,gun:0,torps:2,iv:0,dead:false,escape:false,auto:false,ix:0,iy:0,scrapeT:0,speed:70};
 const ship=makeShip();
 
 // ---------- wingmen
@@ -601,6 +607,24 @@ const sfx={
   scrape(){noise(0.18,0.18,'bandpass',2200,900,3)},
   big(){noise(3.2,0.9,'lowpass',1800,60,0.6);tone('sine',70,22,3,0.7);noise(1.2,0.4,'highpass',2000,400,0.5,0.1)},
   ui(){tone('square',880,null,0.05,0.05);tone('square',1320,null,0.05,0.04,0.06)},
+  shield(){tone('sine',520,1900,0.16,0.09);noise(0.14,0.12,'highpass',2600,5000,0.8)},
+  shieldDown(){tone('square',700,90,0.5,0.08);tone('square',466,60,0.5,0.06,0.05);noise(0.4,0.15,'bandpass',1200,200,2)},
+  shieldUp(){tone('sine',300,900,0.6,0.035)},
+  shieldFull(){tone('sine',1320,null,0.08,0.04);tone('sine',1760,null,0.1,0.04,0.09)},
+  flyby(pan,v){
+    if(!A.ctx||A.ctx.state!=='running')return;const ctx=A.ctx,t=ctx.currentTime;
+    const p=ctx.createStereoPanner?ctx.createStereoPanner():ctx.createGain();if(p.pan)p.pan.value=clamp(pan,-1,1);p.connect(A.sfx);
+    // pitch hangs high on the approach, then drops as it passes: a quick doppler "zhew"
+    const o=ctx.createOscillator(),og=ctx.createGain(),bp=ctx.createBiquadFilter();o.type='sawtooth';bp.type='bandpass';bp.Q.value=3;
+    o.frequency.setValueAtTime(1500,t);o.frequency.setValueAtTime(1500,t+0.03);o.frequency.exponentialRampToValueAtTime(260,t+0.32);
+    bp.frequency.setValueAtTime(2600,t);bp.frequency.exponentialRampToValueAtTime(500,t+0.32);
+    og.gain.setValueAtTime(0.0001,t);og.gain.exponentialRampToValueAtTime(0.09*v,t+0.025);og.gain.exponentialRampToValueAtTime(0.0001,t+0.34);
+    o.connect(bp).connect(og).connect(p);o.start(t);o.stop(t+0.4);
+    const n=ctx.createBufferSource(),nf=ctx.createBiquadFilter(),ng=ctx.createGain();n.buffer=A.noise;nf.type='bandpass';nf.Q.value=1.5;
+    nf.frequency.setValueAtTime(4200,t);nf.frequency.exponentialRampToValueAtTime(700,t+0.3);
+    ng.gain.setValueAtTime(0.0001,t);ng.gain.exponentialRampToValueAtTime(0.16*v,t+0.02);ng.gain.exponentialRampToValueAtTime(0.0001,t+0.3);
+    n.connect(nf).connect(ng).connect(p);n.start(t,Math.random()*1.5);n.stop(t+0.35);
+  },
 };
 function setSound(on){settings.sound=on;store.set('settings',settings);if(A.master)A.master.gain.value=on?0.85:0}
 function haptic(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
@@ -731,7 +755,7 @@ function enemyShoot(from,target,tv,spd,err,hunt=false,src='bolt'){
   const dist=from.distanceTo(target),t=dist/(spd+40);
   _c.set(target.x+tv.x*t+rand(-err,err),target.y+tv.y*t+rand(-err,err)*0.7,target.z);
   const b=bolts.find(b=>!b.on);if(!b)return;
-  b.on=true;b.own='e';b.hunt=hunt;b.src=src;b.life=1.8;b.p.copy(from);b.q.copy(from);
+  b.on=true;b.own='e';b.hunt=hunt;b.src=src;b.life=1.8;b.near=1e9;b.prev=1e9;b.whoosh=false;b.p.copy(from);b.q.copy(from);
   // world velocity so the bolt meets the moving target: aim in the target's frame then add its forward speed
   b.v.subVectors(_c,from).normalize().multiplyScalar(spd);b.v.z+=tv.z;
   const d=from.distanceTo(ship.root.position);if(!hunt&&d<260)sfx.elaser(clamp(1-d/260,0.15,1));
@@ -765,6 +789,13 @@ function updBolts(dt){
       if(!dead&&b.hunt)for(const w of WING){if(!w.alive)continue;if(segD2(b.q,b.p,w.m.root.position)<2.2){w.hp--;spark(b.p,5,[.6,1,.5]);if(w.hp<=0)killWing(w);dead=true;break}}
     }
     if(dead){b.on=false;continue}
+    if(b.own==='e'&&!b.hunt&&!b.whoosh&&!P.dead){
+      const d2=b.p.distanceToSquared(sp);
+      if(d2<81)b.near=Math.min(b.near,d2);
+      // closest approach has passed and it missed: play the fly-by once
+      if(b.near<81&&d2>b.prev&&G.time-(G.flybyT||0)>0.07){b.whoosh=true;G.flybyT=G.time;sfx.flyby((b.p.x-sp.x)/6,clamp(1.15-Math.sqrt(b.near)/9,0.25,1))}
+      b.prev=d2;
+    }
     if(b.p.distanceToSquared(camera.position)<49)continue;
     const en=b.own==='e',i=en?ec++:pc++;
     _o.position.copy(b.p);_a.copy(b.p).add(b.v);_o.lookAt(_a);_o.updateMatrix();
@@ -797,9 +828,17 @@ function addScore(base,pos,prefix=''){
 function hurt(n,src='bolt'){
   if(P.dead||L.demo||P.escape||P.iv>0)return;
   G.dmg[src]=(G.dmg[src]||0)+n;
-  P.hull-=n;P.iv=0.15;G.hurt=Math.min(1,G.hurt+n/22);G.glitch=Math.min(1,G.glitch+n/18);G.shake=Math.max(G.shake,0.45+n/40);
-  sfx.hit();haptic(n>15?90:35);
-  if(P.hull<=0){P.hull=0;die()}
+  P.iv=0.15;P.shT=0;
+  const absorbed=Math.min(P.sh,n),rest=n-absorbed;
+  if(absorbed>0){
+    P.sh-=absorbed;G.shieldHit=1;G.shake=Math.max(G.shake,0.2+absorbed/60);sfx.shield();haptic(18);
+    if(P.sh<=0){P.sh=0;sfx.shieldDown();G.glitch=Math.min(1,G.glitch+0.4)}
+  }
+  if(rest>0){
+    P.hull-=rest;G.hurt=Math.min(1,G.hurt+rest/22);G.glitch=Math.min(1,G.glitch+rest/18);G.shake=Math.max(G.shake,0.45+rest/40);
+    sfx.hit();haptic(rest>15?90:35);
+    if(P.hull<=0){P.hull=0;die()}
+  }
 }
 function die(){
   P.dead=true;explode(ship.root.position,1.5);spark(ship.root.position,40,[1,.8,.5]);ship.root.visible=false;G.dead={t:0};G.glitch=1;haptic([80,40,160]);
@@ -840,7 +879,7 @@ function updTorp(dt){
     if(torp.hit){win()}
     else{
       explode(torp.end,0.9);G.stats.miss++;
-      const why=!torp.inWin?(torp.r<WIN0?"Too close — it skipped past the sump!":"Too far out — it fell short on the plating!"):"Negative — it hit the plating beside the sump!";
+      const why=!torp.inWin?(torp.r<WIN0?"Too close — it skipped past the target!":"Too far out — it fell short on the plating!"):"Negative — it hit the plating beside the target!";
       radio(WING.find(w=>w.alive)?.id||'ctl',why,true);
       if(P.torps>0)radio(WING.find(w=>w.alive)?.id||'ctl',"You've got one left. Centre up and wait for the window.");
     }
@@ -853,7 +892,7 @@ function win(){
    const have=new Set(segs.map(s=>s.idx)),miss=[...want].filter(i=>!have.has(i));
    for(const sg of segs)if(!want.has(sg.idx)&&miss.length)placeSeg(sg,miss.pop());}
   explode(new V3(0,-D+2,-L.portS),2);G.flash=0.35;G.shake=1;haptic([60,30,60,30,200]);
-  radio(WING.find(w=>w.alive)?.id||'ctl',"It's in! It went straight down the sump! Pull up, Three — get clear!",true);
+  radio(WING.find(w=>w.alive)?.id||'ctl',"It's in! Direct hit on the target! Pull up, Three — get clear!",true);
   banner('DIRECT HIT','PULL UP',2.4);
   for(const e of enemies)if(e.on){e.mode='flee';e.t=0}
   for(const w of WING)w.hunted=-1;
@@ -861,10 +900,10 @@ function win(){
 function comeAround(){
   L.attempt++;G.stats.passes++;
   const ns=P.s+1500;L.portS=ns;P.torps=2;portG.visible=false;
-  radio(WING.find(w=>w.alive)?.id||'ctl',"We overshot! There's a second sump a klick and a half down the gutter. Stay in!",true);
-  banner('SECOND SUMP','1.5 KM',2.4);
+  radio(WING.find(w=>w.alive)?.id||'ctl',"We overshot! There's a second target a klick and a half down the gutter. Stay in!",true);
+  banner('SECOND TARGET','1.5 KM',2.4);
   L.events.push({s:P.s+300,fn:()=>{spawnChasers(2+(L.n>2?1:0));radio('ctl',"Three, more interceptors in the gutter behind you.")}});
-  L.events.push({s:ns-440,fn:()=>{const w=WING.find(w=>w.alive);radio(w?w.id:'ctl',"Second sump coming up. Centre up and wait for the window.")}});
+  L.events.push({s:ns-440,fn:()=>{const w=WING.find(w=>w.alive);radio(w?w.id:'ctl',"Second target coming up. Centre up and wait for the window.")}});
   L.events.sort((a,b)=>a.s-b.s);
 }
 
@@ -1085,7 +1124,22 @@ function updCamera(dt){
 }
 
 // ---------- ship visual
+const shieldMat=new THREE.ShaderMaterial({uniforms:{k:{value:0},t:{value:0}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  vertexShader:`varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){vec4 wp=modelMatrix*vec4(position,1.);vN=normalize(mat3(modelMatrix)*normal);vV=normalize(cameraPosition-wp.xyz);vP=position;gl_Position=projectionMatrix*viewMatrix*wp;}`,
+  fragmentShader:`uniform float k,t;varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){float f=1.-abs(dot(normalize(vN),normalize(vV)));float hex=.75+.25*sin(vP.x*9.+t*6.)*sin(vP.z*7.-t*4.);gl_FragColor=vec4(vec3(.45,.8,1.)*pow(f,2.4)*k*hex,1.);}`});
+const shieldMesh=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),shieldMat);shieldMesh.scale.set(3.9,1.5,3.6);shieldMesh.renderOrder=6;ship.body.add(shieldMesh);
+function updShields(dt){
+  if(P.dead||L.demo){shieldMesh.visible=false;return}
+  P.shT+=dt;
+  const regen=P.shT>SH_DELAY&&P.sh<SHMAX&&!P.escape;
+  if(regen){if(!G.shRegen){G.shRegen=true;sfx.shieldUp()}P.sh=Math.min(SHMAX,P.sh+SH_RATE*dt);if(P.sh>=SHMAX){G.shRegen=false;sfx.shieldFull()}}
+  else G.shRegen=false;
+  G.shieldHit=Math.max(0,(G.shieldHit||0)-dt*3);
+  const k=G.shieldHit*1.6+(regen?0.25+0.15*Math.sin(G.time*14):0);
+  shieldMat.uniforms.k.value=k;shieldMat.uniforms.t.value=G.time;shieldMesh.visible=k>0.01;
+}
 function updShipVis(dt){
+  updShields(dt);
   const r=ship.root;r.position.set(P.x,P.y,-P.s);
   ship.body.rotation.z=lerp(ship.body.rotation.z,-P.vx/30*0.85,damp(10,dt));
   ship.body.rotation.x=lerp(ship.body.rotation.x,P.vy/30*0.32,damp(10,dt));
@@ -1094,7 +1148,7 @@ function updShipVis(dt){
   if(!P.dead){
     ship.model.updateMatrixWorld();
     for(const s of [-1,1]){const p=ship.model.localToWorld(_a.set(s*0.95,-0.05,-2.3));fx.emit(p.x,p.y,p.z,rand(-.5,.5),rand(-.5,.5),0,1,.55,.22,0.75,0.2,0.16,0)}
-    if(P.hull<35&&!L.demo&&Math.random()<0.5){const p=r.position;smoke.emit(p.x+rand(-.5,.5),p.y+0.3,p.z+1,rand(-1,1),rand(1,3),rand(2,6),.1,.09,.08,0.8,3.5,1.1,0.5,0.75)}
+    if(P.hull<HULLMAX*0.35&&!L.demo&&Math.random()<0.5){const p=r.position;smoke.emit(p.x+rand(-.5,.5),p.y+0.3,p.z+1,rand(-1,1),rand(1,3),rand(2,6),.1,.09,.08,0.8,3.5,1.1,0.5,0.75)}
   }
 }
 
@@ -1154,17 +1208,18 @@ function simulate(dt){
 function onPhase(ph,old){
   if(L.demo)return;
   if(ph==='dive')banner('DIVE','INTO THE GUTTER',1.8);
-  if(ph==='trench'&&old==='dive')banner('THE GUTTER',`${((L.portS-P.s)/1000).toFixed(1)} KM TO THE SUMP`,2.4);
+  if(ph==='trench'&&old==='dive')banner('THE GUTTER',`${((L.portS-P.s)/1000).toFixed(1)} KM TO THE TARGET`,2.4);
   if(ph==='target')sfx.ui();
 }
 
 // ---------- HUD
-const hullBar=$('hullBar');for(let i=0;i<10;i++)hullBar.append(document.createElement('i'));
+const hullBar=$('hullBar'),shBar=$('shBar');for(let i=0;i<10;i++){hullBar.append(document.createElement('i'));shBar.append(document.createElement('i'))}
 const hudCache={};
 function setText(id,v){if(hudCache[id]!==v){hudCache[id]=v;$(id).textContent=v}}
 function updHUD(dt){
-  const segsOn=Math.ceil(P.hull/10);
-  if(hudCache.hull!==segsOn){hudCache.hull=segsOn;[...hullBar.children].forEach((c,i)=>c.classList.toggle('off',i>=segsOn));hullBar.classList.toggle('low',P.hull<35)}
+  const segsOn=Math.ceil(P.hull/HULLMAX*10),shOn=Math.ceil(P.sh/SHMAX*10-0.001);
+  if(hudCache.hull!==segsOn){hudCache.hull=segsOn;[...hullBar.children].forEach((c,i)=>c.classList.toggle('off',i>=segsOn));hullBar.classList.toggle('low',P.hull<HULLMAX*0.35)}
+  if(hudCache.sh!==shOn){hudCache.sh=shOn;[...shBar.children].forEach((c,i)=>c.classList.toggle('off',i>=shOn));$('shLbl').classList.toggle('down',P.sh<=0)}
   setText('score',pad(G.score,6));
   setText('mult',G.chain>1&&G.time-G.lastKill<2.6?`CHAIN x${G.chain}`:`SORTIE ${pad(L.n,2)}`);
   const ph=G.phase;
@@ -1172,7 +1227,7 @@ function updHUD(dt){
   if(ph==='approach'){setText('objT','APPROACH');setText('objD','GUTTER '+km(L.approachEnd-P.s))}
   else if(ph==='dive'){setText('objT','DIVE');setText('objD','GET LOW')}
   else if(G.win){setText('objT','CLEAR');setText('objD','PULL UP')}
-  else{setText('objT',ph==='target'?'TARGET':'GUTTER');setText('objD','SUMP '+km(L.portS-P.s))}
+  else{setText('objT',ph==='target'?'TARGET':'GUTTER');setText('objD',(ph==='target'?'RANGE ':'TARGET ')+km(L.portS-P.s))}
   setText('torpN',String(P.torps));
   const tb=$('torpBtn'),r=L.portS-P.s,ready=ph==='target'&&P.torps>0&&!torp&&!P.escape;
   tb.classList.toggle('ready',ready);tb.classList.toggle('hot',ready&&r>=WIN0&&r<=WIN1&&Math.abs(P.x)<L.tol);
@@ -1332,7 +1387,7 @@ function resetWorld(){
 function startLevel(n,demo){
   resetWorld();L=makeLevel(n,demo);
   G.stats={kills:0,tur:0,shots:0,hits:0,saves:0,miss:0,passes:0,torp:false,t0:G.time};
-  Object.assign(P,{s:demo?0:0,x:0,y:demo?-15:14,vx:0,vy:0,hull:100,cd:0,torps:2,iv:0,dead:false,escape:false,auto:demo,speed:L.speed});
+  Object.assign(P,{s:0,x:0,y:demo?-15:14,vx:0,vy:0,hull:HULLMAX,sh:SHMAX,shT:0,cd:0,torps:2,iv:0,dead:false,escape:false,auto:demo,speed:L.speed});
   ship.root.visible=true;
   resetSegs(P.s);resetSpawner();
   WING.forEach((w,i)=>{w.alive=true;w.hp=8;w.hunted=-1;w.m.root.visible=true;
@@ -1352,8 +1407,8 @@ function sortieDone(ok){
   const rows=[];let bonus=0;
   const add=(k,v,pts)=>{rows.push([k,v]);if(pts)bonus+=pts};
   if(ok){
-    const tb=2000+500*n;add('Sump torpedo',`+${tb}`,tb);
-    const hb=Math.round(P.hull)*15;add(`Hull ${Math.round(P.hull)}%`,`+${hb}`,hb);
+    const tb=2000+500*n;add('Torpedo on target',`+${tb}`,tb);
+    const hp=Math.round(P.hull/HULLMAX*100),hb=hp*15;add(`Hull ${hp}%`,`+${hb}`,hb);
     const alive=WING.filter(w=>w.alive).length,wb=alive*600;add(`Wingmen home ${alive}/3`,`+${wb}`,wb);
     if(st.passes===0&&st.miss===0){add('First pass, first torpedo','+1000',1000)}
   }
@@ -1362,7 +1417,7 @@ function sortieDone(ok){
   G.score+=bonus;
   const nb=G.score>best;if(nb){best=G.score;store.set('best',best)}
   rows.push(['Score',pad(G.score,6)]);
-  $('rH').textContent=ok?'SUMP DESTROYED':'OCHRE THREE IS DOWN';$('rH').className=ok?'':'bad';
+  $('rH').textContent=ok?'TARGET DESTROYED':'OCHRE THREE IS DOWN';$('rH').className=ok?'':'bad';
   $('rSub').textContent=ok?`SORTIE ${pad(n,2)} COMPLETE`:(nb?'NEW BEST SCORE':`BEST ${pad(best,6)}`);
   const t=$('tally');t.innerHTML='';rows.forEach((r,i)=>{const a=document.createElement('span'),b=document.createElement('span');a.textContent=r[0];b.textContent=r[1];if(i===rows.length-1)a.className='tot';t.append(a,b)});
   $('nextBtn').textContent=ok?'NEXT SORTIE':'FLY AGAIN';
@@ -1383,10 +1438,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.state===
 function goTitle(){G.paused=false;if(A.ctx&&A.ctx.state==='suspended')A.ctx.resume();startLevel(1,true);setState('title')}
 
 // briefing typewriter
-const BRIEF=`> TARGET: THE BASTION. COOLANT SUMP 0.
+const BRIEF=`> MISSION: DESTROY THE BASTION.
 > SKIM THE PLATING, DIVE INTO THE GUTTER.
 > 3 KM OF WALL GUNS AND INTERCEPTORS.
-> ONE TORPEDO DOWN A 2 M SUMP ENDS IT.`;
+> ONE TORPEDO ON A 2 M TARGET ENDS IT.`;
 let briefTimer=null;
 function typeBrief(){
   const el=$('brief');clearInterval(briefTimer);let i=0;
@@ -1439,7 +1494,7 @@ function updDust(){
 }
 function render(){
   postMat.uniforms.time.value=G.time;postMat.uniforms.hurt.value=G.hurt;postMat.uniforms.glitch.value=G.glitch;postMat.uniforms.flash.value=G.flash;
-  postMat.uniforms.low.value=(G.state==='play'&&P.hull<35&&!L.demo)?(0.6+0.4*Math.sin(G.time*5)):0;
+  postMat.uniforms.low.value=(G.state==='play'&&P.hull<HULLMAX*0.35&&!L.demo)?(0.6+0.4*Math.sin(G.time*5)):0;
   renderer.setRenderTarget(rt);renderer.render(scene,camera);
   renderer.setRenderTarget(null);renderer.render(postScene,postCam);
 }
