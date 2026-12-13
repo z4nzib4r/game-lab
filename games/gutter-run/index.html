@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a late-70s cockpit: worn, analogue, terse radio chatter
+/* VOICE: a late-70s cockpit: worn, analogue, terse readouts
    PICTURE: the 3D trench fills the screen; CRT readouts sit over it
    COLOUR: near-black hull, bone white, phosphor amber for flight data, phosphor green for comms and targeting, warning red
    TYPE: Syncopate (wide title caps), VT323 (CRT readouts), Share Tech Mono (small print) */
@@ -54,11 +54,6 @@ canvas{display:block}
 .score b{display:block;font-weight:400;font-size:28px;line-height:.9;font-variant-numeric:tabular-nums}
 .score span{font-size:17px;color:var(--amber)}
 #pauseBtn{pointer-events:auto;width:42px;height:42px;border:1px solid var(--line);background:var(--panel);color:var(--amber);font:22px/1 VT323,monospace}
-#radio{margin:10px auto 0;max-width:440px;background:var(--panel);border:1px solid var(--line);padding:6px 10px 8px;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .2s;font-family:VT323,monospace}
-#radio.on{opacity:1;transform:none}
-#radio .who{font-size:16px;color:var(--amber);display:flex;gap:7px;align-items:center;letter-spacing:.12em}
-#radio .who i{width:8px;height:8px;border-radius:50%;background:var(--red);animation:blink .7s steps(2) infinite}
-#radio p{margin:2px 0 0;font-size:21px;line-height:1.1;color:var(--green);text-shadow:0 0 6px rgba(141,255,176,.45);min-height:23px}
 #banner{position:absolute;left:12px;right:12px;top:max(22%,150px);text-align:center;font:700 clamp(24px,7.4vw,50px)/1.1 Syncopate,sans-serif;letter-spacing:.12em;color:var(--bone);text-shadow:0 0 18px rgba(255,170,60,.5);opacity:0;transition:opacity .3s}
 #banner small{display:block;font:22px VT323,monospace;letter-spacing:.18em;color:var(--amber);margin-top:8px;text-shadow:none}
 #banner.on{opacity:1}
@@ -141,7 +136,6 @@ h1{font:700 clamp(46px,15vw,118px)/.92 Syncopate,sans-serif;letter-spacing:.04em
     <div class="score"><b id="score">000000</b><span id="mult"></span></div>
     <button id="pauseBtn" aria-label="Pause">II</button>
   </div>
-  <div id="radio"><div class="who"><i></i><span id="rWho">OCHRE LEAD</span></div><p id="rTxt"></p></div>
   <div id="banner"></div>
   <div id="stickHint">DRAG<br>TO<br>STEER</div>
   <div id="stick"><i id="knob"></i></div>
@@ -578,6 +572,10 @@ function initAudio(){
   const comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=5;
   A.master.connect(comp).connect(ctx.destination);
   A.sfx=ctx.createGain();A.sfx.connect(A.master);
+  // grit bus: drive into a tanh curve for crunchy, heavy impacts
+  A.dirt=ctx.createGain();A.dirt.gain.value=2.6;const ws=ctx.createWaveShaper(),cv=new Float32Array(1024);
+  for(let i=0;i<1024;i++){const x=i/511.5-1;cv[i]=Math.tanh(x*2.2)}ws.curve=cv;ws.oversample='2x';
+  const dg=ctx.createGain();dg.gain.value=0.42;A.dirt.connect(ws).connect(dg).connect(A.sfx);
   const len=ctx.sampleRate*2,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;A.noise=buf;
   // engine drone
   A.pan=ctx.createStereoPanner?ctx.createStereoPanner():ctx.createGain();A.pan.connect(A.master);
@@ -598,21 +596,38 @@ function initAudio(){
   for(const f of [55,82.6,110.4,164.4]){const o=ctx.createOscillator();o.type='triangle';o.frequency.value=f;const g=ctx.createGain();g.gain.value=f>100?0.25:0.5;o.connect(g).connect(plp);o.start()}
 }
 function env(g,t,a,pk,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)}
-function tone(type,f0,f1,dur,vol,delay=0){if(!A.ctx||A.ctx.state!=='running')return;const t=A.ctx.currentTime+delay,o=A.ctx.createOscillator(),g=A.ctx.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);env(g,t,0.004,vol,dur);o.connect(g).connect(A.sfx);o.start(t);o.stop(t+dur+0.05)}
-function noise(dur,vol,type,f0,f1,q=1,delay=0){if(!A.ctx||A.ctx.state!=='running')return;const t=A.ctx.currentTime+delay,s=A.ctx.createBufferSource(),f=A.ctx.createBiquadFilter(),g=A.ctx.createGain();s.buffer=A.noise;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+dur);env(g,t,0.006,vol,dur);s.connect(f).connect(g).connect(A.sfx);s.start(t,Math.random()*1.5);s.stop(t+dur+0.05)}
+function tone(type,f0,f1,dur,vol,delay=0,dest=A.sfx){if(!A.ctx||A.ctx.state!=='running')return;const t=A.ctx.currentTime+delay,o=A.ctx.createOscillator(),g=A.ctx.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);env(g,t,0.004,vol,dur);o.connect(g).connect(dest);o.start(t);o.stop(t+dur+0.05)}
+function noise(dur,vol,type,f0,f1,q=1,delay=0,dest=A.sfx){if(!A.ctx||A.ctx.state!=='running')return;const t=A.ctx.currentTime+delay,s=A.ctx.createBufferSource(),f=A.ctx.createBiquadFilter(),g=A.ctx.createGain();s.buffer=A.noise;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+dur);env(g,t,0.006,vol,dur);s.connect(f).connect(g).connect(dest);s.start(t,Math.random()*1.5);s.stop(t+dur+0.05)}
+const vr=(a=0.15)=>1+rand(-a,a);
 const sfx={
   laser(h=0){const p=rand(.92,1.08)*(1+h*0.18);tone('sawtooth',1500*p,180*p,0.13,0.07);tone('square',900*p,120,0.08,0.025)},
   elaser(v=1){tone('square',2400,700,0.09,0.03*v);},
-  boom(s=1,v=1){noise(0.5+s*0.5,0.5*v,'lowpass',2600,120,0.8);tone('sine',110,32,0.4+s*0.3,0.45*v)},
-  hit(){noise(0.25,0.5,'bandpass',900,300,1.2);tone('square',140,60,0.2,0.12)},
-  spark(){noise(0.06,0.12,'highpass',3000,null,0.7)},
-  squelch(){noise(0.09,0.12,'bandpass',2400,null,2.5);tone('sine',1850,null,0.05,0.03,0.02)},
+  // explosions: rumble body + gritty crunch + sub thump, with a random debris crackle tail
+  boom(s=1,v=1){const k=vr(0.22),d=(0.7+s*0.55)*vr(0.25);
+    noise(d,0.6*v,'lowpass',rand(650,1250)*k,rand(40,70),0.7);
+    noise(0.2*vr(0.35),0.32*v,'bandpass',rand(150,320)*k,rand(55,90),1.2,0,A.dirt);
+    tone('sine',rand(58,84)*k,rand(21,30),(0.45+s*0.35)*vr(0.2),0.6*v);
+    if(chance(0.5))tone('triangle',rand(36,48),18,0.5+s*0.3,0.28*v,rand(0.02,0.07));
+    const pops=Math.round(rand(0,3.4)*Math.min(s,1.6));for(let i=0;i<pops;i++)noise(rand(0.03,0.08),rand(0.04,0.12)*v,'bandpass',rand(350,1300),null,2,rand(0.12,0.45+s*0.35))},
+  // hull damage: a deep metallic clank with an inharmonic ring
+  hit(){const k=vr(0.18);
+    noise(0.3*vr(0.3),0.5,'lowpass',rand(480,880)*k,rand(70,120),1,0,A.dirt);
+    tone('square',rand(68,94)*k,rand(33,44),0.22*vr(0.2),0.12,0,A.dirt);
+    tone('sine',rand(56,70)*k,26,0.32,0.45);
+    tone('sine',rand(145,230)*k,null,0.38*vr(0.3),0.06);tone('sine',rand(300,430)*k,null,0.26*vr(0.3),0.03,rand(0,0.02))},
+  // laser striking plating near you
+  spark(){tone('sine',rand(105,165),rand(46,70),rand(0.06,0.1),0.08);noise(rand(0.05,0.1),0.11,'bandpass',rand(450,1100),rand(180,340),1.5)},
+  // your laser clanging off an enemy or gun nest without killing it
+  ping(){const k=vr(0.2);tone('sine',rand(170,260)*k,rand(110,150)*k,0.16*vr(0.3),0.08);noise(0.07*vr(0.3),0.12,'bandpass',rand(600,1200)*k,rand(250,400),2,0,A.dirt)},
+  flak(v=1){const k=vr(0.2);noise(rand(0.35,0.6),0.32*v,'lowpass',rand(450,800)*k,rand(55,90),0.8);tone('sine',rand(48,66)*k,24,0.35*vr(0.2),0.3*v);noise(0.12,0.1*v,'bandpass',rand(200,380)*k,80,1,0,A.dirt)},
   beep(f=1320,d=0.06,v=0.07){tone('square',f,null,d,v)},
   torp(){tone('sawtooth',180,900,0.7,0.12);noise(0.9,0.25,'bandpass',400,2500,1.5)},
-  scrape(){noise(0.18,0.18,'bandpass',2200,900,3)},
-  big(){noise(3.2,0.9,'lowpass',1800,60,0.6);tone('sine',70,22,3,0.7);noise(1.2,0.4,'highpass',2000,400,0.5,0.1)},
+  scrape(){noise(0.18*vr(0.3),0.18,'bandpass',rand(900,1600),rand(280,480),2.5,0,A.dirt);tone('sine',rand(70,95),40,0.12,0.12)},
+  big(){noise(3.8,1,'lowpass',950,35,0.6);noise(1.4,0.45,'bandpass',260,60,1,0,A.dirt);tone('sine',52,16,4,0.85);tone('triangle',38,15,3.2,0.4,0.15);
+    for(let i=0;i<7;i++)noise(rand(0.25,0.7),rand(0.12,0.3),'lowpass',rand(300,700),rand(50,90),0.8,rand(0.4,2.8))},
   ui(){tone('square',880,null,0.05,0.05);tone('square',1320,null,0.05,0.04,0.06)},
-  shield(){tone('sine',520,1900,0.16,0.09);noise(0.14,0.12,'highpass',2600,5000,0.8)},
+  // shield: a low electric "vwomm" that varies hit to hit
+  shield(){const k=vr(0.2);tone('sine',rand(105,150)*k,rand(290,420)*k,0.22*vr(0.25),0.14);tone('sawtooth',rand(52,68)*k,rand(42,52),0.24*vr(0.2),0.05,0,A.dirt);noise(0.2*vr(0.3),0.1,'bandpass',rand(650,1050)*k,rand(1700,2500),3)},
   shieldDown(){tone('square',700,90,0.5,0.08);tone('square',466,60,0.5,0.06,0.05);noise(0.4,0.15,'bandpass',1200,200,2)},
   shieldUp(){tone('sine',300,900,0.6,0.035)},
   overheat(){tone('square',1200,300,0.35,0.07);tone('square',1500,380,0.35,0.05,0.12);noise(1.6,0.22,'highpass',5000,1800,0.7,0.05)},
@@ -637,26 +652,7 @@ const sfx={
 function setSound(on){settings.sound=on;store.set('settings',settings);if(A.master)A.master.gain.value=on?0.85:0}
 function haptic(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 
-// ---------- radio
-const radioQ=[];let radioCur=null;
-const CALL={lead:'OCHRE LEAD',two:'OCHRE TWO',four:'OCHRE FOUR',you:'OCHRE THREE',ctl:'HALCYON CONTROL'};
-function radio(who,text,urgent=false){
-  if(L&&L.demo)return;
-  const msg={who,text,c:0,hold:0};
-  if(urgent){radioQ.length=0;radioCur=null}
-  if(radioQ.length<3)radioQ.push(msg);
-}
-function updRadio(dt){
-  if(!radioCur&&radioQ.length){
-    radioCur=radioQ.shift();
-    const w=WING.find(w=>w.id===radioCur.who);if(w&&!w.alive&&!radioCur.dying){radioCur=null;return}
-    $('rWho').textContent=CALL[radioCur.who]||radioCur.who;$('radio').classList.add('on');sfx.squelch();
-  }
-  if(!radioCur)return;
-  const m=radioCur;
-  if(m.c<m.text.length){m.c=Math.min(m.text.length,m.c+dt*42);$('rTxt').textContent=m.text.slice(0,Math.floor(m.c))}
-  else{m.hold+=dt;if(m.hold>1.5+m.text.length*0.025){radioCur=null;if(!radioQ.length)$('radio').classList.remove('on');sfx.squelch()}}
-}
+// ---------- banner
 function banner(t,sub='',dur=2.2){const b=$('banner');b.innerHTML='';b.append(t);if(sub){const s=document.createElement('small');s.textContent=sub;b.append(s)}b.classList.add('on');G.bannerT=dur}
 
 // ---------- level
@@ -731,7 +727,7 @@ function killEnemy(e,byP){
   explode(e.g.position,1.3,e.vel);
   if(byP){
     G.stats.kills++;addScore(200,e.g.position);
-    if(e.mode==='hunt'&&WING[e.tgt].alive){const w=WING[e.tgt];G.stats.saves++;addScore(500,w.m.root.position,'SAVED ');radio(w.id,pick(["Thanks, Three. I owe you one.","He's gone! Good shooting.","That was close. Thanks, Three.","Clear! Back in formation."]))}
+    if(e.mode==='hunt'&&WING[e.tgt].alive){const w=WING[e.tgt];G.stats.saves++;addScore(500,w.m.root.position,'SAVED ');}
   }
   despawn(e);
 }
@@ -790,8 +786,8 @@ function updBolts(dt){
       else if(inObstacle(b.p)){spark(b.p,7);dead=true}
     }
     if(!dead&&b.own!=='e'){
-      for(const e of enemies){if(!e.on)continue;if(segD2(b.q,b.p,e.g.position)<5.2){e.hp--;spark(b.p,5,[1,.6,.3]);if(b.own==='p')G.stats.hits++;if(e.hp<=0)killEnemy(e,b.own==='p');dead=true;break}}
-      if(!dead)for(const t of turrets){if(!t.on)continue;if(segD2(b.q,b.p,t.wp)<4.4){t.hp--;spark(b.p,5,[1,.6,.3]);if(b.own==='p')G.stats.hits++;if(t.hp<=0)killTurret(t,b.own==='p');dead=true;break}}
+      for(const e of enemies){if(!e.on)continue;if(segD2(b.q,b.p,e.g.position)<5.2){e.hp--;spark(b.p,5,[1,.6,.3]);if(b.own==='p'&&e.hp>0)sfx.ping();if(b.own==='p')G.stats.hits++;if(e.hp<=0)killEnemy(e,b.own==='p');dead=true;break}}
+      if(!dead)for(const t of turrets){if(!t.on)continue;if(segD2(b.q,b.p,t.wp)<4.4){t.hp--;spark(b.p,5,[1,.6,.3]);if(b.own==='p'&&t.hp>0)sfx.ping();if(b.own==='p')G.stats.hits++;if(t.hp<=0)killTurret(t,b.own==='p');dead=true;break}}
     }else if(!dead){
       if(!P.dead&&!L.demo&&!P.escape&&!b.hunt&&segD2(b.q,b.p,sp)<1.45){hurt(7,b.src||"bolt");spark(sp,10,[.6,1,.5]);dead=true}
       if(!dead&&b.hunt)for(const w of WING){if(!w.alive)continue;if(segD2(b.q,b.p,w.m.root.position)<2.2){w.hp--;spark(b.p,5,[.6,1,.5]);if(w.hp<=0)killWing(w);dead=true;break}}
@@ -850,15 +846,12 @@ function hurt(n,src='bolt'){
 }
 function die(){
   P.dead=true;explode(ship.root.position,1.5);spark(ship.root.position,40,[1,.8,.5]);ship.root.visible=false;G.dead={t:0};G.glitch=1;haptic([80,40,160]);
-  radio(WING.find(w=>w.alive)?.id||'ctl',pick(["Three's down! Three's down!","We lost Three!","No — Three!"]),true);
 }
 function killWing(w){
   if(!w.alive)return;w.alive=false;w.m.root.visible=false;explode(w.m.root.position,1.6);
   for(const e of enemies)if(e.on&&e.tgt===WING.indexOf(w)&&e.mode==='hunt'){e.mode='flee';e.t=0}
   w.hunted=-1;
-  const alive=WING.filter(x=>x.alive);
-  if(w.id==='lead')radio(alive[0]?.id||'ctl',alive.length?"Lead's gone! It's on us now, Three.":"Lead's down. Three, you're the last one in.",true);
-  else radio(alive[0]?.id||'ctl',pick([`We lost ${w.id==='two'?'Two':'Four'}!`,`${w.id==='two'?'Two':'Four'}'s gone! Keep going!`]),true);
+  if(!L.demo)G.popups.push({p:w.m.root.position.clone(),t:0,txt:w.tag+' DOWN'});
 }
 
 // ---------- torpedo
@@ -876,7 +869,6 @@ function fireTorp(){
   if(end.z>p0.z-8)end.z=p0.z-20;
   const dur=clamp(p0.distanceTo(end)/170,0.45,1.4);
   torp={t:0,dur,p0,p1,end,hit,r,aligned,inWin};torpMesh.visible=true;torpMesh.position.copy(p0);
-  radio('you',hit?"Torpedo away — it's on the line!":"Torpedo away!");
 }
 function updTorp(dt){
   if(!torp)return;torp.t+=dt;const k=Math.min(1,torp.t/torp.dur),u=1-k;
@@ -887,9 +879,7 @@ function updTorp(dt){
     if(torp.hit){win()}
     else{
       explode(torp.end,0.9);G.stats.miss++;
-      const why=!torp.inWin?(torp.r<WIN0?"Too close — it skipped past the target!":"Too far out — it fell short on the plating!"):"Negative — it hit the plating beside the target!";
-      radio(WING.find(w=>w.alive)?.id||'ctl',why,true);
-      if(P.torps>0)radio(WING.find(w=>w.alive)?.id||'ctl',"You've got one left. Centre up and wait for the window.");
+      banner('MISSED',!torp.inWin?(torp.r<WIN0?'TOO CLOSE':'TOO FAR OUT'):'OFF CENTRE',1.8);
     }
     torp=null;
   }
@@ -900,7 +890,6 @@ function win(){
    const have=new Set(segs.map(s=>s.idx)),miss=[...want].filter(i=>!have.has(i));
    for(const sg of segs)if(!want.has(sg.idx)&&miss.length)placeSeg(sg,miss.pop());}
   explode(new V3(0,-D+2,-L.portS),2);G.flash=0.35;G.shake=1;haptic([60,30,60,30,200]);
-  radio(WING.find(w=>w.alive)?.id||'ctl',"It's in! Direct hit on the target! Pull up, Three — get clear!",true);
   banner('DIRECT HIT','PULL UP',2.4);
   for(const e of enemies)if(e.on){e.mode='flee';e.t=0}
   for(const w of WING)w.hunted=-1;
@@ -908,10 +897,8 @@ function win(){
 function comeAround(){
   L.attempt++;G.stats.passes++;
   const ns=P.s+1500;L.portS=ns;P.torps=2;portG.visible=false;
-  radio(WING.find(w=>w.alive)?.id||'ctl',"We overshot! There's a second target a klick and a half down the gutter. Stay in!",true);
   banner('SECOND TARGET','1.5 KM',2.4);
-  L.events.push({s:P.s+300,fn:()=>{spawnChasers(2+(L.n>2?1:0));radio('ctl',"Three, more interceptors in the gutter behind you.")}});
-  L.events.push({s:ns-440,fn:()=>{const w=WING.find(w=>w.alive);radio(w?w.id:'ctl',"Second target coming up. Centre up and wait for the window.")}});
+  L.events.push({s:P.s+300,fn:()=>{spawnChasers(2+(L.n>2?1:0));}});
   L.events.sort((a,b)=>a.s-b.s);
 }
 
@@ -919,20 +906,15 @@ function comeAround(){
 function buildEvents(){
   const ev=[],at=(s,fn)=>ev.push({s,fn});
   const n=L.n,ts=L.trenchStart,te=L.portS-450,tl=te-ts;
-  at(40,()=>radio('lead',"Ochre Squadron, drop to the deck. Hug the plating and follow me to the gutter."));
-  at(300,()=>{spawnWave(3,false);radio('two',"Interceptors, dead ahead and low!")});
+  at(300,()=>{spawnWave(3,false);});
   at(720,()=>{spawnWave(3+(n>1?1:0),false)});
-  at(900,()=>radio('four',"Flak's getting thick up here. Watch the towers!"));
   at(1120,()=>{spawnWave(2+(n>2?2:0),false)});
-  at(L.approachEnd-140,()=>radio('lead',"There's the gutter. Follow me down — now!"));
-  at(ts+60,()=>radio('lead',"We're in. Stay under the rim — their heavy guns can't reach us down here."));
-  at(ts+tl*0.12,()=>radio('two',"Gun nests on both walls. Shoot them or slide past them."));
-  at(ts+tl*0.24,()=>{spawnChasers(2+(n>1?1:0));radio('four',"Contacts on our six! Coming in fast!")});
+  at(ts+tl*0.24,()=>{spawnChasers(2+(n>1?1:0));});
   at(ts+tl*0.40,()=>spawnWave(2,true));
-  at(ts+tl*0.52,()=>{spawnChasers(2);radio('lead',"More of them behind us. Keep jinking — don't fly straight!")});
+  at(ts+tl*0.52,()=>{spawnChasers(2);});
   at(ts+tl*0.66,()=>spawnWave(2+(n>2?1:0),true));
   at(ts+tl*0.78,()=>{spawnChasers(2+(n>2?1:0))});
-  at(te+10,()=>{const w=WING.find(w=>w.alive);radio(w?w.id:'ctl',w?"Targeting computer's up. Get centred, wait for the window, then let it go.":"Three, you're the last one in. The targeting computer is yours.");if(!L.demo)spawnChasers(1+(n>1?1:0))});
+  at(te+10,()=>{const w=WING.find(w=>w.alive);if(!L.demo)spawnChasers(1+(n>1?1:0))});
   ev.sort((a,b)=>a.s-b.s);L.events=ev;
 }
 function runEvents(){for(const e of L.events){if(!e.done&&P.s>=e.s){e.done=true;e.fn()}}}
@@ -950,7 +932,7 @@ const flak=[];
 function updFlak(dt){
   for(let i=flak.length-1;i>=0;i--){
     const f=flak[i];
-    if(f.t<0){if(P.s>f.s-rand(60,140)){f.t=0;const p=new V3(f.x,f.y,-f.s);for(let k=0;k<6;k++)smoke.emit(p.x+rand(-1,1),p.y+rand(-1,1),p.z+rand(-1,1),rand(-3,3),rand(-1,3),rand(-3,3),.08,.07,.06,3,9,rand(1.5,2.5),1,0.9);for(let k=0;k<10;k++)fx.emit(p.x,p.y,p.z,rand(-20,20),rand(-20,20),rand(-20,20),1,.7,.35,2,4,0.3,3);noise(0.25,0.15,'lowpass',900,200)}}
+    if(f.t<0){if(P.s>f.s-rand(60,140)){f.t=0;const p=new V3(f.x,f.y,-f.s);sfx.flak(clamp(1.2-(f.s-P.s)/160,0.3,1));for(let k=0;k<6;k++)smoke.emit(p.x+rand(-1,1),p.y+rand(-1,1),p.z+rand(-1,1),rand(-3,3),rand(-1,3),rand(-3,3),.08,.07,.06,3,9,rand(1.5,2.5),1,0.9);for(let k=0;k<10;k++)fx.emit(p.x,p.y,p.z,rand(-20,20),rand(-20,20),rand(-20,20),1,.7,.35,2,4,0.3,3);}}
     else{f.t+=dt;if(!f.hurt&&Math.abs(P.s-f.s)<3&&Math.abs(P.x-f.x)<4.5&&Math.abs(P.y-f.y)<4){f.hurt=true;hurt(6,'flak')}if(f.t>2.5||P.s>f.s+40)flak.splice(i,1)}
   }
 }
@@ -1083,7 +1065,7 @@ function updEnemies(dt){
         break}
       case'pass':{
         e.rz-=(45+e.t*95)*dt;e.y+=((inT?-5:P.y+7)-e.y)*damp(2,dt);e.x+=(e.ox*2-e.x)*damp(1,dt);e.z=sz+e.rz;
-        if(e.rz<-40){const i=huntTarget();if(i>=0&&!P.escape){e.mode='hunt';e.tgt=i;e.t=0;WING[i].hunted=enemies.indexOf(e);radio(WING[i].id,pick(["He's on me — Three, get him off!","I can't shake him! Three, help!","Bandit on my tail! Anyone?"]))}else{e.mode='flee';e.t=0}}
+        if(e.rz<-40){const i=huntTarget();if(i>=0&&!P.escape){e.mode='hunt';e.tgt=i;e.t=0;WING[i].hunted=enemies.indexOf(e);}else{e.mode='flee';e.t=0}}
         break}
       case'hunt':{
         const w=WING[e.tgt];if(!w.alive){e.mode='flee';e.t=0;break}
@@ -1218,7 +1200,7 @@ function simulate(dt){
     if(w.t>1&&w.t<4.2&&w.booms<Math.floor((w.t-1)*3)){w.booms++;explode(new V3(rand(-9,9),rand(-26,-4),pp.z+rand(-60,90)),1.6)}
     if(w.t>4.2&&!w.big){w.big=true;G.flash=1;G.shake=1.6;sfx.big();haptic([200,80,300]);ringMesh.visible=true;ringMesh.position.set(0,4,pp.z);w.ring=0;
       for(let i=0;i<160;i++){const a=rand(0,PI*2),v=rand(60,180);fx.emit(rand(-4,4),rand(-10,10),pp.z+rand(-4,4),Math.cos(a)*v,rand(-10,80),Math.sin(a)*v,1,rand(.6,.9),rand(.3,.5),rand(12,26),rand(30,60),rand(1.2,2.6),0.5)}
-      radio('ctl',"Halcyon to Ochre Squadron: the Bastion is gone. Bring it home.",true)}
+      }
     if(w.big){w.ring+=dt;const s=10+w.ring*420;ringMesh.scale.set(s,s,1);ringMesh.material.opacity=Math.max(0,1-w.ring/2.4)}
     if(w.t>7.4&&!w.done){w.done=true;sortieDone(true)}
   }
@@ -1300,7 +1282,7 @@ function drawHUD(dt){
   if(target)drawTargeting(dt);
   // popups
   hg.font='20px VT323, monospace';
-  for(let i=G.popups.length-1;i>=0;i--){const p=G.popups[i];p.t+=dt;if(p.t>1.2){G.popups.splice(i,1);continue}const s=scr(p.p,_s2);if(!s)continue;hg.globalAlpha=1-p.t/1.2;hg.fillStyle=p.txt.startsWith('SAVED')?GRN:AMB;hg.fillText(p.txt,s.x,s.y-20-p.t*30);hg.globalAlpha=1}
+  for(let i=G.popups.length-1;i>=0;i--){const p=G.popups[i];p.t+=dt;if(p.t>1.2){G.popups.splice(i,1);continue}const s=scr(p.p,_s2);if(!s)continue;hg.globalAlpha=1-p.t/1.2;hg.fillStyle=p.txt.startsWith('SAVED')?GRN:p.txt.endsWith('DOWN')?RED:AMB;hg.fillText(p.txt,s.x,s.y-20-p.t*30);hg.globalAlpha=1}
 }
 function brackets(x,y,z,l){hg.beginPath();for(const [sx,sy] of [[-1,-1],[1,-1],[1,1],[-1,1]]){hg.moveTo(x+sx*z,y+sy*(z-l));hg.lineTo(x+sx*z,y+sy*z);hg.lineTo(x+sx*(z-l),y+sy*z)}hg.stroke()}
 function drawTargeting(dt){
@@ -1412,7 +1394,7 @@ function resetWorld(){
   for(const b of bolts)b.on=false;clearObstacles();flak.length=0;fx.clear();smoke.clear();
   torp=null;torpMesh.visible=false;ringMesh.visible=false;portG.visible=false;
   G.win=null;G.dead=null;G.freeze=false;G.popups.length=0;G.hurt=G.glitch=G.flash=G.shake=0;G.phase='';
-  radioQ.length=0;radioCur=null;$('radio').classList.remove('on');$('banner').classList.remove('on');
+  $('banner').classList.remove('on');
 }
 function startLevel(n,demo){
   resetWorld();L=makeLevel(n,demo);
@@ -1512,7 +1494,7 @@ function frame(now){
   updDust();updCamera(dt);
   G.shake=Math.max(0,G.shake-dt*2.2);G.hurt=Math.max(0,G.hurt-dt*2);G.glitch=Math.max(0,G.glitch-dt*2.6);G.flash=Math.max(0,G.flash-dt*(G.win&&G.win.big?0.5:2.5));
   gunLight.intensity*=Math.exp(-dt*30);boomLight.intensity*=Math.exp(-dt*7);
-  if(G.state==='play'){updRadio(dt);updHUD(dt)}
+  if(G.state==='play')updHUD(dt);
   updAudio();
   render(dt);
   drawHUD(dt);
@@ -1537,7 +1519,7 @@ $('loading').style.display='none';$('goBtn').disabled=false;
 requestAnimationFrame(frame);
 
 if(SHOT){
-  window.GR={G,P,camera,ship,L:()=>L,startRun,startSortie,setState,WING,enemies,spawnChasers,spawnWave,explode,
+  window.GR={G,P,camera,ship,sfx,A,L:()=>L,startRun,startSortie,setState,WING,enemies,spawnChasers,spawnWave,explode,
     jump(s){P.s=s;resetSegs(s);resetSpawner();SP.obs=Math.max(SP.obs,s+100);SP.tur=s+60;SP.tower=s+60;SP.flak=s+60;SP.head=s+300;for(const e of L.events)if(e.s<s)e.done=true;G.snap=true;},
     hideUI(){document.querySelectorAll('.scr,#hud,#hc').forEach(e=>e.style.display='none')}};
 }
