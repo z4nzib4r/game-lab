@@ -8,7 +8,9 @@ A 3D match-three set at a quiet sushi counter. Glossy salmon and tuna nigiri, ta
 - **Four in a row** sets down chopsticks that sweep the whole row or column.
 - **An L or T** ties a red cord that clears a 3×3 square.
 - **Five in a row** makes a wasabi bomb. Swap it with any piece to clear every piece of that kind.
-- Swap two specials together to set both off. Leftover moves turn into bonus points when the order is done, and the score earns up to three stars.
+- Swap two specials together to set both off.
+- **Chains:** fresh pieces tend to land next to their own kind, so cascades come often. A chain of three or more makes the chef drop a free special on the board (chopsticks, then a red cord at four, a wasabi bomb at five), and a chain of four or more gives back a move.
+- When the order is done, leftover moves turn into chopsticks that all go off at once, plus bonus points. The score earns up to three stars.
 - After a few seconds of no moves, a possible swap starts to pulse.
 
 Works with touch or a mouse. With a keyboard, the arrow keys move a cursor and Enter picks a piece, then Enter on a neighbour swaps them. Unlocked levels, best stars and the sound setting are saved in the browser.
