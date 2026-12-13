@@ -12,7 +12,7 @@ Made for phones first. It plays in portrait or landscape, and with a keyboard or
 - **Approach:** stay low, dodge towers and flak, and shoot down the interceptors coming head-on.
 - **The gutter:** fly through the gaps in beams, bulkheads, pipes and blast windows. Hitting one costs a big chunk of hull. Gun nests on the walls and rim fire on you; shoot them or slide past.
 - **Bandits on your six:** a warning shows when interceptors sit behind you. You can't shoot back, so keep moving to throw off their aim. Followers that clip an obstacle crash. When they overtake they go after your wingmen; shoot a hunter off a wingman's tail to save them.
-- **Shields and hull:** deflector shields soak up hits before the hull does, flaring blue as they take fire. Leave them alone for a few seconds without taking a hit and they recharge. The hull doesn't, and when it's gone so are you.
+- **Shields and hull:** deflector shields soak up hits before the hull does, flaring blue and rippling with a deep warble as they take fire. Leave them alone for a few seconds without taking a hit and they recharge. The hull doesn't, and when it's gone so are you.
 - **The target:** the targeting computer comes up 450 m out. Steer until the target is under the centre line, wait for the range window, then hit **TORP**. You carry two torpedoes. Too early, too late or off-centre and it hits the plating. Overshoot and you're sent on to a second target with more interceptors behind you.
 
 A hit ends the sortie with a bonus for the torpedo, remaining hull, wingmen brought home and a clean first pass. Each sortie is faster and longer, with tighter obstacles, more guns and a narrower torpedo window. Your score carries over until you're shot down.
@@ -27,5 +27,5 @@ Keyboard: WASD or arrows steer, Space fires, F fires a torpedo, P pauses. The ti
 - The scene renders to a low-resolution target, then a post shader adds film grain, scanlines, chromatic fringing, a cheap mipmap bloom, colour grading, damage glitches and the final whiteout
 - Explosions, trails and smoke are two GPU point systems; lasers are instanced meshes
 - The HUD readouts and the wireframe targeting computer are drawn on a 2D canvas
-- All sound is synthesized with the Web Audio API: an engine drone that bends and pans as you bank, wall rush, lasers, doppler fly-bys for near misses, shields, explosions, radio squelch and targeting beeps
+- All sound is synthesized with the Web Audio API: an engine drone that bends and pans as you bank, lasers, shields, blaster heat and targeting beeps. Impacts (explosions, hull and shield hits, laser strikes, flak) run through a soft-clipping bus and are randomized on every call, so no two sound quite alike
 - `?shot` exposes a small `window.GR` hook for staging screenshots
