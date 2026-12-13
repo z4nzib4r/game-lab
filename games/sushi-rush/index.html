@@ -119,10 +119,10 @@ const N=8,S=1,H=(N-1)/2,W=N*S+.7;
 const NAMES=['Salmon','Tuna','Tamago','Maki','Onigiri','Dango'];
 const PC=[0xff5a1a,0xff1d4d,0xffd000,0x3ddc84,0xf4f1e8,0xff4fa8];
 const TOP=[.46,.46,.58,.5,.34,.36];
-const LV=[{m:26,tg:2000,types:4,g:{0:10}},{m:25,tg:2800,types:5,g:{1:12,2:12}},{m:26,tg:3800,types:5,g:{3:15,4:12}},{m:24,tg:3800,types:5,g:{5:18}},{m:28,tg:5200,types:6,g:{0:16,1:16,2:16}},{m:26,tg:6000,types:5,g:{3:22,4:22}}];
+const LV=[{m:26,tg:22000,types:4,g:{0:10}},{m:25,tg:24000,types:5,g:{1:12,2:12}},{m:26,tg:27000,types:5,g:{3:15,4:12}},{m:24,tg:27000,types:5,g:{5:18}},{m:28,tg:32000,types:6,g:{0:16,1:16,2:16}},{m:26,tg:34000,types:5,g:{3:22,4:22}}];
 /* pool: the kinds that fall on this level, always including the ones the order asks for */
 const withPool=o=>{const p=Object.keys(o.g).map(Number);for(let t=0;p.length<o.types;t++)if(!p.includes(t))p.push(t);return Object.assign(o,{pool:p})};
-const level=n=>{if(n<=LV.length)return withPool({...LV[n-1]});const a=(n*7)%6,b=(n*11+3)%6,q=14+Math.round(n*1.5),g={[a]:q};if(b!==a)g[b]=q;return withPool({m:22+n%4,tg:3200+n*700,types:n<12?5:6,g})};
+const level=n=>{if(n<=LV.length)return withPool({...LV[n-1]});const a=(n*7)%6,b=(n*11+3)%6,q=14+Math.round(n*1.5),g={[a]:q};if(b!==a)g[b]=q;return withPool({m:22+n%4,tg:30000+n*1200,types:n<12?5:6,g})};
 const ease={io:k=>k<.5?4*k*k*k:1-((-2*k+2)**3)/2,back:k=>{const x=k-1;return 1+2.6*x*x*x+1.6*x*x}};
 const tweens=[],tween=(dur,fn)=>new Promise(res=>tweens.push({t:0,dur,fn,res})),sleep=d=>tween(d,()=>{});
 
