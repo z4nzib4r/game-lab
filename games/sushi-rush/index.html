@@ -61,13 +61,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 .stage:focus-visible{outline:0}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .load{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;margin:0;color:var(--mute);padding:20px;text-align:center}.load[hidden]{display:none}
-.combo{position:absolute;left:50%;top:45%;transform:translate(-50%,-40%);opacity:0;pointer-events:none;white-space:nowrap;text-align:center;color:#fffdf8;padding:12px clamp(20px,6vw,36px) 14px;background:linear-gradient(90deg,#ffd23f,#ff8a1f) top/100% 4px no-repeat,rgba(22,19,16,.9);border-radius:4px;box-shadow:0 0 0 1px rgba(255,253,248,.18) inset,0 14px 40px rgba(20,14,8,.45);text-shadow:0 2px 0 #000;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
-.combo b{display:block;font:600 clamp(40px,12vw,72px)/1.1 "Shippori Mincho",serif;color:#fffdf8}
-.combo small{display:block;font-size:14px;font-weight:700;letter-spacing:.3em;padding-left:.3em;margin-top:4px;color:#ffd23f}
-.combo.on{opacity:1;transform:translate(-50%,-50%)}
-.gift{position:absolute;left:50%;top:68%;transform:translate(-50%,-20%) scale(.9);opacity:0;pointer-events:none;white-space:nowrap;display:flex;align-items:center;gap:10px;padding:8px 18px 8px 10px;background:linear-gradient(100deg,#ffd23f,#ff9a2e 60%,#ff7a1a);color:#1d1b18;border-radius:4px;box-shadow:0 0 0 2px #fff6d888 inset,0 10px 28px rgba(120,60,0,.35);font-weight:700;font-size:15px;letter-spacing:.08em;transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .25s}
-.gift b{display:grid;place-items:center;min-width:38px;height:38px;padding:0 4px;background:#1d1b18;color:#ffd23f;font:600 22px/1 "Shippori Mincho",serif;border-radius:3px;text-shadow:none}
-.gift.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+/* callouts sit in the gaps above and below the board (--bt/--bb, set in fit) so the action stays visible */
+.combo{position:absolute;left:50%;top:max(6px,calc(var(--bt,60px) - 50px));transform:translate(-50%,-8px);opacity:0;pointer-events:none;white-space:nowrap;display:flex;align-items:baseline;gap:12px;padding:4px 16px 7px;color:#fffdf8;background:linear-gradient(90deg,#ffd23f,#ff8a1f) bottom/100% 3px no-repeat,rgba(22,19,16,.88);border-radius:4px;box-shadow:0 8px 22px rgba(20,14,8,.3);text-shadow:0 1px 0 #000;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s}
+.combo b{font:600 28px/1.15 "Shippori Mincho",serif}
+.combo small{font-size:12px;font-weight:700;letter-spacing:.18em;color:#ffd23f}
+.combo.on{opacity:1;transform:translate(-50%,0)}
+.gift{position:absolute;left:50%;top:min(calc(100% - 46px),calc(var(--bb,90%) + 8px));transform:translate(-50%,8px);opacity:0;pointer-events:none;white-space:nowrap;display:flex;align-items:center;gap:8px;padding:4px 14px 4px 5px;background:linear-gradient(100deg,#ffd23f,#ff9a2e 60%,#ff7a1a);color:#1d1b18;border-radius:4px;box-shadow:0 0 0 1.5px #fff6d888 inset,0 8px 20px rgba(120,60,0,.3);font-weight:700;font-size:13px;letter-spacing:.06em;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s}
+.gift b{display:grid;place-items:center;min-width:30px;height:30px;padding:0 3px;background:#1d1b18;color:#ffd23f;font:600 18px/1 "Shippori Mincho",serif;border-radius:3px}
+.gift.on{opacity:1;transform:translate(-50%,0)}
 </style>
 <section class="stage" id="stage" tabindex="0" aria-label="Game board. Tap or drag to swap. With a keyboard, arrow keys move the cursor and Enter picks a piece, then Enter on a neighbour swaps them.">
 <canvas id="cv"></canvas>
@@ -214,7 +215,8 @@ const mk=ringMk(0xffffff,.9),curMk=ringMk(0xc8372d,.9);
 
 function fit(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;
   const tf=Math.tan(THREE.MathUtils.degToRad(18)),R=W/2+.1,a=.22,d=Math.max(R*1.2/tf,R*1.05/(tf*camera.aspect));
-  camera.position.set(0,d*Math.cos(a),d*Math.sin(a));camera.lookAt(0,0,.05);scene.fog.near=d*1.05;scene.fog.far=d*2.6;camera.updateProjectionMatrix()}
+  camera.position.set(0,d*Math.cos(a),d*Math.sin(a));camera.lookAt(0,0,.05);scene.fog.near=d*1.05;scene.fog.far=d*2.6;camera.updateProjectionMatrix();
+  const v=new THREE.Vector3(),sy=(y,z)=>(1-v.set(0,y,z).project(camera).y)/2*h;stage.style.setProperty('--bt',sy(.45,-W/2)+'px');stage.style.setProperty('--bb',sy(-.22,W/2)+'px')}
 const ro=new ResizeObserver(fit);ro.observe(stage);fit();
 
 /* effects */
