@@ -61,15 +61,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 .stage:focus-visible{outline:0}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .load{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;margin:0;color:var(--mute);padding:20px;text-align:center}.load[hidden]{display:none}
-.combo{position:absolute;left:50%;top:45%;transform:translate(-50%,-40%);opacity:0;pointer-events:none;white-space:nowrap;text-align:center;color:#fffdf8;text-shadow:0 2px 22px rgba(20,14,8,.55);transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
-.combo b{display:block;font:600 clamp(40px,12vw,72px)/1.1 "Shippori Mincho",serif}
-.combo small{display:block;font-size:13px;letter-spacing:.35em;margin-top:6px}
+.combo{position:absolute;left:50%;top:45%;transform:translate(-50%,-40%);opacity:0;pointer-events:none;white-space:nowrap;text-align:center;color:#fffdf8;padding:12px clamp(20px,6vw,36px) 14px;background:rgba(22,19,16,.9);border-top:3px solid var(--shu);border-radius:4px;box-shadow:0 0 0 1px rgba(255,253,248,.18) inset,0 14px 40px rgba(20,14,8,.45);text-shadow:0 2px 0 #000;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.combo b{display:block;font:600 clamp(40px,12vw,72px)/1.1 "Shippori Mincho",serif;color:#fffdf8}
+.combo small{display:block;font-size:14px;font-weight:700;letter-spacing:.3em;padding-left:.3em;margin-top:4px;color:#ffd9a3}
 .combo.on{opacity:1;transform:translate(-50%,-50%)}
+.gift{position:absolute;left:50%;top:68%;transform:translate(-50%,-20%) scale(.9);opacity:0;pointer-events:none;white-space:nowrap;display:flex;align-items:center;gap:10px;padding:8px 18px 8px 10px;background:var(--shu);color:#fffdf8;border-radius:4px;box-shadow:0 0 0 2px #fbf3ea88 inset,0 10px 28px rgba(60,20,10,.4);font-weight:700;font-size:15px;letter-spacing:.08em;text-shadow:0 1px 0 rgba(0,0,0,.35);transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .25s}
+.gift b{display:grid;place-items:center;min-width:38px;height:38px;padding:0 4px;background:#fffdf8;color:var(--shu);font:600 22px/1 "Shippori Mincho",serif;border-radius:3px;text-shadow:none}
+.gift.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 </style>
 <section class="stage" id="stage" tabindex="0" aria-label="Game board. Tap or drag to swap. With a keyboard, arrow keys move the cursor and Enter picks a piece, then Enter on a neighbour swaps them.">
 <canvas id="cv"></canvas>
 <p id="load" class="load">Preparing the counter…</p>
 <div id="combo" class="combo" aria-live="polite"><b></b><small></small></div>
+<div id="gift" class="gift" aria-live="polite"><b></b><span></span></div>
 </section>
 
 <style>
@@ -103,7 +107,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <button id="ovB" class="go"></button>
 <div id="lv" class="lv" aria-label="Levels"></div>
 <div class="foot"><button id="snd" aria-pressed="true">Sound on</button>
-<details><summary>How to play</summary><p>Swap neighbours to line up three of a kind before your moves run out.</p><p><b>Four in a row</b> sets down chopsticks that sweep a whole line. <b>An L or T</b> ties a red cord that clears a 3×3 square. <b>Five in a row</b> makes a wasabi bomb: swap it with any piece to clear every one of that kind.</p></details></div>
+<details><summary>How to play</summary><p>Swap neighbours to line up three of a kind before your moves run out.</p><p><b>Four in a row</b> sets down chopsticks that sweep a whole line. <b>An L or T</b> ties a red cord that clears a 3×3 square. <b>Five in a row</b> makes a wasabi bomb: swap it with any piece to clear every one of that kind.</p><p><b>Chains</b> of three or more cascades earn a bonus special from the chef, and four or more give back a move. Moves left at the end turn into chopsticks and go off.</p></details></div>
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -115,8 +119,10 @@ const N=8,S=1,H=(N-1)/2,W=N*S+.7;
 const NAMES=['Salmon','Tuna','Tamago','Maki','Onigiri','Dango'];
 const PC=[0xff5a1a,0xff1d4d,0xffd000,0x3ddc84,0xf4f1e8,0xff4fa8];
 const TOP=[.46,.46,.58,.5,.34,.36];
-const LV=[{m:20,tg:2500,types:5,g:{0:12}},{m:20,tg:3500,types:5,g:{1:15,2:15}},{m:22,tg:5000,types:6,g:{3:20,4:15}},{m:18,tg:5000,types:6,g:{5:25}},{m:24,tg:7000,types:6,g:{0:20,1:20,2:20}},{m:20,tg:8000,types:6,g:{3:30,4:30}}];
-const level=n=>{if(n<=LV.length)return LV[n-1];const a=(n*7)%6,b=(n*11+3)%6,q=16+n*2,g={[a]:q};if(b!==a)g[b]=q;return{m:18+n%4,tg:4000+n*900,types:6,g}};
+const LV=[{m:26,tg:2000,types:4,g:{0:10}},{m:25,tg:2800,types:5,g:{1:12,2:12}},{m:26,tg:3800,types:5,g:{3:15,4:12}},{m:24,tg:3800,types:5,g:{5:18}},{m:28,tg:5200,types:6,g:{0:16,1:16,2:16}},{m:26,tg:6000,types:5,g:{3:22,4:22}}];
+/* pool: the kinds that fall on this level, always including the ones the order asks for */
+const withPool=o=>{const p=Object.keys(o.g).map(Number);for(let t=0;p.length<o.types;t++)if(!p.includes(t))p.push(t);return Object.assign(o,{pool:p})};
+const level=n=>{if(n<=LV.length)return withPool({...LV[n-1]});const a=(n*7)%6,b=(n*11+3)%6,q=14+Math.round(n*1.5),g={[a]:q};if(b!==a)g[b]=q;return withPool({m:22+n%4,tg:3200+n*700,types:n<12?5:6,g})};
 const ease={io:k=>k<.5?4*k*k*k:1-((-2*k+2)**3)/2,back:k=>{const x=k-1;return 1+2.6*x*x*x+1.6*x*x}};
 const tweens=[],tween=(dur,fn)=>new Promise(res=>tweens.push({t:0,dur,fn,res})),sleep=d=>tween(d,()=>{});
 
@@ -221,7 +227,9 @@ function fxBeam(r,c,d){const m=new THREE.Mesh(new THREE.BoxGeometry(W,.06,.22),n
 function fxRing(r,c,s){const m=new THREE.Mesh(new THREE.RingGeometry(.3,.45,40),new THREE.MeshBasicMaterial({color:0xc8372d,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
   m.rotation.x=-Math.PI/2;m.position.set(X(c),.3,Z(r));scene.add(m);fade(m,.42,k=>m.scale.setScalar(1+k*s*2))}
 const WORDS=[0,0,['うまい','Umai'],['美味しい','Oishii'],['すごい','Sugoi'],['おまかせ','Omakase']];let ct;
-function popCombo(n,txt){const el=$('combo'),w=txt||WORDS[Math.min(n,5)];el.children[0].textContent=w[0];el.children[1].textContent=w[1];el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(ct);ct=setTimeout(()=>el.classList.remove('on'),950)}
+function popCombo(n,txt){const el=$('combo'),w=txt||WORDS[Math.min(n,5)];el.children[0].textContent=w[0];el.children[1].textContent=txt?w[1]:`${w[1]} · ${n}× chain`;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(ct);ct=setTimeout(()=>el.classList.remove('on'),1100)}
+const GIFTS={h:['箸','Bonus chopsticks'],v:['箸','Bonus chopsticks'],w:['紐','Bonus red cord'],b:['山葵','Bonus wasabi bomb']};let gt;
+function popGift(w,extra){const el=$('gift');el.children[0].textContent=w[0];el.children[1].textContent=w[1]+(extra||'');el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(gt);gt=setTimeout(()=>el.classList.remove('on'),1300)}
 let ac=null,muted=false;try{muted=localStorage.getItem('sushiRush.mute')==='1'}catch(e){}
 const audio=()=>{if(ac)return;try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}};
 function beep(f,d=.12,type='triangle',v=.07){if(muted||!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.4,t+d);
@@ -230,7 +238,7 @@ const sndUI=()=>{$('snd').textContent=muted?'Sound off':'Sound on';$('snd').setA
 $('snd').onclick=()=>{audio();muted=!muted;sndUI();try{localStorage.setItem('sushiRush.mute',muted?'1':'0')}catch(e){}};
 
 /* game state */
-let grid=[],lv,lvlN=1,moves=0,score=0,goals={},busy=false,over=false,sel=null,cur=null,hint=null,lastAct=performance.now(),gen=0,onB=null;
+let giftMv=0,grid=[],lv,lvlN=1,moves=0,score=0,goals={},busy=false,over=false,sel=null,cur=null,hint=null,lastAct=performance.now(),gen=0,onB=null;
 let save={un:1,best:{}};try{const s=JSON.parse(localStorage.getItem('sushiRush.v1'));if(s&&s.un)save=s}catch(e){}
 const store=()=>{try{localStorage.setItem('sushiRush.v1',JSON.stringify(save))}catch(e){}};
 const G=([r,c])=>grid[r][c],P=([r,c])=>new THREE.Vector3(X(c),0,Z(r)),inB=([r,c])=>r>=0&&c>=0&&r<N&&c<N;
@@ -269,16 +277,25 @@ async function clearCells(clear,creates,combo){const ck=new Set(creates.map(o=>o
   if(ups.length)beep(780,.2,'sine',.06);hud();
   await tween(.26,k=>{const e=ease.io(k);pl.forEach(p=>{p.m.scale.setScalar(1-e);p.m.rotation.y=e*2.5;p.m.position.y=e*.3});ups.forEach(p=>p.m.scale.setScalar(.3+.7*ease.back(k)))});
   pl.forEach(p=>scene.remove(p.m));list.forEach(([r,c])=>grid[r][c]=null)}
+/* new pieces lean toward their neighbours' kind, so refills set off more chains */
+const rndT=()=>lv.pool[Math.random()*lv.pool.length|0];
+function spawn(r,c){if(Math.random()<.3){const nb=[r+1<N&&grid[r+1][c],grid[r][c-1],grid[r][c+1]].filter(o=>o&&o.t>=0&&!o.sp);if(nb.length)return nb[Math.random()*nb.length|0].t}return rndT()}
 async function collapse(){const pr=[];for(let c=0;c<N;c++){let w=N-1;for(let r=N-1;r>=0;r--){const p=grid[r][c];if(p){if(r!==w){grid[w][c]=p;grid[r][c]=null;pr.push(moveTo(p,w,c,r))}w--}}
-  const k=w+1;for(let r=0;r<k;r++){const p={t:Math.random()*lv.types|0,sp:null};p.m=makeMesh(p.t,null);grid[r][c]=p;pr.push(moveTo(p,r,c,r-k))}}await Promise.all(pr)}
+  const k=w+1;for(let r=k-1;r>=0;r--){const p={t:spawn(r,c),sp:null};p.m=makeMesh(p.t,null);grid[r][c]=p;pr.push(moveTo(p,r,c,r-k))}}await Promise.all(pr)}
 async function shuffle(){popCombo(0,['混ぜ直し','Reshuffle']);await sleep(.5);const ps=grid.flat();
   for(let k=0;k<80;k++){for(let i=ps.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[ps[i],ps[j]]=[ps[j],ps[i]]}ps.forEach((p,i)=>grid[i/N|0][i%N]=p);if(!runs().length&&findMove())break}
   await Promise.all(ps.map((p,i)=>{const a=p.m.position.clone(),b=P(unk(i));return tween(.5,k=>{p.m.position.lerpVectors(a,b,ease.io(k));p.m.position.y=Math.sin(Math.PI*k)*.6})}));
   if(runs().length)await cascade(1)}
-async function cascade(combo){for(;;){const res=analyze(null);if(!res.clear.size)break;await clearCells(res.clear,res.creates,combo++);await collapse()}if(!over&&!findMove())await shuffle()}
+async function cascade(combo){for(;;){const res=analyze(null);if(!res.clear.size)break;await clearCells(res.clear,res.creates,combo);await collapse();if(combo>=3)await gift(combo);combo++}if(!over&&!findMove())await shuffle()}
+/* long chains: the chef drops a free special on the board, and a 4+ chain gives back a move once per turn */
+async function gift(n){if(over)return;const c=[];grid.forEach((row,r)=>row.forEach((p,j)=>{if(p&&!p.sp&&p.t>=0)c.push([r,j])}));if(!c.length)return;
+  const at=c[Math.random()*c.length|0],p=G(at),sp=n>=5?'b':n===4?'w':Math.random()<.5?'h':'v';if(sp==='b')p.t=-1;p.sp=sp;
+  scene.remove(p.m);p.m=makeMesh(p.t,sp);p.m.position.copy(P(at));p.m.scale.setScalar(.3);fxRing(at[0],at[1],1.2);beep(880,.18,'sine',.06);
+  let extra='';if(n>=4&&!giftMv){giftMv=1;moves++;extra=' · +1 move'}hud();popGift(GIFTS[sp],extra);
+  await tween(.3,k=>p.m.scale.setScalar(.3+.7*ease.back(k)))}
 
 /* turns */
-async function trySwap(a,b){if(busy||over)return;busy=true;clearHint();const pa=G(a),pb=G(b);beep(520,.06);await animSwap(a,b);swapData(a,b);
+async function trySwap(a,b){if(busy||over)return;busy=true;giftMv=0;clearHint();const pa=G(a),pb=G(b);beep(520,.06);await animSwap(a,b);swapData(a,b);
   if(pa.sp==='b'||pb.sp==='b'){const set=new Set();
     if(pa.sp==='b'&&pb.sp==='b')grid.flat().forEach((p,i)=>set.add(i));
     else{const o=pa.sp==='b'?pb:pa;grid.forEach((row,r)=>row.forEach((p,c)=>{if(p.t===o.t)set.add(r*N+c)}));set.add(key(a));set.add(key(b))}
@@ -290,7 +307,10 @@ async function trySwap(a,b){if(busy||over)return;busy=true;clearHint();const pa=
   hud();await afterTurn();busy=false;lastAct=performance.now()}
 async function afterTurn(){if(Object.values(goals).every(v=>v<=0))await win();else if(moves<=0)lose()}
 async function win(){over=true;popCombo(0,['お待たせ','Order up']);beep(660,.3,'sine',.08);await sleep(.6);
-  while(moves>0){moves--;score+=250;hud();beep(600+moves*12,.05,'square',.025);await sleep(.06)}
+  const fire=[],pick=[];grid.forEach((row,r)=>row.forEach((p,c)=>{if(p&&!p.sp&&p.t>=0)pick.push([r,c])}));
+  while(moves>0){moves--;score+=250;if(pick.length&&fire.length<12){const at=pick.splice(Math.random()*pick.length|0,1)[0],p=G(at);p.sp=Math.random()<.5?'h':'v';scene.remove(p.m);p.m=makeMesh(p.t,p.sp);p.m.position.copy(P(at));fire.push(key(at));fxRing(at[0],at[1],.8)}
+    hud();beep(600+moves*12,.05,'square',.025);await sleep(.09)}
+  if(fire.length){await sleep(.25);await clearCells(new Set(fire),[],1);await collapse();await cascade(2)}
   const st=1+(score>=lv.tg*1.5)+(score>=lv.tg*2.2);save.best[lvlN]=Math.max(save.best[lvlN]||0,st);save.un=Math.max(save.un,lvlN+1);store();
   overlay({kata:'お待たせしました',title:'Order up',stars:st,text:`Level ${lvlN} served · ${score.toLocaleString()} points`,btn:'Next level',fn:()=>{startLevel(lvlN+1);intro(false)}})}
 function lose(){over=true;const left=Object.keys(goals).filter(t=>goals[t]>0).map(t=>`${goals[t]} ${NAMES[t].toLowerCase()}`).join(', ');
@@ -315,7 +335,7 @@ function select(h){if(sel&&G(sel))G(sel).m.position.y=0;sel=h;mk.visible=!!h;if(
 function clearHint(){if(hint)hint.forEach(h=>G(h)&&G(h).m.scale.setScalar(1));hint=null;lastAct=performance.now()}
 function tap(h){if(busy||over)return;if(sel&&Math.abs(sel[0]-h[0])+Math.abs(sel[1]-h[1])===1){const s=sel;select(null);trySwap(s,h)}else select(sel&&same(sel,h)?null:h)}
 function startLevel(n){lvlN=n;lv=level(n);moves=lv.m;score=0;goals={...lv.g};over=false;select(null);hint=null;grid.flat().forEach(p=>p&&p.m&&scene.remove(p.m));
-  do{grid=[];for(let r=0;r<N;r++){grid.push([]);for(let c=0;c<N;c++){let t;do t=Math.random()*lv.types|0;while((c>1&&grid[r][c-1].t===t&&grid[r][c-2].t===t)||(r>1&&grid[r-1][c].t===t&&grid[r-2][c].t===t));grid[r].push({t,sp:null,m:null})}}}while(!findMove());
+  do{grid=[];for(let r=0;r<N;r++){grid.push([]);for(let c=0;c<N;c++){let t;do t=rndT();while((c>1&&grid[r][c-1].t===t&&grid[r][c-2].t===t)||(r>1&&grid[r-1][c].t===t&&grid[r-2][c].t===t));grid[r].push({t,sp:null,m:null})}}}while(!findMove());
   grid.flat().forEach(p=>p.m=makeMesh(p.t,null));busy=true;const id=++gen;
   Promise.all(grid.flatMap((row,r)=>row.map((p,c)=>moveTo(p,r,c,r-N)))).then(()=>{if(id===gen){busy=false;lastAct=performance.now()}});hud()}
 
@@ -339,7 +359,7 @@ let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   for(let i=tweens.length-1;i>=0;i--){const tw=tweens[i];tw.t+=dt;const k=Math.min(1,tw.t/tw.dur);tw.fn(k);if(k>=1){tweens.splice(i,1);tw.res()}}
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.l-=dt;p.v.y-=14*dt;p.m.position.addScaledVector(p.v,dt);p.m.rotation.x+=dt*8;p.m.scale.setScalar(Math.max(0,p.l));if(p.l<=0){scene.remove(p.m);parts.splice(i,1)}}
-  if(!busy&&!over&&$('ov').hidden){if(!hint&&now-lastAct>6000)hint=findMove();if(hint){const s=1+.09*Math.sin(now/120);hint.forEach(h=>G(h).m.scale.setScalar(s))}
+  if(!busy&&!over&&$('ov').hidden){if(!hint&&now-lastAct>4000)hint=findMove();if(hint){const s=1+.09*Math.sin(now/120);hint.forEach(h=>G(h).m.scale.setScalar(s))}
     if(sel)G(sel).m.position.y=Math.abs(Math.sin(now/160))*.14}
   for(const row of grid)for(const p of row)if(p&&p.sp==='b')p.m.children[0].rotation.y+=dt*1.2;
   mk.rotation.z+=dt;renderer.render(scene,camera);requestAnimationFrame(loop)}
