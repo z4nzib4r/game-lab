@@ -1,0 +1,29 @@
+# Gutter Run
+
+An arcade space-fighter game in a gritty late-70s sci-fi style. You're Ochre Three, flying a torpedo fighter with the rest of Ochre Squadron against the Bastion, a moon-sized battle station. Skim low over its plating, dive into "the gutter" (a three-kilometre trench lined with gun nests), and put one torpedo down a coolant sump two metres wide.
+
+Made for phones first. It plays in portrait or landscape, and with a keyboard or gamepad on desktop.
+
+## How to play
+
+- **Steer:** drag anywhere on the left half of the screen. The stick appears under your thumb and follows it.
+- **Fire:** hold anywhere on the right half. Lasers lock onto whatever is near the reticle.
+- **Approach:** stay low, dodge towers and flak, and shoot down the interceptors coming head-on.
+- **The gutter:** fly through the gaps in beams, bulkheads, pipes and blast windows. Hitting one costs a big chunk of hull. Gun nests on the walls and rim fire on you; shoot them or slide past.
+- **Bandits on your six:** a warning shows when interceptors sit behind you. You can't shoot back, so keep moving to throw off their aim. Followers that clip an obstacle crash. When they overtake they go after your wingmen; shoot a hunter off a wingman's tail to save them.
+- **The sump:** the targeting computer comes up 450 m out. Steer until the target is under the centre line, wait for the range window, then hit **TORP**. You carry two torpedoes. Too early, too late or off-centre and it hits the plating. Overshoot and you're sent on to a second sump with more interceptors behind you.
+
+A hit ends the sortie with a bonus for the torpedo, remaining hull, wingmen brought home and a clean first pass. Each sortie is faster and longer, with tighter obstacles, more guns and a narrower torpedo window. Your score carries over until you're shot down.
+
+Keyboard: WASD or arrows steer, Space fires, F fires a torpedo, P pauses. The title screen has toggles for sound, inverted vertical controls and detail level.
+
+## Tech
+
+- One self-contained `index.html`
+- three.js 0.160 from jsDelivr, plus `BufferGeometryUtils` for merging geometry
+- Everything is procedural: hull panel and hazard-stripe textures are drawn on canvases, ships and gun nests are built from merged primitives, and the trench is made of recycled segments with mirrored variants
+- The scene renders to a low-resolution target, then a post shader adds film grain, scanlines, chromatic fringing, a cheap mipmap bloom, colour grading, damage glitches and the final whiteout
+- Explosions, trails and smoke are two GPU point systems; lasers are instanced meshes
+- The HUD readouts and the wireframe targeting computer are drawn on a 2D canvas
+- All sound is synthesized with the Web Audio API: engine drone, wall rush, lasers, explosions, radio squelch and targeting beeps
+- `?shot` exposes a small `window.GR` hook for staging screenshots
