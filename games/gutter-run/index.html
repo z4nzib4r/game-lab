@@ -232,6 +232,8 @@ const hemi=new THREE.HemisphereLight(0xa8b2ac,0x3a2e1e,2.0); scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffecc8,3.3); sun.position.set(-0.55,0.8,0.42); scene.add(sun);
 const gunLight=new THREE.PointLight(0xff9a50,0,34,2); scene.add(gunLight);
 const boomLight=new THREE.PointLight(0xffa060,0,120,2); scene.add(boomLight);
+const pBoltLight=new THREE.PointLight(0xff7a3a,0,26,2); scene.add(pBoltLight);
+const eBoltLight=new THREE.PointLight(0x7dff6a,0,24,2); scene.add(eBoltLight);
 
 // ---------- textures
 function cnv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
@@ -451,10 +453,18 @@ const dust=(()=>{const n=260,p=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]
   const pts=new THREE.Points(g,new THREE.PointsMaterial({size:0.13,color:0xb9b3a0,transparent:true,opacity:0.55,depthWrite:false}));pts.frustumCulled=false;scene.add(pts);return{pts,p,n,g}})();
 
 // ---------- bolts
-const boltGeo=new THREE.BoxGeometry(0.2,0.2,4.2);
-const pBoltMesh=new THREE.InstancedMesh(boltGeo,new THREE.MeshBasicMaterial({color:new THREE.Color(1,0.42,0.18),fog:false}),90);
-const eBoltMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(0.28,0.28,3.4),new THREE.MeshBasicMaterial({color:new THREE.Color(0.55,1,0.45),fog:false}),90);
-for(const m of [pBoltMesh,eBoltMesh]){m.frustumCulled=false;m.count=0;m.renderOrder=4;scene.add(m)}
+const pBoltMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(0.17,0.17,10),new THREE.MeshBasicMaterial({color:new THREE.Color(1,0.85,0.6),fog:false}),90);
+const eBoltMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(0.22,0.22,7.5),new THREE.MeshBasicMaterial({color:new THREE.Color(0.85,1,0.8),fog:false}),90);
+function haloMesh(len,rad,col){
+  const g=new THREE.SphereGeometry(1,14,10);g.scale(rad,rad,len/2);
+  const m=new THREE.ShaderMaterial({uniforms:{col:{value:col}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+    vertexShader:`varying vec3 vN;varying vec3 vV;void main(){mat4 im=modelMatrix*instanceMatrix;vec4 wp=im*vec4(position,1.);vN=normalize(mat3(im)*normal);vV=normalize(cameraPosition-wp.xyz);gl_Position=projectionMatrix*viewMatrix*wp;}`,
+    fragmentShader:`uniform vec3 col;varying vec3 vN;varying vec3 vV;void main(){float f=abs(dot(normalize(vN),normalize(vV)));gl_FragColor=vec4(col*pow(f,2.2),1.);}`});
+  return new THREE.InstancedMesh(g,m,90);
+}
+const pHalo=haloMesh(14,0.9,new THREE.Color(1,0.38,0.12)),eHalo=haloMesh(11,1,new THREE.Color(0.3,1,0.25));
+for(const m of [pBoltMesh,eBoltMesh,pHalo,eHalo]){m.frustumCulled=false;m.count=0;m.renderOrder=4;scene.add(m)}
+pHalo.renderOrder=eHalo.renderOrder=5;
 const bolts=[];for(let i=0;i<180;i++)bolts.push({on:false,p:new V3(),v:new V3(),q:new V3(),life:0,own:'p',hunt:false});
 const _o=new THREE.Object3D();
 
@@ -559,10 +569,15 @@ function initAudio(){
   A.sfx=ctx.createGain();A.sfx.connect(A.master);
   const len=ctx.sampleRate*2,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;A.noise=buf;
   // engine drone
-  A.eng=ctx.createGain();A.eng.gain.value=0;A.eng.connect(A.master);
+  A.pan=ctx.createStereoPanner?ctx.createStereoPanner():ctx.createGain();A.pan.connect(A.master);
+  A.eng=ctx.createGain();A.eng.gain.value=0;A.eng.connect(A.pan);
   A.engLP=ctx.createBiquadFilter();A.engLP.type='lowpass';A.engLP.frequency.value=260;A.engLP.connect(A.eng);
-  for(const f of [46,46.6,69.4]){const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(A.engLP);o.start()}
-  A.rush=ctx.createGain();A.rush.gain.value=0;A.rush.connect(A.master);
+  A.engOsc=[];for(const f of [46,46.6,69.4]){const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(A.engLP);o.start();A.engOsc.push(o)}
+  // turbine whine that rises as the ship banks
+  A.whineG=ctx.createGain();A.whineG.gain.value=0;A.whineG.connect(A.pan);
+  A.whineBP=ctx.createBiquadFilter();A.whineBP.type='bandpass';A.whineBP.Q.value=5;A.whineBP.frequency.value=700;A.whineBP.connect(A.whineG);
+  A.whine=ctx.createOscillator();A.whine.type='sawtooth';A.whine.frequency.value=340;A.whine.connect(A.whineBP);A.whine.start();
+  A.rush=ctx.createGain();A.rush.gain.value=0;A.rush.connect(A.pan);
   A.rushBP=ctx.createBiquadFilter();A.rushBP.type='bandpass';A.rushBP.frequency.value=700;A.rushBP.Q.value=0.6;A.rushBP.connect(A.rush);
   const ns=ctx.createBufferSource();ns.buffer=buf;ns.loop=true;ns.connect(A.rushBP);ns.start();
   // eerie pad
@@ -708,7 +723,7 @@ function huntTarget(){
 // ---------- shooting
 function spawnBolt(own,from,to,speed,hunt=false,inherit=true){
   const b=bolts.find(b=>!b.on);if(!b)return;
-  b.on=true;b.own=own;b.hunt=hunt;b.life=own==='e'?2.4:1.3;b.p.copy(from);b.q.copy(from);
+  b.on=true;b.own=own;b.hunt=hunt;b.life=0.85;b.p.copy(from);b.q.copy(from);
   b.v.subVectors(to,from).normalize().multiplyScalar(speed);if(inherit)b.v.z-=P.speed;
 }
 const _a=new V3(),_b=new V3(),_c=new V3(),_d=new V3();
@@ -716,7 +731,7 @@ function enemyShoot(from,target,tv,spd,err,hunt=false,src='bolt'){
   const dist=from.distanceTo(target),t=dist/(spd+40);
   _c.set(target.x+tv.x*t+rand(-err,err),target.y+tv.y*t+rand(-err,err)*0.7,target.z);
   const b=bolts.find(b=>!b.on);if(!b)return;
-  b.on=true;b.own='e';b.hunt=hunt;b.src=src;b.life=2.6;b.p.copy(from);b.q.copy(from);
+  b.on=true;b.own='e';b.hunt=hunt;b.src=src;b.life=1.8;b.p.copy(from);b.q.copy(from);
   // world velocity so the bolt meets the moving target: aim in the target's frame then add its forward speed
   b.v.subVectors(_c,from).normalize().multiplyScalar(spd);b.v.z+=tv.z;
   const d=from.distanceTo(ship.root.position);if(!hunt&&d<260)sfx.elaser(clamp(1-d/260,0.15,1));
@@ -732,7 +747,7 @@ function inObstacle(p){
 }
 function spark(p,n=6,c=[1,.8,.45]){for(let i=0;i<n;i++)fx.emit(p.x,p.y,p.z,rand(-12,12),rand(-12,12),rand(-12,12),c[0],c[1],c[2],0.5,0.15,rand(0.15,0.4),3)}
 function updBolts(dt){
-  const sp=ship.root.position;let pc=0,ec=0;
+  const sp=ship.root.position;let pc=0,ec=0,pBest=-1,eBest=1e9;
   for(const b of bolts){
     if(!b.on)continue;
     b.life-=dt;b.q.copy(b.p);b.p.addScaledVector(b.v,dt);
@@ -751,10 +766,16 @@ function updBolts(dt){
     }
     if(dead){b.on=false;continue}
     if(b.p.distanceToSquared(camera.position)<49)continue;
-    const mesh=b.own==='e'?eBoltMesh:pBoltMesh,i=b.own==='e'?ec++:pc++;
-    _o.position.copy(b.p);_a.copy(b.p).add(b.v);_o.lookAt(_a);_o.updateMatrix();mesh.setMatrixAt(i,_o.matrix);
+    const en=b.own==='e',i=en?ec++:pc++;
+    _o.position.copy(b.p);_a.copy(b.p).add(b.v);_o.lookAt(_a);_o.updateMatrix();
+    (en?eBoltMesh:pBoltMesh).setMatrixAt(i,_o.matrix);(en?eHalo:pHalo).setMatrixAt(i,_o.matrix);
+    // the newest player bolt and the enemy bolt nearest the ship each carry a light
+    if(!en){if(b.life>pBest){pBest=b.life;pBoltLight.position.copy(b.p)}}
+    else{const d=b.p.distanceToSquared(sp);if(d<eBest){eBest=d;eBoltLight.position.copy(b.p)}}
   }
-  pBoltMesh.count=pc;eBoltMesh.count=ec;pBoltMesh.instanceMatrix.needsUpdate=true;eBoltMesh.instanceMatrix.needsUpdate=true;
+  pBoltMesh.count=pHalo.count=pc;eBoltMesh.count=eHalo.count=ec;
+  for(const m of [pBoltMesh,eBoltMesh,pHalo,eHalo])m.instanceMatrix.needsUpdate=true;
+  pBoltLight.intensity=pc?75:0;eBoltLight.intensity=eBest<6400?120:0;
 }
 
 // ---------- explosions & score
@@ -938,7 +959,7 @@ function updPlayer(dt){
     P.cd=0.095;P.gun^=1;const s=P.gun?1:-1;
     ship.model.updateMatrixWorld();
     const mz=ship.model.localToWorld(_a.set(s*2.95,-0.22,1.8)).clone();
-    spawnBolt('p',mz,G.aimP,380);
+    spawnBolt('p',mz,G.aimP,650);
     if(!L.demo)G.stats.shots++;
     fx.emit(mz.x,mz.y,mz.z,0,0,-P.speed,1,.7,.35,1.4,0.6,0.07,0);
     gunLight.position.copy(mz);gunLight.intensity=160;
@@ -975,7 +996,7 @@ function updWing(dt){
     if(w.cd<=0&&!P.escape){w.cd=rand(0.5,1.1);
       let tg=null;for(const e of enemies){if(e.on&&e.mode==='head'&&e.z<r.position.z-15&&e.z>r.position.z-220){tg=e.g.position;break}}
       if(!tg)for(const t of turrets){if(t.on&&t.wp.z<r.position.z-20&&t.wp.z>r.position.z-160){tg=t.wp;break}}
-      if(tg){_b.copy(tg).add(_c.set(rand(-2.5,2.5),rand(-2,2),0));spawnBolt('w',r.position,_b,360)}
+      if(tg){_b.copy(tg).add(_c.set(rand(-2.5,2.5),rand(-2,2),0));spawnBolt('w',r.position,_b,600)}
     }
   });
 }
@@ -990,7 +1011,7 @@ function updEnemies(dt){
       case'head':{
         e.z+=e.vz*dt;const k=e.t*e.wf+e.ph;e.x=e.bx+Math.sin(k)*e.wa;e.y=e.by+Math.cos(k*0.7)*e.wa*0.5;
         const ah=sz-e.z;
-        if(ah>45&&ah<270&&!P.dead&&!P.escape){e.cd-=dt;if(e.cd<=0){e.cd=rand(0.9,1.7)/L.diff;enemyShoot(e.g.position,ship.root.position,_d.set(P.vx,P.vy,-P.speed),110,2.2+Math.hypot(P.vx,P.vy)*0.09,false,'head')}}
+        if(ah>45&&ah<270&&!P.dead&&!P.escape){e.cd-=dt;if(e.cd<=0){e.cd=rand(0.9,1.7)/L.diff;enemyShoot(e.g.position,ship.root.position,_d.set(P.vx,P.vy,-P.speed),175,2.2+Math.hypot(P.vx,P.vy)*0.09,false,'head')}}
         if(e.z>sz+28){if(e.loop&&!P.escape){e.mode='tail';e.rz=80;e.t=0;e.tail=rand(3,4.5);e.cd=1.6;e.x=P.x+rand(-8,8)}else despawn(e)}
         face=0;break}
       case'tail':{
@@ -999,7 +1020,7 @@ function updEnemies(dt){
         e.z=sz+e.rz;
         if(e.rz<45&&!P.dead&&!P.escape){e.cd-=dt;if(e.cd<=0){
           if(e.burst<=0)e.burst=2;e.burst--;e.cd=e.burst>0?0.16:rand(1.5,2.3)/L.diff;
-          enemyShoot(e.g.position,ship.root.position,_d.set(P.vx,P.vy,-P.speed),120,2.4+Math.hypot(P.vx,P.vy)*0.2,false,'tail')}}
+          enemyShoot(e.g.position,ship.root.position,_d.set(P.vx,P.vy,-P.speed),185,2.4+Math.hypot(P.vx,P.vy)*0.2,false,'tail')}}
         if(e.t>e.tail&&G.phase!=='target'){e.mode='pass';e.t=0}
         break}
       case'pass':{
@@ -1009,7 +1030,7 @@ function updEnemies(dt){
       case'hunt':{
         const w=WING[e.tgt];if(!w.alive){e.mode='flee';e.t=0;break}
         e.rz+=((w.rz+14)-e.rz)*damp(2,dt);e.x+=(w.x+1-e.x)*damp(2.4,dt);e.y+=(w.y+1.3-e.y)*damp(2.4,dt);e.z=sz+e.rz;
-        e.cd-=dt;if(e.cd<=0){e.cd=rand(0.38,0.6);enemyShoot(e.g.position,w.m.root.position,_d.set(w.vx,w.vy,-P.speed),130,chance(.55)?0.3:4,true)}
+        e.cd-=dt;if(e.cd<=0){e.cd=rand(0.38,0.6);enemyShoot(e.g.position,w.m.root.position,_d.set(w.vx,w.vy,-P.speed),200,chance(.55)?0.3:4,true)}
         break}
       case'flee':{
         e.rz-=(40+e.t*30)*dt;e.z=sz+e.rz;if(P.escape)e.y+=30*dt;
@@ -1038,7 +1059,7 @@ function updTurrets(dt){
     if(ah>38&&ah<240&&!P.dead&&!P.escape&&!(G.phase==='target')){
       t.cd-=dt;
       if(t.cd<=0){t.cd=rand(1.3,2.4)/L.diff;
-        for(const s of [-1,1]){const m=t.head.localToWorld(_a.set(s*0.45,0,2.9)).clone();enemyShoot(m,sp,_d.set(P.vx,P.vy,-P.speed),105,1.6+Math.hypot(P.vx,P.vy)*0.1,false,'turret')}
+        for(const s of [-1,1]){const m=t.head.localToWorld(_a.set(s*0.45,0,2.9)).clone();enemyShoot(m,sp,_d.set(P.vx,P.vy,-P.speed),165,1.6+Math.hypot(P.vx,P.vy)*0.1,false,'turret')}
       }
     }
   }
@@ -1092,7 +1113,7 @@ function updAim(){
   for(const e of enemies)if(e.on)test(e.g.position,e,e.vel);
   for(const t of turrets)if(t.on)test(t.wp,t,null);
   if(best){
-    const dist=best.p.distanceTo(sp),t=dist/380;
+    const dist=best.p.distanceTo(sp),t=dist/650;
     G.aimP.copy(best.p);if(best.vel){G.aimP.x+=best.vel.x*t;G.aimP.y+=best.vel.y*t;G.aimP.z+=(best.vel.z+P.speed)*t}
     else G.aimP.z+=P.speed*t;
     G.assist=best;
@@ -1247,9 +1268,15 @@ function updAudio(){
   if(!A.ctx)return;const t=A.ctx.currentTime,play=G.state==='play';
   const inT=P.s>L.trenchStart&&!P.escape&&!L.demo;
   const near=inT?clamp(1-(Math.min(P.x-TB.x0,TB.x1-P.x,P.y-TB.y0))/8,0,1):0;
-  A.eng.gain.setTargetAtTime(play&&!P.dead?0.11:0,t,0.3);
-  A.engLP.frequency.setTargetAtTime(220+Math.hypot(P.vx,P.vy)*12,t,0.2);
-  A.rush.gain.setTargetAtTime(play&&!P.dead?(0.03+(inT?0.05:0)+near*0.12):0.0,t,0.15);
+  const on=play&&!P.dead,turn=clamp(P.vx/30,-1,1),climb=clamp(P.vy/30,-1,1),tr=Math.abs(turn),mv=Math.min(1,Math.hypot(turn,climb));
+  A.eng.gain.setTargetAtTime(on?0.11+mv*0.04:0,t,0.15);
+  for(const o of A.engOsc)o.detune.setTargetAtTime(tr*190+climb*130,t,0.1);
+  A.engLP.frequency.setTargetAtTime(230+tr*700+Math.max(0,climb)*350,t,0.1);
+  A.whine.frequency.setTargetAtTime(330+tr*320+climb*150,t,0.1);
+  A.whineBP.frequency.setTargetAtTime(660+tr*640+climb*300,t,0.1);
+  A.whineG.gain.setTargetAtTime(on?0.006+mv*0.03:0,t,0.12);
+  if(A.pan.pan)A.pan.pan.setTargetAtTime(turn*0.55,t,0.1);
+  A.rush.gain.setTargetAtTime(on?(0.03+(inT?0.05:0)+near*0.12+mv*0.03):0.0,t,0.15);
   A.rushBP.frequency.setTargetAtTime(500+near*1500+(inT?300:0),t,0.15);
   A.pad.gain.setTargetAtTime(G.state==='title'?0.05:play?0.035:0.02,t,1);
 }
