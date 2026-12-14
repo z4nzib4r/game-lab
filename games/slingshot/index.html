@@ -20,7 +20,7 @@
 /* VOICE: loud, quick, friendly arcade cabinet: one gesture, one button, instant retry.
    IDEA: a gravity playground: a neon rubber-sheet grid dented by toy planets, like a mini-golf green for rockets.
    PICTURE: the full-screen warped grid with chunky wells, a big rocket, a spinning goal portal and gold stars.
-   COLOUR and TYPE: deep indigo, violet grid in one steady colour, mint aim and portal, coral FIRE, gold stars; Bungee shouts, Rubik talks.
+   COLOUR and TYPE: deep indigo, violet grid dimming a little in each well, mint aim and portal, coral FIRE, gold stars; Bungee shouts, Rubik talks.
    LAYOUT: the board fills the screen (turned sideways on phones); score floats on top; one thick control bar under it. */
 :root{color-scheme:dark;--bg:#0b0820;--ink:#fff;--mut:#b9b2e0;--mint:#58f0c0;--fire:#ff4d3d;--gold:#ffd23f;--sky:#4cc9ff;--pan:#17113a;--line:#2f2668}
 *{box-sizing:border-box;min-width:0}
@@ -297,9 +297,11 @@ const GS=0.3,GX=BW+2.4,GY=BH+2.4,SUB=3,gBase=[];
  for(let y=-Math.floor(GY/GS)*GS;y<=GY+1e-6;y+=GS){const p=[];for(let x=-GX;x<=GX+1e-6;x+=st)p.push([x,y]);addLine(p);}
  for(let x=-Math.floor(GX/GS)*GS;x<=GX+1e-6;x+=GS){const p=[];for(let y=-GY;y<=GY+1e-6;y+=st)p.push([x,y]);addLine(p);}}
 const GN=gBase.length/2,gStat=new Float32Array(GN*3),grid=new THREE.LineSegments(dynGeo(GN,true),new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.9}));grid.frustumCulled=false;grid.geometry.setDrawRange(0,GN);grid.position.z=-5;scene.add(grid);
-{const ca=grid.geometry.attributes.color.array;for(let i=0;i<GN;i++){ca[i*3]=.17;ca[i*3+1]=.14;ca[i*3+2]=.4;}grid.geometry.attributes.color.needsUpdate=true;}
 function pinch(x,y,bx,by,gm,rg){const dx=bx-x,dy=by-y,r=Math.hypot(dx,dy);if(r>rg*1.1||r<1e-4)return 0;const u=r/(rg*1.1),fall=1-u*u*(3-2*u);return Math.min(.85*r,.24*gm/(r+.35)*fall)/r;}
-function gridStatic(){for(let i=0;i<GN;i++){let x=gBase[i*2],y=gBase[i*2+1],ox=0,oy=0,amt=0;for(const b of BODIES){if(!b.gm)continue;const k=pinch(x,y,b.x,b.y,b.gm,b.rg);if(k){ox+=(b.x-x)*k;oy+=(b.y-y)*k;amt+=k*Math.hypot(b.x-x,b.y-y);}}gStat[i*3]=ox;gStat[i*3+1]=oy;gStat[i*3+2]=amt;}}
+const GRID_MIN=.5;
+function gridStatic(){for(let i=0;i<GN;i++){let x=gBase[i*2],y=gBase[i*2+1],ox=0,oy=0,amt=0;for(const b of BODIES){if(!b.gm)continue;const k=pinch(x,y,b.x,b.y,b.gm,b.rg);if(k){ox+=(b.x-x)*k;oy+=(b.y-y)*k;amt+=k*Math.hypot(b.x-x,b.y-y);}}gStat[i*3]=ox;gStat[i*3+1]=oy;gStat[i*3+2]=amt;}
+ // deeper in a well = slightly darker violet; GRID_MIN keeps it from vanishing into the background
+ const ca=grid.geometry.attributes.color.array;for(let i=0;i<GN;i++){const f=1-(1-GRID_MIN)*Math.min(1,gStat[i*3+2]*1.6);ca[i*3]=.17*f;ca[i*3+1]=.14*f;ca[i*3+2]=.4*f;}grid.geometry.attributes.color.needsUpdate=true;}
 function gridFrame(now){const pa=grid.geometry.attributes.position.array;
  for(let i=0;i<GN;i++){const bx=gBase[i*2],by=gBase[i*2+1];let x=bx+gStat[i*3],y=by+gStat[i*3+1];
   for(const w of waves){const dx=bx-w.x,dy=by-w.y,r=Math.hypot(dx,dy)||1,R=(now-w.t)*w.v,e=Math.exp(-(((r-R)/.35)**2))*w.a*Math.max(0,1-(now-w.t)/w.life);if(e>.002){x+=dx/r*e;y+=dy/r*e;}}
