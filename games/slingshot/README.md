@@ -1,6 +1,6 @@
 # Slingshot
 
-A gravity playground on a neon rubber-sheet grid. Aim a rocket, fire once, and whip around planets and black holes to reach the portal. Twelve levels, from a single planet to a rock maze with three wells, each with three hidden stars that mark the best path.
+A gravity playground on a neon rubber-sheet grid. Aim a rocket, fire once, and whip around planets and black holes to reach the portal. Eighteen levels, from a single planet to a rock maze with three wells, each with three hidden stars that mark the best path. Levels 13 to 18 run corner to corner across the whole board: weave through a pinwheel of planets, snake down a diagonal of black holes, arc over a wall, zigzag between two walls, circle into a ring of rocks, and lap the entire board to reach a portal just above the pad.
 
 ## Controls
 

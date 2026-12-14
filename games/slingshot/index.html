@@ -164,6 +164,7 @@ const $=id=>document.getElementById(id);
 const DT=0.002,AX_=5,AY_=3.2;let EPS2=(typeof process!=='undefined'&&process.env&&process.env.EPS?+process.env.EPS:0.45)**2,HOLE_EPS2=0.35**2;   // arena half-size (landscape design)
 let BODIES=[],NB=0,LV=null;
 function rocks(x1,y1,x2,y2,_n,R){R=R||0.22;const n=Math.max(2,Math.ceil(Math.hypot(x2-x1,y2-y1)/(R*1.5))+1);const o=[];for(let i=0;i<n;i++){const f=n>1?i/(n-1):0;o.push({kind:'rock',x:x1+(x2-x1)*f,y:y1+(y2-y1)*f,R:R||0.2,gm:0});}return o;}
+function ring(cx,cy,r,open,gap,R){R=R||0.22;const o=[],n=Math.ceil(2*Math.PI*r/(R*1.5));for(let i=0;i<n;i++){const a=i/n*360,d=((a-open)%360+540)%360-180;if(Math.abs(d)<gap/2)continue;o.push({kind:'rock',x:cx+r*Math.cos(a*Math.PI/180),y:cy+r*Math.sin(a*Math.PI/180),R,gm:0});}return o;}   // rock ring with a gap of gap° centred on open°
 function setLevel(L){LV=L;BODIES=L.bodies.map(b=>Object.assign({gm:0},b));for(const b of BODIES){b.sg=Math.sqrt(b.gm||1e-9);b.e2=b.kind==='hole'?HOLE_EPS2:EPS2;b.rg=b.gm?(b.rg||2.1):0;b.whipR=b.rg;}NB=BODIES.length;}
 let AX=0,AY=0,HIT=-1,TMIN=1e9;
 function accel(x,y){AX=0;AY=0;HIT=-1;TMIN=1e9;
@@ -227,8 +228,27 @@ const LEVELS=[
   maxV:2.2,preview:0.7,boosts:2,limit:12,nw:2,stars:[[-2.55,-0.94],[-0.14,-0.47],[1.06,0.96]]},
  {id:'maze',name:'Corridor',tip:'A rock maze with three wells. Only a clean chain of swings gets through.',
   pad:{x:-4.4,y:-2.5},goal:{x:4.5,y:-0.45,r:0.55},bodies:[wP('lumo',-2.6,0.6,0.45,4,1.8),wP('goliath',0.6,-0.8,0.5,5,2.0),wP('ember',3.2,1.2,0.45,4,1.8),...rocks(-3.6,-1.3,-0.9,-1.3,0,0.22),...rocks(-0.9,1.0,2.0,1.0,0,0.22),...rocks(2.0,-3.2,2.0,-1.9,0,0.22)],
-  maxV:2.2,preview:0.6,boosts:2,limit:12,nw:2,stars:[[-2.91,1.15],[0.07,1.72],[3.11,1.83]]}];
-if(typeof module!=='undefined')module.exports={rocks,LEVELS,setLevel,launch,step,track,tracker,flush,maxWhip,DT,get BODIES(){return BODIES}};
+  maxV:2.2,preview:0.6,boosts:2,limit:12,nw:2,stars:[[-2.91,1.15],[0.07,1.72],[3.11,1.83]]},
+ // corner to corner: long routes across the whole board
+ {id:'pinwheel',name:'Pinwheel',tip:'Four planets around a black hole. Weave from corner to corner.',
+  pad:{x:-4.4,y:2.6},goal:{x:4.4,y:-2.6,r:0.55},bodies:[wP('lumo',-1.8,1.26,0.45,6,2.0),wP('ember',2.9,0.88,0.45,6,2.0),wP('frosty',-2.73,-1.12,0.45,6,2.0),wP('halo',2.59,-1.32,0.45,6,2.0),wH(0,0,0.32,6.7,2.0),...rocks(2.7,-3.2,2.7,-1.9,0,0.22)],
+  maxV:2.5,preview:0.6,boosts:2,limit:16,nw:3,stars:[[-1.99,2],[-0.59,-0.2],[1.91,-0.59]]},
+ {id:'gauntlet',name:'Gauntlet',tip:'Three black holes on the diagonal. Snake between them all the way down.',
+  pad:{x:4.4,y:2.6},goal:{x:-4.3,y:-2.5,r:0.65},bodies:[wH(2.08,0.45,0.3,5.65,1.9),wH(0.22,-0.04,0.3,7.15,1.9),wH(-1.2,-1.49,0.3,5.15,1.9),...rocks(-4.4,0.6,-2.0,0,0,0.22)],
+  maxV:2.55,preview:0.6,boosts:2,limit:16,nw:3,stars:[[2.78,0.3],[0.15,0.68],[-0.66,-1.19]]},
+ {id:'overpass',name:'Overpass',tip:'A wall splits the floor. Climb the left side, cross the top, and drop down the right.',
+  pad:{x:-4.4,y:-2.6},goal:{x:4.3,y:-2.5,r:0.55},bodies:[wP('goliath',-3.48,0.83,0.5,6.45,2.1),wP('halo',1.98,1.55,0.5,4.5,2.1),wH(-0.07,1.6,0.3,5.35,1.6),...rocks(0,-3.2,0,0.16,0,0.22)],
+  maxV:2.65,preview:0.6,boosts:2,limit:16,nw:2,stars:[[-4.25,0.55],[-1.36,2.07],[1.21,0.48]]},
+ {id:'zigzag',name:'Zigzag',tip:'Bottom corner to top corner. Bend round all three planets, between the walls.',
+  pad:{x:-4.4,y:-2.6},goal:{x:4.4,y:2.6,r:0.55},bodies:[wP('lumo',-3.79,-1.32,0.45,5.75,2.0),wP('halo',-0.52,0.23,0.5,5.6,2.0),wP('frosty',2.19,1.13,0.45,5.1,2.0),...rocks(-1.5,3.2,-1.5,1.4,0,0.22),...rocks(1.5,-3.2,1.5,0.06,0,0.22)],
+  maxV:2.6,preview:0.6,boosts:2,limit:16,nw:3,stars:[[-2.27,-1.18],[-0.31,1],[1.95,0.34]]},
+ {id:'bullseye',name:'Bullseye',tip:'The portal sits inside a ring of rocks. Circle round and slip in through the gap.',
+  pad:{x:-4.4,y:2.6},goal:{x:0,y:0,r:0.5},bodies:[wP('ember',3.5,1.77,0.45,4.9,2.0),wP('frosty',3.31,-1.38,0.45,8,2.0),wP('lumo',-2.29,-2.31,0.45,7.6,2.0),...ring(0,0,1.3,-34.6,80,0.22)],
+  maxV:2.45,preview:0.6,boosts:2,limit:18,nw:2,stars:[[-0.42,2.7],[3.58,2.52],[4.16,-1.32]]},
+ {id:'lap',name:'Full Lap',tip:'The portal is right above you, behind a wall. Go the long way round.',
+  pad:{x:-4.3,y:-2.5},goal:{x:-4.2,y:2.4,r:0.6},bodies:[wP('goliath',3.9,-2.35,0.5,7.06,2.2),wP('lumo',3.63,2.08,0.5,7.33,2.2),wP('frosty',-2.93,2.44,0.4,4.14,1.8),wH(1.25,-1.83,0.3,6,1.6),...rocks(-5,0,0.68,0,0,0.22)],
+  maxV:2.64,preview:0.6,boosts:3,limit:18,nw:2,stars:[[1.03,-3.27],[5.02,-0.97],[2.17,2.78]]}];
+if(typeof module!=='undefined')module.exports={rocks,ring,LEVELS,setLevel,launch,step,track,tracker,flush,maxWhip,DT,get BODIES(){return BODIES}};
 
 if(!window.THREE){$('err').hidden=false;return;}
 const SPEED=1.9,BOOST=0.3,SHIP_PX=28,BW=AX_+0.4,BH=AY_+0.4;
