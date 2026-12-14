@@ -10,7 +10,7 @@ A gravity playground on a neon rubber-sheet grid. Aim a rocket, fire once, and w
 - **Hints**: off by default. Turn on Hints in the Levels menu to reveal the stars, which trace the best path; with hints on, each star you grab is worth bonus points.
 - **Title screen**: the game opens on a title screen with Play, Levels, How to play and a link back to all games. The Levels menu has a "Title" button to return to it.
 - **Fresh start**: every level starts from the same neutral aim; retrying keeps your last aim. "Reset progress" in the Levels menu clears best scores and returns to level 1 (sound and hint settings are kept).
-- **Scoring**: points for the portal, each star (with hints on), every slingshot of 45° or more around a well, and each boost you didn't use. Best scores, stars and settings are saved in the browser.
+- **Scoring**: points for the portal, a bonus for clearing the level in few shots (1000 on the first try, then 700, 450, 250, 100, and nothing from the sixth shot on; the counter resets when you load a level or retry after a win), each star (with hints on), every slingshot of 45° or more around a well, and each boost you didn't use. Best scores, stars and settings are saved in the browser.
 
 Works with a mouse, touch or keyboard. On a tall phone screen the board turns sideways to fit.
 
