@@ -1100,7 +1100,7 @@ function passObstacle(o,hx,hy){
   if(gap<1.3){
     const razor=gap<0.55,base=razor?250:100,pts=Math.round(base*P.speed/L.speed/10)*10;
     P.mom=Math.min(1,P.mom+(razor?0.12:0.07));G.stats.shaves++;G.score+=pts;G.kick=Math.max(G.kick,razor?0.7:0.45);
-    G.popups.push({rel:new V3(0,1.4,-7),p:new V3(),t:0,txt:(razor?'RAZOR ':'CLOSE SHAVE ')+'+'+pts});
+    G.popups.push({rel:new V3(0,-1.8,0.5),p:new V3(),t:0,txt:(razor?'RAZOR ':'CLOSE SHAVE ')+'+'+pts});
     if(G.state==='play'){sfx.shave(razor);haptic(razor?22:12)}
   }
 }
@@ -1355,25 +1355,30 @@ function drawHUD(dt){
   // markers
   if(!P.dead&&!G.win){
     for(const e of enemies){if(!e.on||e.mode==='tail')continue;const s=scr(e.g.position,_s2);if(!s)continue;const d=e.g.position.distanceTo(ship.root.position);if(d>440)continue;
-      const z=clamp(900/d,8,26),hunt=e.mode==='hunt';hg.strokeStyle=hunt?RED:'rgba(255,75,54,.75)';hg.lineWidth=hunt?2:1.3;brackets(s.x,s.y,z,z*0.35);
-      if(hunt&&Math.sin(G.time*12)>0){hg.fillStyle=RED;hg.fillText('ON '+WING[e.tgt].tag,s.x,s.y-z-6)}}
-    for(const wg of WING){if(!wg.alive)continue;const s=scr(wg.m.root.position,_s2);if(!s)continue;hg.fillStyle=wg.hunted>=0?RED:'rgba(141,255,176,.8)';hg.fillText(wg.tag,s.x,s.y-16);
-      if(wg.hunted>=0){hg.fillStyle='rgba(0,0,0,.5)';hg.fillRect(s.x-16,s.y-12,32,4);hg.fillStyle=RED;hg.fillRect(s.x-16,s.y-12,32*wg.hp/8,4)}}
+      const z=clamp(900/d,7,22),hunt=e.mode==='hunt';hg.strokeStyle=hunt?RED:'rgba(255,75,54,.5)';hg.lineWidth=hunt?1.8:1.1;brackets(s.x,s.y,z,z*0.3);
+      if(hunt&&Math.sin(G.time*12)>0){hg.font='15px VT323, monospace';hg.fillStyle=RED;hg.fillText('ON '+WING[e.tgt].tag,s.x,s.y-z-5);hg.font='18px VT323, monospace'}}
+    // wingmen are only labelled while you form up at launch, or when one has a hunter on its tail
+    const intro=clamp((4.5-(G.time-G.stats.t0))/1.5,0,1);
+    hg.font='14px VT323, monospace';
+    for(const wg of WING){if(!wg.alive)continue;const hunted=wg.hunted>=0;if(!hunted&&intro<=0)continue;const s=scr(wg.m.root.position,_s2);if(!s)continue;
+      hg.globalAlpha=hunted?0.95:intro*0.55;hg.fillStyle=hunted?RED:GRN;hg.fillText(wg.tag,s.x,s.y+22);
+      if(hunted){hg.fillStyle='rgba(0,0,0,.5)';hg.fillRect(s.x-12,s.y+9,24,3);hg.fillStyle=RED;hg.fillRect(s.x-12,s.y+9,24*wg.hp/8,3)}}
+    hg.globalAlpha=1;hg.font='18px VT323, monospace';
   }
   // reticle
   if(!P.dead&&!G.win&&!target){
     const a=scr(G.aimRaw,_s1);
-    if(a){hg.strokeStyle=G.assist?'rgba(255,90,60,.95)':'rgba(255,180,58,.85)';hg.lineWidth=1.6;hg.beginPath();hg.arc(a.x,a.y,13,0,PI*2);hg.stroke();
-      hg.beginPath();for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){hg.moveTo(a.x+dx*18,a.y+dy*18);hg.lineTo(a.x+dx*26,a.y+dy*26)}hg.stroke();
-      hg.fillStyle=hg.strokeStyle;hg.fillRect(a.x-1.5,a.y-1.5,3,3);
-      if(G.assist){const s=scr(G.assist.p,_s2);if(s){hg.strokeStyle='rgba(255,90,60,.9)';hg.lineWidth=2;const z=16+Math.sin(G.time*14)*2;brackets(s.x,s.y,z,7)}}
-      // blaster heat gauge: an arc under the reticle
-      const a0=PI*0.82,span=PI*0.64,ov=P.ovh>0;
-      if(P.heat>0.01||ov){
-        hg.lineWidth=3;hg.strokeStyle='rgba(255,180,58,.18)';hg.beginPath();hg.arc(a.x,a.y,33,a0,a0-span,true);hg.stroke();
-        hg.strokeStyle=ov?(Math.sin(G.time*20)>0?RED:'rgba(255,75,54,.4)'):P.heat>0.75?RED:P.heat>0.5?'#ffd23a':AMB;
-        hg.beginPath();hg.arc(a.x,a.y,33,a0,a0-span*P.heat,true);hg.stroke();
-        if(ov){hg.font='17px VT323, monospace';hg.fillStyle=RED;hg.fillText('OVERHEAT',a.x,a.y+50)}
+    // a light, open sight: four short ticks around an empty centre so you can see through it
+    if(a){const lock=!!G.assist;hg.strokeStyle=lock?'rgba(255,90,60,.8)':'rgba(255,180,58,.4)';hg.lineWidth=1.2;
+      hg.beginPath();for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){hg.moveTo(a.x+dx*8,a.y+dy*8);hg.lineTo(a.x+dx*14,a.y+dy*14)}hg.stroke();
+      if(lock){const s=scr(G.assist.p,_s2);if(s){hg.strokeStyle='rgba(255,90,60,.75)';hg.lineWidth=1.4;brackets(s.x,s.y,13,5)}}
+      // blaster heat: a thin arc under the sight, only once the guns are getting hot
+      const a0=PI*0.78,span=PI*0.56,ov=P.ovh>0;
+      if(P.heat>0.45||ov){
+        hg.lineWidth=2;hg.strokeStyle='rgba(255,180,58,.14)';hg.beginPath();hg.arc(a.x,a.y,22,a0,a0-span,true);hg.stroke();
+        hg.strokeStyle=ov?(Math.sin(G.time*20)>0?RED:'rgba(255,75,54,.4)'):P.heat>0.75?'rgba(255,75,54,.85)':'rgba(255,210,58,.7)';
+        hg.beginPath();hg.arc(a.x,a.y,22,a0,a0-span*P.heat,true);hg.stroke();
+        if(ov){hg.font='16px VT323, monospace';hg.fillStyle=RED;hg.fillText('OVERHEAT',a.x,a.y+40)}
       }}
   }
   // rear warning
@@ -1397,16 +1402,16 @@ function drawTargeting(dt){
   const land=vw>vh,S=Math.min(vw*0.88,vh*(land?0.68:0.5),440),H=S*0.78,x0=vw/2-S/2,y0=vh*(land?0.58:0.53)-H/2;
   const T=tgtState(),inWin=T.inWin,SCL=6,off=clamp(T.ex/SCL,-1,1),aligned=T.aligned,level=T.level,ready=aligned&&level;
   G.tgtPhase=(G.tgtPhase+dt*P.speed/22)%1;
-  hg.save();hg.fillStyle='rgba(2,16,8,.5)';hg.fillRect(x0,y0,S,H);
+  hg.save();hg.fillStyle='rgba(2,16,8,.18)';hg.fillRect(x0,y0,S,H);
   hg.beginPath();hg.rect(x0,y0,S,H);hg.clip();
   hg.strokeStyle=GRN;hg.shadowColor=GRN;hg.shadowBlur=6;hg.lineWidth=1.4;
   const cx=vw/2-off*S*0.32,cy=y0+H*0.42;
   // corridor
   const far={w:S*0.05,h:H*0.06},near={w:S*0.62,h:H*0.9};
   const rect=(t)=>{const e=t*t;const ww=lerp(far.w,near.w,e),hh=lerp(far.h,near.h,e),xx=lerp(cx,vw/2,e),yy=lerp(cy,y0+H*0.48,e);return[xx-ww,yy-hh*0.55,xx+ww,yy+hh*0.45]};
-  hg.globalAlpha=0.9;const a=rect(0),b=rect(1.15);
+  hg.globalAlpha=0.5;const a=rect(0),b=rect(1.15);
   hg.beginPath();hg.moveTo(a[0],a[1]);hg.lineTo(b[0],b[1]);hg.moveTo(a[2],a[1]);hg.lineTo(b[2],b[1]);hg.moveTo(a[0],a[3]);hg.lineTo(b[0],b[3]);hg.moveTo(a[2],a[3]);hg.lineTo(b[2],b[3]);hg.stroke();
-  for(let i=0;i<7;i++){const t=((i+G.tgtPhase)/7);const q=rect(t);hg.globalAlpha=0.2+t*0.6;hg.strokeRect(q[0],q[1],q[2]-q[0],q[3]-q[1])}
+  for(let i=0;i<7;i++){const t=((i+G.tgtPhase)/7);const q=rect(t);hg.globalAlpha=0.1+t*0.38;hg.strokeRect(q[0],q[1],q[2]-q[0],q[3]-q[1])}
   // target
   const tt=clamp(1-r/L.tgt,0,1.1),q=rect(tt*0.92),fx0=(q[0]+q[2])/2,fy=q[3],tw=lerp(3,S*0.11,tt*tt);
   hg.globalAlpha=1;hg.strokeStyle=inWin?'#ffffff':GRN;hg.lineWidth=2;
