@@ -481,7 +481,7 @@ const bolts=[];for(let i=0;i<180;i++)bolts.push({on:false,p:new V3(),v:new V3(),
 const _o=new THREE.Object3D();
 
 // ---------- state
-const G={dmg:{},state:'title',time:0,score:0,sortie:1,chain:1,lastKill:-9,phase:'',freeze:false,shake:0,hurt:0,glitch:0,flash:0,win:null,dead:null,stats:null,hidden:false,tgtPhase:0,beepT:0,warnT:0,bannerT:0,popups:[],paused:false,spd:0,kick:0,prox:0,fovAdd:0};
+const G={dmg:{},state:'title',time:0,score:0,sortie:1,chain:1,lastKill:-9,phase:'',freeze:false,shake:0,hurt:0,glitch:0,flash:0,win:null,dead:null,stats:null,hidden:false,tgtPhase:0,beepT:0,warnT:0,bannerT:0,popups:[],paused:false,ts:1,spd:0,kick:0,prox:0,fovAdd:0};
 let L=null;
 const P={s:0,x:0,y:0,vx:0,vy:0,hull:HULLMAX,sh:SHMAX,shT:0,heat:0,ovh:0,lastShot:-9,dryT:0,cd:0,gun:0,torps:2,iv:0,dead:false,escape:false,auto:false,ix:0,iy:0,scrapeT:0,speed:135,ps:0,mom:0};
 const ship=makeShip();
@@ -667,6 +667,11 @@ const sfx={
     const o=ctx.createOscillator(),ob=ctx.createBiquadFilter(),og=ctx.createGain(),f=rand(1050,1500);o.type='sawtooth';
     o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(f*vr(0.06),t+d);ob.type='bandpass';ob.frequency.value=f*2;ob.Q.value=10;og.gain.value=chance(0.6)?0.05:0;
     o.connect(ob).connect(og).connect(am);o.start(t);o.stop(t+d+0.05);lfo.start(t);lfo.stop(t+d+0.05)},
+  // systems failing: a turbine spinning down with a crackling electrical burst
+  dying(){tone('sawtooth',520,60,1.1,0.08,0,A.dirt);tone('square',260,40,0.9,0.045);noise(1,0.18,'bandpass',1800,260,2,0,A.dirt)},
+  // the airframe coming apart: a big blast, a tearing metal groan and debris raining off it
+  wreck(){if(!A.ctx||A.ctx.state!=='running')return;this.boom(1.8,1);this.hit();noise(2,0.32,'lowpass',700,38,0.7);tone('sawtooth',150,34,1.7,0.1,0.06,A.dirt);
+    for(let i=0;i<7;i++)noise(rand(0.04,0.11),rand(0.06,0.15),'bandpass',rand(600,2400),null,3,rand(0.1,1.4),A.dirt)},
   big(){noise(3.8,1,'lowpass',950,35,0.6);noise(1.4,0.45,'bandpass',260,60,1,0,A.dirt);tone('sine',52,16,4,0.85);tone('triangle',38,15,3.2,0.4,0.15);
     for(let i=0;i<7;i++)noise(rand(0.25,0.7),rand(0.12,0.3),'lowpass',rand(300,700),rand(50,90),0.8,rand(0.4,2.8))},
   ui(){tone('square',880,null,0.05,0.05);tone('square',1320,null,0.05,0.04,0.06)},
@@ -896,7 +901,11 @@ function hurt(n,src='bolt'){
   }
 }
 function die(){
-  P.dead=true;explode(ship.root.position,1.5);spark(ship.root.position,40,[1,.8,.5]);ship.root.visible=false;G.dead={t:0};G.glitch=1;haptic([80,40,160]);
+  // the ship doesn't vanish: it rolls out of control on fire, then breaks apart (see updWreck)
+  P.dead=true;const sp=ship.root.position;explode(sp,0.8,_d.set(P.vx,P.vy,-P.speed));spark(sp,30,[1,.8,.5]);
+  const r=ship.body.rotation;
+  G.dead={t:0,broke:false,roll:r.z,pitch:r.x,yaw:r.y,spin:(P.vx>=0?-1:1)*rand(7,10),pop:0.1,focus:sp.clone(),side:P.x>0?-1:1};
+  G.glitch=1;G.shake=Math.max(G.shake,0.7);haptic([80,40,160]);sfx.dying();
 }
 function killWing(w){
   if(!w.alive)return;w.alive=false;w.m.root.visible=false;explode(w.m.root.position,1.6);
@@ -1020,7 +1029,17 @@ function playerInput(){
 function updPlayer(dt){
   const fire=playerInput();
   P.ps=P.s;
-  if(P.dead){P.speed=lerp(P.speed,20,damp(1,dt));P.s+=P.speed*dt;return}
+  if(P.dead){const d=G.dead;
+    if(d&&!d.broke){
+      // out of control: still carrying most of its speed, sinking and skidding off whatever it meets
+      P.speed=lerp(P.speed,L.speed*0.6,damp(0.8,dt));P.s+=P.speed*dt;
+      P.vy-=16*dt;P.vx*=Math.exp(-0.5*dt);P.x+=P.vx*dt;P.y+=P.vy*dt;
+      const b=bounds(P.s),sp=ship.root.position;
+      if(P.x<b.x0||P.x>b.x1){P.x=clamp(P.x,b.x0,b.x1);P.vx*=-0.45;spark(sp,14);sfx.scrape();G.shake=Math.max(G.shake,0.5)}
+      if(P.y<b.y0){P.y=b.y0;P.vy=Math.abs(P.vy)*0.4+3;spark(sp,18);sfx.scrape();d.spin*=-0.7;G.shake=Math.max(G.shake,0.6)}
+      if(P.y>b.y1){P.y=b.y1;P.vy=Math.min(P.vy,0)}
+    }else if(d)P.s=Math.max(P.s,-d.focus.z);
+    return}
   let ix=P.ix,iy=P.iy;
   if(P.escape){iy=1;ix=clamp(-P.x/8,-1,1)}
   // momentum: clean flying and skimming close build it, hits and scrapes bleed it off
@@ -1208,11 +1227,16 @@ function updCamera(dt){
   const sp=ship.root.position;
   let tp,tl;
   if(G.win&&G.win.t>2.4){tp=_a.set(sp.x-9,sp.y+5,sp.z-36);tl=_b.set(sp.x*0.5,lerp(sp.y,-D,0.45),lerp(sp.z,-L.portS,0.55))}
-  else if(G.dead){tp=_a.set(camPos.x,camPos.y+dt*2,sp.z+18);tl=_b.copy(sp)}
+  else if(G.dead){
+    // pull back and swing out to the side to watch the wreck go
+    const d=G.dead,f=d.focus,k=smooth((d.t-0.25)/2.4);
+    tp=_a.set(f.x+d.side*7.5*k,f.y+2.7+4.5*k,f.z+G.camBack+14*k);
+    if(-f.z>=L.trenchStart&&tp.y<0)tp.x=clamp(tp.x,-HW+1.5,HW-1.5);
+    tl=_b.copy(f)}
   else{tp=_a.set(P.x*0.78,P.y+2.7-0.5*G.spd,sp.z+G.camBack+1.4*G.spd);tl=_b.set(P.x*0.9,P.y+0.4,sp.z-42)}
   const k=G.win&&G.win.t>2.4?damp(2.2,dt):damp(9,dt);
   const fz=camPos.z,lz=camLook.z;camPos.lerp(tp,k);camLook.lerp(tl,k);
-  if(!G.win&&!G.dead){camPos.z=tp.z;camLook.z=tl.z}else{camPos.z=fz+(tp.z-fz)*k-(P.speed*dt)*(1-k);camLook.z=lz+(tl.z-lz)*k-(P.speed*dt)*(1-k)}
+  if(!G.win){camPos.z=tp.z;camLook.z=tl.z}else{camPos.z=fz+(tp.z-fz)*k-(P.speed*dt)*(1-k);camLook.z=lz+(tl.z-lz)*k-(P.speed*dt)*(1-k)}
   if(G.snap){camPos.copy(tp);camLook.copy(tl);G.snap=false}
   camera.position.copy(camPos);
   const sh=REDUCED?G.shake*0.3:G.shake;
@@ -1245,6 +1269,7 @@ function updShields(dt){
 function updShipVis(dt){
   updShields(dt);
   const r=ship.root;r.position.set(P.x,P.y,-P.s);
+  if(P.dead){if(G.dead&&!G.dead.broke){ship.body.rotation.set(G.dead.pitch,G.dead.yaw,G.dead.roll);for(const f of ship.fl)f.visible=Math.random()<0.3}return}
   ship.body.rotation.z=lerp(ship.body.rotation.z,clamp(-P.vx/30*0.85,-1.15,1.15),damp(10,dt));
   ship.body.rotation.x=lerp(ship.body.rotation.x,P.vy/30*0.32,damp(10,dt));
   ship.body.rotation.y=-P.vx*0.006;
@@ -1254,6 +1279,104 @@ function updShipVis(dt){
     for(const s of [-1,1]){const p=ship.model.localToWorld(_a.set(s*0.95,-0.05,-2.3));fx.emit(p.x,p.y,p.z,rand(-.5,.5),rand(-.5,.5),0,1,.55,.22,0.75,0.2,0.16,0)}
     if(P.hull<HULLMAX*0.35&&!L.demo&&Math.random()<0.5){const p=r.position;smoke.emit(p.x+rand(-.5,.5),p.y+0.3,p.z+1,rand(-1,1),rand(1,3),rand(2,6),.1,.09,.08,0.8,3.5,1.1,0.5,0.75)}
   }
+}
+
+// ---------- wreck: your ship comes apart into its real pieces, which tumble and burn
+function shipParts(){
+  const bone=[.84,.8,.7],och=[.88,.52,.12],dk=[.15,.16,.15],gry=[.56,.57,.54],out=[];
+  const core=new MB();core.box(0.8,0.6,3.6,bone,[0,0,0]);
+  const nose=new THREE.CylinderGeometry(0,0.5,1.7,4,1);nose.rotateY(PI/4);core.add(nose,bone,[0,0,2.65],X90);
+  core.box(0.84,0.64,0.32,och,[0,0,1.15]);core.box(0.84,0.64,0.16,och,[0,0,1.6]);core.box(0.52,0.34,1.1,dk,[0,0.42,0.55]);
+  core.box(0.5,0.22,2.2,gry,[0,-0.38,-0.2]);core.box(0.3,0.05,0.2,[1,.7,.3],[0,0.6,0.95],null,true);out.push([core,1.6]);
+  const fin=new MB();fin.box(0.12,0.95,1.3,och,[0,0.72,-1.25],[0.35,0,0]);out.push([fin,0.5]);
+  for(const s of [-1,1]){
+    const eng=new MB();eng.cyl(0.32,0.34,2.8,8,gry,[s*0.95,-0.05,-0.35],X90);eng.cyl(0.36,0.27,0.45,8,dk,[s*0.95,-0.05,-1.95],X90);
+    eng.cyl(0.24,0.24,0.06,10,[1,.62,.28],[s*0.95,-0.05,-2.19],X90,true);out.push([eng,1]);
+    const wing=new MB();wing.box(1.9,0.1,1.35,bone,[s*2.0,-0.12,-0.45],[0,0,s*-0.1]);wing.box(0.42,0.13,1.38,och,[s*2.72,-0.2,-0.45],[0,0,s*-0.1]);
+    wing.cyl(0.07,0.07,2.1,6,dk,[s*2.95,-0.22,0.6],X90);wing.box(0.24,0.24,0.7,gry,[s*2.95,-0.22,-0.25]);
+    wing.box(0.08,0.08,0.08,s<0?[1,.2,.15]:[.3,1,.45],[s*3.0,-0.2,-0.9],null,true);out.push([wing,0.8]);
+  }
+  return out.map(([m,size])=>{const b=m.build();b.geo.computeBoundingBox();const c=b.geo.boundingBox.getCenter(new V3());
+    b.geo.translate(-c.x,-c.y,-c.z);if(b.glow)b.glow.translate(-c.x,-c.y,-c.z);return{geo:b.geo,glow:b.glow,c,size}});
+}
+const debris=[];
+{
+  for(const pt of shipParts()){const g=new THREE.Group();g.add(new THREE.Mesh(pt.geo,hullMat));if(pt.glow)g.add(new THREE.Mesh(pt.glow,glowMat));
+    g.scale.setScalar(0.9);g.visible=false;scene.add(g);debris.push({g,pt,size:pt.size,v:new V3(),ax:new V3(),rate:0,on:false,burn:0,hits:0})}
+  const cols=[[.84,.8,.7],[.56,.57,.54],[.88,.52,.12],[.2,.2,.2]];
+  for(let i=0;i<14;i++){const geo=tint(boxGeo(rand(.25,.75),rand(.05,.16),rand(.3,1),4,Math.random(),Math.random()),cols[i%4],false);
+    const g=new THREE.Mesh(geo,hullMat);g.visible=false;scene.add(g);debris.push({g,pt:null,size:0.3,v:new V3(),ax:new V3(),rate:0,on:false,burn:0,hits:0})}
+}
+function breakUp(){
+  const d=G.dead,core=debris[0];d.broke=true;ship.root.visible=false;
+  ship.root.updateMatrixWorld(true);const q=ship.model.getWorldQuaternion(new THREE.Quaternion());
+  const c0=ship.root.position.clone(),base=new V3(P.vx*0.6,P.vy*0.6,-P.speed);
+  for(const b of debris){
+    b.on=true;b.g.visible=true;b.hits=0;
+    if(b.pt){
+      ship.model.localToWorld(b.g.position.copy(b.pt.c));b.g.quaternion.copy(q);
+      const out=_b.subVectors(b.g.position,c0);if(out.lengthSq()<0.01)out.set(rand(-1,1),1,0);out.normalize();
+      const isCore=b===core;b.v.copy(base).addScaledVector(out,isCore?3:rand(10,20));b.v.y+=rand(2,8);b.v.z*=isCore?0.92:rand(0.6,0.85);
+      b.burn=isCore?9:rand(1.5,4);b.rate=rand(3,9)*(isCore?0.6:1);
+    }else{
+      b.g.position.copy(c0).add(_a.set(rand(-1.5,1.5),rand(-.5,.5),rand(-1.5,1.5)));b.g.quaternion.set(0,0,0,1);
+      b.v.copy(base).add(_a.set(rand(-1,1),rand(-0.3,1),rand(-1,1)).normalize().multiplyScalar(rand(15,35)));b.v.z*=rand(0.5,0.9);
+      b.burn=chance(.5)?rand(0.4,1.2):0;b.rate=rand(6,16);
+    }
+    b.ax.set(rand(-1,1),rand(-1,1),rand(-1,1)).normalize();
+  }
+  explode(c0,1.5,base);spark(c0,50,[1,.85,.5]);
+  G.flash=Math.max(G.flash,0.4);G.shake=Math.max(G.shake,1.4);G.glitch=1;G.hurt=1;
+  if(!REDUCED)G.ts=0.28;sfx.wreck();haptic([120,40,220]);
+}
+function impact(b){
+  if(b.hits>2)return;b.hits++;
+  spark(b.g.position,b.pt?14:5,[1,.8,.45]);if(b.pt&&b.hits<3)explode(b.g.position,0.4);
+}
+const _wq=new THREE.Quaternion();
+function updWreck(dt){
+  const d=G.dead,inT=s=>!L.demo&&s>=L.trenchStart;
+  if(!d.broke){
+    // rolling and burning, with small blasts popping off the airframe
+    d.roll+=d.spin*dt;d.pitch=Math.max(-0.8,d.pitch-dt*0.6);d.yaw+=d.spin*0.08*dt;d.focus.copy(ship.root.position);
+    const p=ship.root.position;
+    for(let i=0;i<3;i++)fx.emit(p.x+rand(-.6,.6),p.y+rand(-.3,.3),p.z+rand(-.6,.6),rand(-3,3),rand(-1,3),-P.speed*0.4+rand(-4,4),1,rand(.5,.75),.25,rand(1.4,2.4),0.4,rand(.25,.45),1);
+    smoke.emit(p.x,p.y+0.3,p.z+0.5,rand(-1,1),rand(1,3),rand(-2,2),.1,.09,.08,1.2,5,rand(1.4,2.2),0.6,0.85);
+    d.pop-=dt;if(d.pop<=0){d.pop=rand(0.12,0.24);explode(_a.copy(p).add(_b.set(rand(-1.5,1.5),rand(-.4,.6),rand(-1.5,1.5))),0.35,_c.set(P.vx,P.vy,-P.speed))}
+    if(d.t>0.8)breakUp();
+    return;
+  }
+  for(const b of debris){
+    if(!b.on)continue;const p=b.g.position;
+    b.v.y-=11*dt;b.v.multiplyScalar(Math.exp(-0.45*dt));p.addScaledVector(b.v,dt);
+    _wq.setFromAxisAngle(b.ax,b.rate*dt);b.g.quaternion.premultiply(_wq);
+    const tr=inT(-p.z),floor=tr&&Math.abs(p.x)<HW&&p.y<0.5?-D+0.35*b.size+0.15:0.2;
+    if(tr&&p.y<0&&Math.abs(p.x)>HW-0.4){p.x=Math.sign(p.x)*(HW-0.4);b.v.x*=-0.4;impact(b)}
+    if(p.y<floor){p.y=floor;if(b.v.y<-4)impact(b);b.v.y=Math.abs(b.v.y)*0.3;b.v.x*=0.75;b.v.z*=0.8;b.rate*=0.7}
+    if(tr&&inObstacle(p)){
+      // the fuselage blows up against whatever it hits and burns there; other pieces glance off
+      if(b===debris[0]){coreBlast(d,true);continue}
+      p.addScaledVector(b.v,-dt);b.v.z=Math.abs(b.v.z)*0.25;b.v.x+=rand(-8,8);b.v.y+=rand(2,9);b.rate+=rand(2,6);impact(b);
+      if(!b.pt){b.on=false;b.g.visible=false}continue}
+    if(b.burn>0){b.burn-=dt;const k=b.size;
+      fx.emit(p.x,p.y,p.z,b.v.x*0.3+rand(-2,2),b.v.y*0.3+rand(0,3),b.v.z*0.3,1,rand(.5,.75),.25,1.4*k+0.4,0.3,rand(.2,.4),1);
+      if(chance(0.6))smoke.emit(p.x,p.y,p.z,rand(-1,1),rand(1,3),rand(-1,1),.09,.08,.07,0.8*k+0.4,3*k+2,rand(1.2,2.2),0.6,0.8)}
+  }
+  // the camera rides the fuselage until secondary blasts finish it off
+  const core=debris[0];
+  if(core.on){d.focus.lerp(core.g.position,damp(8,dt));
+    if(d.t>1.8&&!d.b1){d.b1=true;explode(core.g.position,0.9,core.v);core.rate+=4;core.v.y+=4}
+    if(d.t>3)coreBlast(d,false);
+  }
+  // wreckage left burning where the fuselage struck
+  if(d.fireAt){const f=d.fireAt;fx.emit(f.x+rand(-1.5,1.5),f.y+rand(-1,1),f.z+rand(0,2),rand(-2,2),rand(4,10),rand(0,3),1,rand(.5,.75),.25,rand(1.6,3),0.5,rand(.3,.6),1);
+    if(chance(.5))smoke.emit(f.x+rand(-1,1),f.y+1,f.z+rand(0,2),rand(-1,1),rand(3,6),rand(0,2),.09,.08,.07,2,8,rand(1.6,2.6),0.5,0.8)}
+}
+function coreBlast(d,struck){
+  const core=debris[0];if(d.b2)return;d.b2=true;const p=core.g.position;
+  explode(p,1.7,struck?null:core.v);spark(p,40,[1,.85,.5]);G.shake=Math.max(G.shake,1.1);G.flash=Math.max(G.flash,0.25);
+  if(struck){d.fireAt=p.clone();d.fireAt.z+=1.5;d.focus.copy(p)}
+  core.on=false;core.g.visible=false;
 }
 
 // ---------- aim assist
@@ -1308,7 +1431,7 @@ function simulate(dt){
     if(w.big){w.ring+=dt;const s=10+w.ring*420;ringMesh.scale.set(s,s,1);ringMesh.material.opacity=Math.max(0,1-w.ring/2.4)}
     if(w.t>7.4&&!w.done){w.done=true;sortieDone(true)}
   }
-  if(G.dead){G.dead.t+=dt;if(G.dead.t>2.8&&!G.dead.done){G.dead.done=true;sortieDone(false)}}
+  if(G.dead){G.dead.t+=dt;updWreck(dt);if(G.dead.t>4.3&&!G.dead.done){G.dead.done=true;sortieDone(false)}}
 }
 function onPhase(ph,old){
   if(L.demo)return;
@@ -1512,6 +1635,7 @@ function resetWorld(){
   for(const e of enemies)despawn(e);for(const t of turrets){t.on=false;t.g.visible=false}
   for(const b of bolts)b.on=false;clearObstacles();flak.length=0;fx.clear();smoke.clear();
   torp=null;torpMesh.visible=false;ringMesh.visible=false;portG.visible=false;
+  for(const b of debris){b.on=false;b.g.visible=false}for(const f of ship.fl)f.visible=true;G.ts=1;
   G.win=null;G.dead=null;G.freeze=false;G.popups.length=0;G.hurt=G.glitch=G.flash=G.shake=0;G.phase='';
   $('banner').classList.remove('on');
 }
@@ -1611,6 +1735,8 @@ function frame(now){
   requestAnimationFrame(frame);
   let dt=Math.min(0.05,(now-last)/1000);last=now;
   if(G.state==='paused'){render(0);return}
+  // time scale: dips into slow motion when your ship breaks apart, then eases back
+  if(G.ts<1){const k=G.ts;G.ts=Math.min(1,G.ts+dt*0.9);dt*=k}
   G.time+=dt;pollPad();
   if(G.state==='play'||G.state==='title'||G.state==='result')simulate(dt);
   fx.update(dt);smoke.update(dt);
@@ -1645,7 +1771,7 @@ $('loading').style.display='none';$('goBtn').disabled=false;
 requestAnimationFrame(frame);
 
 if(SHOT){
-  window.GR={G,P,camera,ship,sfx,A,L:()=>L,inp,fireTorp,tgtState,obstacles,turrets,startRun,startSortie,setState,WING,enemies,spawnChasers,spawnWave,explode,
+  window.GR={G,P,camera,ship,sfx,A,L:()=>L,inp,fireTorp,tgtState,obstacles,turrets,startRun,startSortie,setState,WING,enemies,spawnChasers,spawnWave,explode,die,debris,
     jump(s){P.s=s;resetSegs(s);resetSpawner();SP.obs=Math.max(SP.obs,s+100);SP.tur=s+60;SP.tower=s+60;SP.flak=s+60;SP.head=s+300;for(const e of L.events)if(e.s<s)e.done=true;G.snap=true;},
     hideUI(){document.querySelectorAll('.scr,#hud,#hc').forEach(e=>e.style.display='none')}};
 }
