@@ -456,7 +456,7 @@ class PSys{
     this.ap.needsUpdate=this.ac.needsUpdate=this.as.needsUpdate=this.aa.needsUpdate=true;
   }
 }
-const fx=new PSys(1400,true), smoke=new PSys(500,false);
+const fx=new PSys(2000,true), smoke=new PSys(700,false);
 
 // dust for speed: each mote is drawn as a streak whose length grows with airspeed
 const dust=(()=>{const n=300,p=new Float32Array(n*3),v=new Float32Array(n*6);for(let i=0;i<n;i++){p[i*3]=rand(-30,30);p[i*3+1]=rand(-33,25);p[i*3+2]=rand(-150,0)}
@@ -785,7 +785,7 @@ function spawnEnemy(o){
 }
 function despawn(e){e.on=false;e.g.visible=false;if(e.tgt>=0&&WING[e.tgt].hunted===enemies.indexOf(e))WING[e.tgt].hunted=-1}
 function killEnemy(e,byP){
-  explode(e.g.position,1.3,e.vel);
+  wreckEnemy(e);
   if(byP){
     G.stats.kills++;addScore(200,e.g.position);
     if(e.mode==='hunt'&&WING[e.tgt].alive){const w=WING[e.tgt];G.stats.saves++;addScore(500,w.m.root.position,'SAVED ');}
@@ -1213,7 +1213,7 @@ function updEnemies(dt){
     }
     if(e.mode!=='head'&&inT&&!P.escape){e.x=clamp(e.x,tb.x0,tb.x1);e.y=clamp(e.y,TB.y0+1,TB.y1-0.5)}
     if(inT&&e.mode==='head'){for(const o of obstacles){const dz=(-o.s)-e.z;if(o.tower||dz<0||dz>60)continue;e.bx+=(o.safe.x-e.bx)*damp(3,dt);e.by+=(o.safe.y-e.by)*damp(3,dt);e.wa=Math.max(1,e.wa-dt*4);break}}
-    _a.set(e.x,e.y,e.z);if(inT&&inObstacle(_a)){const tail=e.mode==='tail';explode(_a,1.2,e.vel);if(tail&&!L.demo){addScore(150,_a,'CRASHED ');G.stats.kills++}despawn(e);continue}
+    _a.set(e.x,e.y,e.z);if(inT&&inObstacle(_a)){const tail=e.mode==='tail';wreckEnemy(e);if(tail&&!L.demo){addScore(150,_a,'CRASHED ');G.stats.kills++}despawn(e);continue}
     if(dt>0)e.vel.set((e.x-px)/dt,(e.y-py)/dt,(e.z-pz)/dt);
     e.g.position.set(e.x,e.y,e.z);
     e.g.rotation.y=face?PI:0;e.g.rotation.z=clamp((face?1:-1)*-(e.x-px)/Math.max(dt,1e-3)*0.03,-0.9,0.9);
@@ -1314,21 +1314,44 @@ function shipParts(){
     wing.cyl(0.07,0.07,2.1,6,dk,[s*2.95,-0.22,0.6],X90);wing.box(0.24,0.24,0.7,gry,[s*2.95,-0.22,-0.25]);
     wing.box(0.08,0.08,0.08,s<0?[1,.2,.15]:[.3,1,.45],[s*3.0,-0.2,-0.9],null,true);out.push([wing,0.8]);
   }
+  return centreParts(out);
+}
+// the interceptor's parts: the pod (with its eye and engine glow), both wing panels and both struts
+function shrikeParts(){
+  const gm=[.33,.34,.36],dk=[.12,.12,.13],out=[];
+  const core=new MB();core.add(new THREE.IcosahedronGeometry(0.9,0),gm,[0,0,0],null,[1,0.75,1.35]);
+  core.add(new THREE.SphereGeometry(0.3,8,6),[1,.12,.08],[0,0.05,1.18],null,null,true);core.box(0.6,0.34,0.1,[.6,1,.7],[0,0,-1.26],null,true);out.push([core,1.2]);
+  for(const s of [-1,1]){
+    const wing=new MB();wing.box(0.14,1.6,3.9,dk,[s*1.3,0,0.45],[0,s*-0.32,0]);wing.box(0.16,0.3,0.5,[1,.28,.12],[s*0.72,0,2.25],[0,s*-0.32,0],true);out.push([wing,0.8]);
+    const strut=new MB();strut.box(1.2,0.2,0.5,gm,[s*0.8,0,-0.25]);out.push([strut,0.4]);
+  }
+  return centreParts(out);
+}
+function centreParts(out){
   return out.map(([m,size])=>{const b=m.build();b.geo.computeBoundingBox();const c=b.geo.boundingBox.getCenter(new V3());
     b.geo.translate(-c.x,-c.y,-c.z);if(b.glow)b.glow.translate(-c.x,-c.y,-c.z);return{geo:b.geo,glow:b.glow,c,size}});
 }
-// a wreck set: one ship's worth of parts and shards. Yours has more shards; each wingman has its own set
+// a wreck set: one ship's worth of parts and shards. Yours has more shards; each wingman has its own set,
+// and interceptors share a small pool that is reused oldest-first
 const PARTS=shipParts(),SHARD_COL=[[.84,.8,.7],[.56,.57,.54],[.88,.52,.12],[.2,.2,.2]];
-function makeWreck(nShards,player){
-  const w={pieces:[],on:false,t:0,b1:false,b2:false,fireAt:null,player,drag:player?0.45:0.15};
-  for(const pt of PARTS){const g=new THREE.Group();g.add(new THREE.Mesh(pt.geo,hullMat));if(pt.glow)g.add(new THREE.Mesh(pt.glow,glowMat));
-    g.scale.setScalar(0.9);g.visible=false;scene.add(g);w.pieces.push({g,pt,size:pt.size,v:new V3(),ax:new V3(),rate:0,on:false,burn:0,hits:0})}
-  for(let i=0;i<nShards;i++){const geo=tint(boxGeo(rand(.25,.75),rand(.05,.16),rand(.3,1),4,Math.random(),Math.random()),SHARD_COL[i%4],false);
+const S_PARTS=shrikeParts(),S_SHARD_COL=[[.33,.34,.36],[.12,.12,.13],[.33,.34,.36],[.5,.16,.1]];
+const WRECK_FRIEND={drag:0.15,tb1:1,tb2:2.2,burnK:1,boom:1.3,core:1.4,scale:0.9},WRECK_FOE={drag:0.3,tb1:0.5,tb2:1.1,burnK:0.4,boom:1.2,core:1.1,scale:1,small:true};
+function makeWreck(nShards,player,o=WRECK_FRIEND,parts=PARTS,cols=SHARD_COL){
+  const w={pieces:[],on:false,t:0,b1:false,b2:false,fireAt:null,player,...o};if(player)w.drag=0.45;
+  for(const pt of parts){const g=new THREE.Group();g.add(new THREE.Mesh(pt.geo,hullMat));if(pt.glow)g.add(new THREE.Mesh(pt.glow,glowMat));
+    g.scale.setScalar(w.scale);g.visible=false;scene.add(g);w.pieces.push({g,pt,size:pt.size,v:new V3(),ax:new V3(),rate:0,on:false,burn:0,hits:0})}
+  for(let i=0;i<nShards;i++){const geo=tint(boxGeo(rand(.25,.75),rand(.05,.16),rand(.3,1),4,Math.random(),Math.random()),cols[i%4],false);
     const g=new THREE.Mesh(geo,hullMat);g.visible=false;scene.add(g);w.pieces.push({g,pt:null,size:0.3,v:new V3(),ax:new V3(),rate:0,on:false,burn:0,hits:0})}
   w.core=w.pieces[0];return w;
 }
 const pWreck=makeWreck(14,true),wrecks=[pWreck];
 for(const wg of WING){wg.wreck=makeWreck(6,false);wrecks.push(wg.wreck)}
+const foeWrecks=[];for(let i=0;i<6;i++){const w=makeWreck(4,false,WRECK_FOE,S_PARTS,S_SHARD_COL);foeWrecks.push(w);wrecks.push(w)}
+// an interceptor blown apart: its pod, wings and struts carry its velocity and tumble away
+function wreckEnemy(e){
+  let w=foeWrecks.find(w=>!w.on);if(!w){w=foeWrecks[0];for(const f of foeWrecks)if(f.t>w.t)w=f;for(const b of w.pieces){b.on=false;b.g.visible=false}}
+  e.g.updateMatrixWorld(true);breakApart(w,{root:e.g,model:e.g},_d.copy(e.vel));
+}
 function clearWrecks(){for(const w of wrecks){w.on=false;w.fireAt=null;for(const b of w.pieces){b.on=false;b.g.visible=false}}}
 // blow a ship (ship.root / ship.model) apart into its wreck set, everything carrying the base velocity
 function breakApart(w,sh,base){
@@ -1340,24 +1363,24 @@ function breakApart(w,sh,base){
       sh.model.localToWorld(b.g.position.copy(b.pt.c));b.g.quaternion.copy(q);
       const out=_b.subVectors(b.g.position,c0);if(out.lengthSq()<0.01)out.set(rand(-1,1),1,0);out.normalize();
       const isCore=b===w.core;b.v.copy(base).addScaledVector(out,isCore?3:rand(10,20));b.v.y+=rand(2,8);b.v.z*=isCore?0.92:rand(0.6,0.85);
-      b.burn=isCore?9:rand(1.5,4);b.rate=rand(3,9)*(isCore?0.6:1);
+      b.burn=(isCore?9:rand(1.5,4))*w.burnK;b.rate=rand(3,9)*(isCore?0.6:1);
     }else{
       b.g.position.copy(c0).add(_a.set(rand(-1.5,1.5),rand(-.5,.5),rand(-1.5,1.5)));b.g.quaternion.set(0,0,0,1);
       b.v.copy(base).add(_a.set(rand(-1,1),rand(-0.3,1),rand(-1,1)).normalize().multiplyScalar(rand(15,35)));b.v.z*=rand(0.5,0.9);
-      b.burn=chance(.5)?rand(0.4,1.2):0;b.rate=rand(6,16);
+      b.burn=chance(.5)?rand(0.4,1.2)*w.burnK:0;b.rate=rand(6,16);
     }
     b.ax.set(rand(-1,1),rand(-1,1),rand(-1,1)).normalize();
   }
-  explode(c0,w.player?1.5:1.3,base);spark(c0,w.player?50:30,[1,.85,.5]);
+  explode(c0,w.player?1.5:w.boom,base);spark(c0,w.player?50:w.small?18:30,[1,.85,.5]);
 }
 function breakUp(){
   G.dead.broke=true;breakApart(pWreck,ship,new V3(P.vx*0.6,P.vy*0.6,-P.speed));
   G.flash=Math.max(G.flash,0.4);G.shake=Math.max(G.shake,1.4);G.glitch=1;G.hurt=1;
   if(!REDUCED)G.ts=0.28;sfx.wreck();haptic([120,40,220]);
 }
-function impact(b){
+function impact(b,w){
   if(b.hits>2)return;b.hits++;
-  spark(b.g.position,b.pt?14:5,[1,.8,.45]);if(b.pt&&b.hits<3)explode(b.g.position,0.4);
+  spark(b.g.position,b.pt?14:5,[1,.8,.45]);if(b.pt&&b.hits<3&&!w.small)explode(b.g.position,0.4);
 }
 // a ship out of control before it breaks up: fire, smoke and small blasts popping off it (p = position, vel = its world velocity)
 function burnAndPop(st,p,vel,dt){
@@ -1389,12 +1412,12 @@ function updWrecks(dt){
       b.v.y-=11*dt;b.v.multiplyScalar(Math.exp(-w.drag*dt));p.addScaledVector(b.v,dt);
       _wq.setFromAxisAngle(b.ax,b.rate*dt);b.g.quaternion.premultiply(_wq);
       const tr=inT(-p.z),floor=tr&&Math.abs(p.x)<HW&&p.y<0.5?-D+0.35*b.size+0.15:0.2;
-      if(tr&&p.y<0&&Math.abs(p.x)>HW-0.4){p.x=Math.sign(p.x)*(HW-0.4);b.v.x*=-0.4;impact(b)}
-      if(p.y<floor){p.y=floor;if(b.v.y<-4)impact(b);b.v.y=Math.abs(b.v.y)*0.3;b.v.x*=0.75;b.v.z*=0.8;b.rate*=0.7}
+      if(tr&&p.y<0&&Math.abs(p.x)>HW-0.4){p.x=Math.sign(p.x)*(HW-0.4);b.v.x*=-0.4;impact(b,w)}
+      if(p.y<floor){p.y=floor;if(b.v.y<-4)impact(b,w);b.v.y=Math.abs(b.v.y)*0.3;b.v.x*=0.75;b.v.z*=0.8;b.rate*=0.7}
       if(tr&&inObstacle(p)){
         // the fuselage blows up against whatever it hits and burns there; other pieces glance off
         if(b===w.core){coreBlast(w,true);continue}
-        p.addScaledVector(b.v,-dt);b.v.z=Math.abs(b.v.z)*0.25;b.v.x+=rand(-8,8);b.v.y+=rand(2,9);b.rate+=rand(2,6);impact(b);
+        p.addScaledVector(b.v,-dt);b.v.z=Math.abs(b.v.z)*0.25;b.v.x+=rand(-8,8);b.v.y+=rand(2,9);b.rate+=rand(2,6);impact(b,w);
         if(!b.pt){b.on=false;b.g.visible=false}continue}
       if(b.burn>0){b.burn-=dt;const k=b.size;
         fx.emit(p.x,p.y,p.z,b.v.x*0.3+rand(-2,2),b.v.y*0.3+rand(0,3),b.v.z*0.3,1,rand(.5,.75),.25,1.4*k+0.4,0.3,rand(.2,.4),1);
@@ -1403,8 +1426,8 @@ function updWrecks(dt){
     // secondary blasts tear the fuselage apart
     const core=w.core;
     if(core.on){
-      if(w.t>1&&!w.b1){w.b1=true;explode(core.g.position,0.9,core.v);core.rate+=4;core.v.y+=4}
-      if(w.t>2.2)coreBlast(w,false);
+      if(w.t>w.tb1&&!w.b1){w.b1=true;explode(core.g.position,w.small?0.6:0.9,core.v);core.rate+=4;core.v.y+=4}
+      if(w.t>w.tb2)coreBlast(w,false);
     }
     // wreckage left burning where the fuselage struck
     if(w.fireAt){const f=w.fireAt;
@@ -1416,7 +1439,7 @@ function updWrecks(dt){
 }
 function coreBlast(w,struck){
   const core=w.core;if(w.b2)return;w.b2=true;const p=core.g.position;
-  explode(p,w.player?1.7:1.4,struck?null:core.v);spark(p,40,[1,.85,.5]);
+  explode(p,w.player?1.7:w.core,struck?null:core.v);spark(p,w.small?20:40,[1,.85,.5]);
   if(struck){w.fireAt=p.clone();w.fireAt.z+=1.5}
   if(w.player){G.shake=Math.max(G.shake,1.1);G.flash=Math.max(G.flash,0.25);if(struck)G.dead.focus.copy(p)}
   core.on=false;core.g.visible=false;
@@ -1814,7 +1837,7 @@ $('loading').style.display='none';$('goBtn').disabled=false;
 requestAnimationFrame(frame);
 
 if(SHOT){
-  window.GR={G,P,camera,ship,sfx,A,L:()=>L,inp,fireTorp,tgtState,obstacles,turrets,startRun,startSortie,setState,WING,enemies,spawnChasers,spawnWave,explode,die,wrecks,killWing,
+  window.GR={G,P,camera,ship,sfx,A,L:()=>L,inp,fireTorp,tgtState,obstacles,turrets,startRun,startSortie,setState,WING,enemies,spawnChasers,spawnWave,explode,die,wrecks,killWing,killEnemy,
     jump(s){P.s=s;resetSegs(s);resetSpawner();SP.obs=Math.max(SP.obs,s+100);SP.tur=s+60;SP.tower=s+60;SP.flak=s+60;SP.head=s+300;for(const e of L.events)if(e.s<s)e.done=true;G.snap=true;},
     hideUI(){document.querySelectorAll('.scr,#hud,#hc').forEach(e=>e.style.display='none')}};
 }
