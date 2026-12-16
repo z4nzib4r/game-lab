@@ -31,6 +31,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 button{font-family:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.arcx{display:inline-block;margin-top:14px;padding:8px 4px;color:inherit;opacity:.72;font-size:14px;font-weight:600;text-decoration:none}.arcx:hover,.arcx:focus-visible{opacity:1;text-decoration:underline}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -139,6 +140,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
     <p>Six huge dishes, one very hungry mouth. Hold to sink your teeth in, chew it slow, swallow, repeat.</p>
     <button class="cta" id="startBtn">Start eating</button>
     <div class="keys"><span>Drag · turn food</span><span>Space · bite</span><span>C · chew</span><span>S · swallow</span><span>D · dip in sauce</span></div>
+    <a class="arcx" href="../../">← Exit to arcade</a>
   </div>
 </div>
 <div class="overlay hide" id="menu">
@@ -154,6 +156,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
     <h3>Sound hooks</h3>
     <p class="note">Built-in sounds play out of the box. To use your own, put audio files next to this page (for example in an <code>sfx/</code> folder) and list them in <code>SOUND_BANK</code> at the top of the script; a file replaces the built-in sound for that event, e.g. <code>'bite_snap.crispy': ['sfx/chicken_bite1.mp3']</code>. Turn on “Show sound event names” to see which event fires when.</p>
     <div class="row"><button id="wipeBtn">Wipe face</button><button id="closeMenu">Back to eating</button></div>
+    <a class="arcx" href="../../">← Exit to arcade</a>
   </div>
 </div>
 <div class="overlay hide" id="end">
