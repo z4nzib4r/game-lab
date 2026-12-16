@@ -20,7 +20,7 @@ Small browser game prototypes from [Reid Software](https://reidsoftware.com). Ea
 | Seeing Each Other Clearly | [`games/seeing-each-other`](games/seeing-each-other) | Couples reflection quiz on narcissistic traits: rate yourself and each other, then compare |
 | Toadville | [`games/toadville`](games/toadville) | Traversal slice from *We Are The Toadnauts* |
 
-`index.html` at the root is the Reid Software Arcade: an isometric three.js arcade room where each game is a cabinet. Walk up to one (arrow keys, or click/tap) and press start to play it full screen in the page. The snack bar holds the about blurb, contact links and a tip jar. Without JavaScript the page shows a plain list of links.
+`index.html` at the root is the Reid Software Arcade: an isometric three.js arcade room where each game is a cabinet. Walk up to one (arrow keys, or click/tap) and press start to play it full screen in the page. The snack bar holds the about blurb, contact links and a tip jar. The player avatar is chosen from `AVATARS` in the script (Gummy, the jelly cube, by default); add `?avatar=<id>` to the URL to try another (`bolt`, `token`, `tube`, `cadet`, `cat`, `stick`). Without JavaScript the page shows a plain list of links.
 
 ## Run locally
 
