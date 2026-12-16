@@ -9,8 +9,8 @@
 <meta property="og:site_name" content="Reid Software Arcade">
 <meta property="og:title" content="Reid Software Arcade">
 <meta property="og:description" content="Quick browser game prototypes from Reid Software. Walk the arcade floor, pick a cabinet and play, nothing to install.">
-<meta property="og:url" content="https://lab.reidsoftware.com/">
-<meta property="og:image" content="https://lab.reidsoftware.com/og.jpg">
+<meta property="og:url" content="https://arcade.reidsoftware.com/">
+<meta property="og:image" content="https://arcade.reidsoftware.com/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -230,7 +230,7 @@ const ABOUT = {
   donate: { label: 'Buy me a coffee', url: 'https://buymeacoffee.com/jacobtreid' },
 };
 const BAR = 99; // "cabinet index" used for the snack bar
-const SITE = 'https://lab.reidsoftware.com';
+const SITE = 'https://arcade.reidsoftware.com';
 // On the real domain (or localhost) games load in an iframe; anywhere else the game layer shows a preview with a link.
 const EMBED = /(^|\.)reidsoftware\.com$/.test(location.hostname) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const gameUrl = g => (EMBED ? '' : SITE) + '/games/' + g.slug + '/';
@@ -757,7 +757,7 @@ function startGame(i) {
     f.onload = () => { try { if (f.contentWindow.location.pathname === '/') { exitGame(); closeBooth(); } } catch (e) {} };
     body.append(f); setTimeout(() => f.focus(), 50);
   } else {
-    body.innerHTML = '<div id="preview"><div class="in"><canvas width="640" height="480"></canvas><p>Preview mode. On lab.reidsoftware.com this layer loads <code></code> right here, full screen.</p><a target="_blank" rel="noopener">Play it now in a new tab</a></div></div>';
+    body.innerHTML = '<div id="preview"><div class="in"><canvas width="640" height="480"></canvas><p>Preview mode. On arcade.reidsoftware.com this layer loads <code></code> right here, full screen.</p><a target="_blank" rel="noopener">Play it now in a new tab</a></div></div>';
     drawCard(body.querySelector('canvas').getContext('2d'), g); body.querySelector('code').textContent = '/games/' + g.slug + '/'; body.querySelector('a').href = gameUrl(g);
   }
   booth.hidden = true; gameEl.hidden = false;
