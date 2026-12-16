@@ -20,6 +20,12 @@ Small browser game prototypes from [Reid Software](https://reidsoftware.com). Ea
 
 `index.html` at the root is the Reid Software Arcade: an isometric three.js arcade room where each game is a cabinet. Walk up to one (arrow keys, or click/tap) and press start to play it full screen in the page. The game marked `featured: true` in `GAMES` (Nukeshot) skips the wall rows and stands on a showpiece stage in the middle of the floor: a bigger cabinet on a hazard-striped stage with chaser bulbs, spinning warning beacons, and a hologram solar system above it where planets lob nukes at each other. The snack bar holds the about blurb, contact links and a tip jar. The player avatar is chosen from `AVATARS` in the script (Gummy, the jelly cube, by default); add `?avatar=<id>` to the URL to try another (`bolt`, `token`, `tube`, `cadet`, `cat`, `stick`). Without JavaScript the page shows a plain list of links.
 
+## Sharing a game
+
+Every game has a share link at `https://arcade.reidsoftware.com/play/<folder>/`. Pasted into a text, Slack, Discord or a social post, it previews with that game's `og.jpg` card, title and description, and it opens the game's cabinet in the arcade. (Pack Rat has no cabinet, so its link goes straight to the game.) While a cabinet is open the arcade's address bar shows that link, so copying the address works, and the booth has a **Share link** button that copies it (or opens the phone's share sheet). Links to `/games/<folder>/` also preview as the game and open it on its own page. Old `/#<folder>` links still open the cabinet, but they preview as the arcade, because link previewers never see the part after `#`.
+
+The `play/` pages are generated from each game's own Open Graph tags by `node tools/share-pages/build.js`. Don't edit them by hand: change the game's tags, then run the script again.
+
 ## Run locally
 
 The games need a web server. Most of them use ES modules, which browsers block on `file://`. From the repo root, run:
@@ -43,7 +49,7 @@ Most games load three.js from a CDN (jsDelivr or cdnjs), pinned to an exact vers
 ## Adding a game
 
 1. Create `games/<new-game>/` with an `index.html`, a `README.md` and a 960×540 `cover.jpg`.
-2. Add a 1200×630 `og.jpg` share card (the game's title art over its scene) and the Open Graph tags in the `<head>`: copy the block from another game and change the title, description, URLs and alt text. Text messages, Slack and social sites use these for the link preview.
+2. Add a 1200×630 `og.jpg` share card (the game's title art over its scene) and the Open Graph tags in the `<head>`: copy the block from another game and change the title, description, URLs and alt text. Text messages, Slack and social sites use these for the link preview. Then run `node tools/share-pages/build.js` from the repo root to make its `play/<new-game>/` share page (after step 4, so the page knows the game has a cabinet).
 3. Add a 960×720 `arcade.jpg` title card for its arcade cabinet and booth: clean key art with the game's title in its own font, and no buttons or instructions (the booth shows the blurb under the screen). Cards are made with `tools/title-cards/`: put a 960×720 art plate in `tools/title-cards/art/<new-game>.jpg` (a screenshot of the game's scene with its UI hidden, or a clean crop of its cover), add an entry for the game to `compose.html`, then run `node render.js <new-game>` from that folder. Keep titles out of the top ~8% of the card, where the cabinet's marquee can hide them in the floor view.
 4. Add it to the `GAMES` list near the top of the script in the root `index.html` (slug, title, one-line tag, three colours and a drawn placeholder `art`), add it to the `<noscript>` list there, and add a row to the table above. The arcade has 14 cabinet spots in `layoutCabinets()`; a 15th game needs a new spot. If it's a headliner, consider refreshing the root `og.jpg` too.
 5. Put an `<a href="../../">← Exit to arcade</a>` link in the game's title screen and its pause or main menu. The arcade has no bar over a playing game: it catches clicks on links back to `/` and closes the game, so this link is the only way out besides Esc.

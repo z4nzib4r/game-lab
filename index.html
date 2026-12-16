@@ -117,6 +117,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offse
 .start span{animation:blink 1.2s steps(2) infinite}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:13px;color:var(--dim)}
 .foot button{background:none;border:0;color:var(--dim);text-decoration:underline;min-height:44px;padding:0 4px}
+.foot div{display:flex;gap:10px}
 .foot kbd{font:9px "Press Start 2P",monospace;color:var(--gold)}
 @media(pointer:coarse){.foot span{display:none}}
 @media(max-width:480px){.cab{padding:0 12px 12px;background:linear-gradient(90deg,var(--c2) 0 8px,#1b1128 8px calc(100% - 8px),var(--c2) calc(100% - 8px))}.marq{margin:0 -12px 12px}.bezel{padding:8px}.bezel::after{inset:8px}.start{padding:0 18px;font-size:12px}}
@@ -131,7 +132,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offse
       <button class="start" id="bStart"><span>Press start</span></button>
       <button class="nav" id="bNext" aria-label="Next game">▶</button>
     </div>
-    <div class="foot"><button id="bBack">Back to the floor</button><span><kbd>Enter</kbd> start · <kbd>Esc</kbd> back</span></div>
+    <div class="foot"><div><button id="bBack">Back to the floor</button><button id="bShare">Share link</button></div><span><kbd>Enter</kbd> start · <kbd>Esc</kbd> back</span></div>
   </div>
 </div>
 
@@ -358,7 +359,8 @@ const ART = {
 
 function fitFont(x, text, family, max, width) { let s = max; do { x.font = `${s}px ${family}`; s -= 2; } while (x.measureText(text).width > width && s > 10); return s + 2; }
 
-GAMES.forEach(g => { if (g.img === undefined) g.img = 'games/' + g.slug + '/arcade.jpg'; });
+// Resolved against the page's address now: an open cabinet later swaps the address to /play/<slug>/ (see ADDRESS).
+GAMES.forEach(g => { if (g.img === undefined) g.img = 'games/' + g.slug + '/arcade.jpg'; if (g.img) g.img = new URL(g.img, location.href).href; });
 const imgCache = {};
 // Load each title image once; when it arrives, redraw whatever is showing that game's card.
 const onCardImage = [];
@@ -1041,6 +1043,13 @@ $('bBack').onclick = closeBooth;
 $('bPrev').onclick = () => openBooth(state.open - 1);
 $('bNext').onclick = () => openBooth(state.open + 1);
 $('bStart').onclick = () => startGame(state.open);
+// Share the game's /play/<slug>/ page: its link preview shows the game's og.jpg card and it opens this cabinet.
+$('bShare').onclick = async () => {
+  const g = GAMES[state.open], url = SITE + '/play/' + g.slug + '/', b = $('bShare');
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: g.title, text: g.tag, url }); } catch (e) {} return; }
+  try { await navigator.clipboard.writeText(url); b.textContent = 'Link copied'; } catch (e) { prompt('Copy this link to share ' + g.title + ':', url); }
+  clearTimeout(b.t); b.t = setTimeout(() => { b.textContent = 'Share link'; }, 2000);
+};
 booth.addEventListener('pointerdown', e => { if (e.target === booth) closeBooth(); });
 
 /* ================= SNACK BAR ================= */
@@ -1125,8 +1134,16 @@ addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
 promptEl.onclick = () => state.near >= 0 && openAt(state.near);
 
-/* ================= HASH ================= */
-function setHash(s) { try { if (s) { if (location.hash !== '#' + s) history.replaceState(null, '', '#' + s); } else if (location.hash) history.replaceState(null, '', location.pathname + location.search); } catch (e) { try { location.hash = s; } catch (_) {} } }
+/* ================= ADDRESS ================= */
+// An open cabinet puts its share page, /play/<slug>/, in the address bar, so a copied link previews as that game
+// (link previewers never see a #fragment, so /#<slug> would always show the arcade's card). Those pages are made by
+// tools/share-pages/build.js and send people back to /#<slug>. Off the real domain the arcade may not sit at the
+// site root, so there it keeps #<slug>. The snack bar keeps #about.
+const HOME = location.pathname + location.search;
+function setHash(s) {
+  const url = !s ? HOME : EMBED && GAMES.some(g => g.slug === s) ? '/play/' + s + '/' + location.search : HOME + '#' + s;
+  try { if (location.pathname + location.search + location.hash !== url) history.replaceState(null, '', url); } catch (e) { try { location.hash = s; } catch (_) {} }
+}
 function fromHash() { const s = location.hash.slice(1); if (s === 'about') { if (!state.bar) openBar(); return; } const i = GAMES.findIndex(g => g.slug === s); if (i >= 0 && state.open !== i) openBooth(i); }
 addEventListener('hashchange', fromHash);
 
