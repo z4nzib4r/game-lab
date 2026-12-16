@@ -989,15 +989,14 @@ function startGame(i) {
     drawCard(body.querySelector('canvas').getContext('2d'), g); body.querySelector('code').textContent = '/games/' + g.slug + '/'; body.querySelector('a').href = gameUrl(g); body.querySelector('.back').onclick = exitGame;
   }
   booth.hidden = true; gameEl.hidden = false;
-  try { const p = gameEl.requestFullscreen?.({ navigationUI: 'hide' }); p?.catch?.(() => {}); } catch (e) {}
 }
 function exitGame() {
   if (state.playing < 0) return; const i = state.playing; state.playing = -1; gameEl.hidden = true; $('gBody').innerHTML = '';
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   openBooth(i);
 }
-// Leaving browser fullscreen (Esc) keeps the game running in the page: several games use Esc to pause,
-// so only a game's own "Exit to arcade" link closes the game layer.
+// The game layer fills the page but doesn't enter browser fullscreen. Several games use Esc to pause,
+// so a game's own "Exit to arcade" link is what closes the game layer.
 
 /* ================= LIST ================= */
 const list = $('list');
