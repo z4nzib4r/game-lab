@@ -12,14 +12,13 @@ Small browser game prototypes from [Reid Software](https://reidsoftware.com). Ea
 | Backyard Boom | [`games/backyard-boom`](games/backyard-boom) | 3D fireworks sandbox: tape a bundle together, light the fuse, duck |
 | Sushi Rush | [`games/sushi-rush`](games/sushi-rush) | 3D match-three at a sushi counter: fill each order before the moves run out |
 | X-Ray Lane | [`games/x-ray-lane`](games/x-ray-lane) | 3D airport bag screening: inspect X-rays, tag hidden threats, clear or search |
+| Nukeshot | [`games/nukeshot`](games/nukeshot) | Turn-based artillery in a solar system: planets lob nukes at each other while gravity bends every shot |
 | Gutter Run | [`games/gutter-run`](games/gutter-run) | Arcade trench run: fly low with a squadron, dodge wall guns and interceptors, torpedo the target |
 | Load Out | [`games/load-out`](games/load-out) | Moving-truck packing puzzle with boxes and odd-shaped household stuff |
 | Pack Rat | [`games/pack-rat`](games/pack-rat) | Inventory-grid packing puzzle |
 | Slap Jake | [`games/slap-jake`](games/slap-jake) | Carnival slap-o-meter with a rubber-necked 3D bust |
-| Seeing Each Other Clearly | [`games/seeing-each-other`](games/seeing-each-other) | Couples reflection quiz on narcissistic traits: rate yourself and each other, then compare |
-| Toadville | [`games/toadville`](games/toadville) | Traversal slice from *We Are The Toadnauts* |
 
-`index.html` at the root is the Reid Software Arcade: an isometric three.js arcade room where each game is a cabinet. Walk up to one (arrow keys, or click/tap) and press start to play it full screen in the page. The snack bar holds the about blurb, contact links and a tip jar. Without JavaScript the page shows a plain list of links.
+`index.html` at the root is the Reid Software Arcade: an isometric three.js arcade room where each game is a cabinet. Walk up to one (arrow keys, or click/tap) and press start to play it full screen in the page. The snack bar holds the about blurb, contact links and a tip jar. The player avatar is chosen from `AVATARS` in the script (Gummy, the jelly cube, by default); add `?avatar=<id>` to the URL to try another (`bolt`, `token`, `tube`, `cadet`, `cat`, `stick`). Without JavaScript the page shows a plain list of links.
 
 ## Run locally
 
@@ -39,14 +38,14 @@ Pages deploys from the `main` branch, `/ (root)`, so pushing to `main` publishes
 
 ## Dependencies
 
-Most games load three.js from a CDN (jsDelivr or cdnjs), pinned to an exact version in each game's `index.html`. Toadville bundles its own copy of three.js in `vendor/` (MIT license included). Fonts come from Google Fonts. Offline, the games fall back to system fonts but still need the CDN for three.js.
+Most games load three.js from a CDN (jsDelivr or cdnjs), pinned to an exact version in each game's `index.html`. Fonts come from Google Fonts. Offline, the games fall back to system fonts but still need the CDN for three.js.
 
 ## Adding a game
 
 1. Create `games/<new-game>/` with an `index.html`, a `README.md` and a 960×540 `cover.jpg`.
 2. Add a 1200×630 `og.jpg` share card (the game's title art over its scene) and the Open Graph tags in the `<head>`: copy the block from another game and change the title, description, URLs and alt text. Text messages, Slack and social sites use these for the link preview.
 3. Add a 960×720 `arcade.jpg` title card for its arcade cabinet and booth: clean key art with the game's title in its own font, and no buttons or instructions (the booth shows the blurb under the screen). Cards are made with `tools/title-cards/`: put a 960×720 art plate in `tools/title-cards/art/<new-game>.jpg` (a screenshot of the game's scene with its UI hidden, or a clean crop of its cover), add an entry for the game to `compose.html`, then run `node render.js <new-game>` from that folder. Keep titles out of the top ~8% of the card, where the cabinet's marquee can hide them in the floor view.
-4. Add it to the `GAMES` list near the top of the script in the root `index.html` (slug, title, one-line tag, three colours and a drawn placeholder `art`), add it to the `<noscript>` list there, and add a row to the table above. The arcade has 13 cabinet spots in `layoutCabinets()`; a 14th game needs a new spot. If it's a headliner, consider refreshing the root `og.jpg` too.
+4. Add it to the `GAMES` list near the top of the script in the root `index.html` (slug, title, one-line tag, three colours and a drawn placeholder `art`), add it to the `<noscript>` list there, and add a row to the table above. The arcade has 14 cabinet spots in `layoutCabinets()`; a 15th game needs a new spot. If it's a headliner, consider refreshing the root `og.jpg` too.
 
 When a game outgrows the lab (collaborators, its own issues or releases, a portal submission), move it to its own repo with its history:
 
