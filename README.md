@@ -12,6 +12,7 @@ Small browser game prototypes from [Reid Software](https://reidsoftware.com). Ea
 | Backyard Boom | [`games/backyard-boom`](games/backyard-boom) | 3D fireworks sandbox: tape a bundle together, light the fuse, duck |
 | Sushi Rush | [`games/sushi-rush`](games/sushi-rush) | 3D match-three at a sushi counter: fill each order before the moves run out |
 | X-Ray Lane | [`games/x-ray-lane`](games/x-ray-lane) | 3D airport bag screening: inspect X-rays, tag hidden threats, clear or search |
+| Nukeshot | [`games/nukeshot`](games/nukeshot) | Turn-based artillery in a solar system: planets lob nukes at each other while gravity bends every shot |
 | Gutter Run | [`games/gutter-run`](games/gutter-run) | Arcade trench run: fly low with a squadron, dodge wall guns and interceptors, torpedo the target |
 | Load Out | [`games/load-out`](games/load-out) | Moving-truck packing puzzle with boxes and odd-shaped household stuff |
 | Pack Rat | [`games/pack-rat`](games/pack-rat) | Inventory-grid packing puzzle |
@@ -45,7 +46,7 @@ Most games load three.js from a CDN (jsDelivr or cdnjs), pinned to an exact vers
 
 1. Create `games/<new-game>/` with an `index.html`, a `README.md` and a 960×540 `cover.jpg`.
 2. Add a 1200×630 `og.jpg` share card (the game's title art over its scene) and the Open Graph tags in the `<head>`: copy the block from another game and change the title, description, URLs and alt text. Text messages, Slack and social sites use these for the link preview.
-3. Add it to the `GAMES` list near the top of the script in the root `index.html` (slug, title, one-line tag, three colours and a title-card `art` drawing, or an `img` thumbnail), add it to the `<noscript>` list there, and add a row to the table above. The arcade has 13 cabinet spots in `layoutCabinets()`; a 14th game needs a new spot. If it's a headliner, consider refreshing the root `og.jpg` too.
+3. Add it to the `GAMES` list near the top of the script in the root `index.html` (slug, title, one-line tag, three colours and a title-card `art` drawing, or an `img` thumbnail), add it to the `<noscript>` list there, and add a row to the table above. The arcade has 14 cabinet spots in `layoutCabinets()`; a 15th game needs a new spot. If it's a headliner, consider refreshing the root `og.jpg` too.
 
 When a game outgrows the lab (collaborators, its own issues or releases, a portal submission), move it to its own repo with its history:
 
