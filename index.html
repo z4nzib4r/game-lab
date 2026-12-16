@@ -772,20 +772,16 @@ function startGame(i) {
     f.onload = () => { try { if (f.contentWindow.location.pathname === '/') { exitGame(); closeBooth(); } } catch (e) {} };
     body.append(f); setTimeout(() => f.focus(), 50);
   } else {
-    body.innerHTML = '<div id="preview"><div class="in"><canvas width="640" height="480"></canvas><p>Preview mode. On arcade.reidsoftware.com this layer loads <code></code> right here, full screen.</p><a target="_blank" rel="noopener">Play it now in a new tab</a></div></div>';
+    body.innerHTML = '<div id="preview"><div class="in"><canvas width="640" height="480"></canvas><p>Preview mode. On arcade.reidsoftware.com this layer loads <code></code> right here, filling the window.</p><a target="_blank" rel="noopener">Play it now in a new tab</a></div></div>';
     drawCard(body.querySelector('canvas').getContext('2d'), g); body.querySelector('code').textContent = '/games/' + g.slug + '/'; body.querySelector('a').href = gameUrl(g);
   }
   booth.hidden = true; gameEl.hidden = false;
-  try { const p = gameEl.requestFullscreen?.({ navigationUI: 'hide' }); p?.catch?.(() => {}); } catch (e) {}
 }
 function exitGame() {
   if (state.playing < 0) return; const i = state.playing; state.playing = -1; gameEl.hidden = true; $('gBody').innerHTML = '';
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   openBooth(i);
 }
 $('gExit').onclick = exitGame;
-// Leaving browser fullscreen (Esc) keeps the game running in the page: several games use Esc to pause,
-// so only the Exit game button closes the game layer.
 
 /* ================= LIST ================= */
 const list = $('list');
