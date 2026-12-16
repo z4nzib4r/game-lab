@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<!-- Lays out a 1200x630 share card for render.js. ?badge=<slug>: the game's og.jpg with the arcade badge.
+     ?arcade: the arcade floor screenshot (shot.png, written by render.js) with the title block. -->
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Press+Start+2P&family=Rubik:wght@500;700&display=block" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1200px;height:630px;overflow:hidden;background:#0d0618}
+#c{position:relative;width:1200px;height:630px;background:center/cover no-repeat}
+/* The badge: an opaque pill pinned to the bottom-right corner. It is drawn over the old "Code Lab" pill, so it must cover it. */
+.badge{position:absolute;right:20px;display:flex;align-items:center;gap:11px;padding:0 22px 0 19px;border-radius:999px;background:#140d22;border:1.5px solid rgba(255,255,255,.1);box-shadow:0 6px 20px rgba(0,0,0,.35);font:700 19px/1 Rubik,sans-serif;color:#f4efff;white-space:nowrap}
+.badge i{width:11px;height:11px;border-radius:50%;background:#4be3a3;box-shadow:0 0 10px #4be3a3}
+.badge b{color:#ffd84a}
+.title{position:absolute;left:48px;bottom:44px}
+.title .k{font:17px/1 "Press Start 2P",monospace;color:#33e6ff;letter-spacing:.06em;text-shadow:0 0 12px rgba(51,230,255,.6);margin-bottom:18px}
+.title h1{font:400 78px/1 Bungee,sans-serif;color:#fff;text-shadow:0 0 22px rgba(255,61,154,.75),0 5px 0 #8a1550}
+.title p{font:500 23px/1.38 Rubik,sans-serif;color:#d8cff2;margin-top:16px}
+</style></head>
+<body><div id="c"></div>
+<script>
+const q = new URLSearchParams(location.search), c = document.getElementById('c');
+// Where each game's old pill sat: vertical centre and height, in card pixels. New games get the default.
+const PILL = { 'backyard-boom': [581, 50], 'cat-burglar': [587, 48], 'load-out': [587, 48], 'mukbang-asmr': [584, 50], 'pack-rat': [587, 48],
+  'slap-jake': [587, 48], 'slingshot': [587, 48], 'sushi-rush': [579, 52], 'tiny-orbits': [587, 48], 'unit-flip': [581, 56], 'x-ray-lane': [579, 52] };
+const badge = ([cy, h] = [587, 48]) => `<div class="badge" style="top:${cy - h / 2}px;height:${h}px"><i></i><span>Reid Software <b>Arcade</b></span></div>`;
+if (q.has('badge')) {
+  const g = q.get('badge');
+  c.style.backgroundImage = `url(../../games/${g}/og.jpg)`; c.innerHTML = badge(PILL[g]);
+} else {
+  c.style.backgroundImage = 'url(shot.png)';
+  c.innerHTML = `<div class="title"><div class="k">Reid Software</div><h1>Arcade</h1><p>Browser games in a little neon arcade.<br>Walk up to a cabinet and press start.</p></div>`;
+}
+Promise.all([document.fonts.ready, new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = getComputedStyle(c).backgroundImage.slice(5, -2); })])
+  .then(() => document.body.dataset.ready = 1);
+</script></body></html>
