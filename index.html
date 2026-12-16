@@ -532,7 +532,8 @@ function makeCabinet(g, i, px, pz, rot) {
 /* AVATARS:BEGIN */
 // Player avatars. Each build() returns a Group facing +z with userData.inner (bobs and sways), userData.feet
 // (two objects the walk cycle strides), userData.tip (a mesh whose colour cycles) and an optional
-// userData.update(t, moving) for its own extra motion. Pick one with ?avatar=<id>.
+// userData.update(t, moving) for its own extra motion, and an optional collision radius r.
+// The default is Gummy; pick another with ?avatar=<id>.
 const AV = {
   std: (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .45, ...o }),
   glow: c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false }),
@@ -579,7 +580,7 @@ function makeRobot(shellC, eyeC, beltC) {
 }
 
 const AVATARS = {
-  bolt: { name: 'Bolt', blurb: 'The current robot.', build: () => makeRobot('#f2eeff', '#33e6ff', '#ff3d9a') },
+  bolt: { name: 'Bolt', blurb: 'The original robot.', build: () => makeRobot('#f2eeff', '#33e6ff', '#ff3d9a') },
 
   token: { name: 'Token', blurb: 'A walking arcade coin with a sparkle.', build() {
     const r = AV.rig(), I = r.userData.inner;
@@ -693,7 +694,7 @@ const AVATARS = {
     };
     return r; } },
 
-  gummy: { name: 'Gummy', blurb: 'A squishy jelly cube with a glowing core.', build() {
+  gummy: { name: 'Gummy', blurb: 'A squishy jelly cube with a glowing core.', r: .48, build() {
     const r = AV.rig(), I = r.userData.inner;
     const s = .92, h = s / 2, rr = .16, geo = new THREE.BoxGeometry(s, s, s, 8, 8, 8), p = geo.attributes.position, v = new THREE.Vector3(), c = new THREE.Vector3();
     for (let k = 0; k < p.count; k++) { v.fromBufferAttribute(p, k); c.set(...['x', 'y', 'z'].map(a => Math.max(-h + rr, Math.min(h - rr, v[a])))); v.sub(c).normalize().multiplyScalar(rr).add(c); p.setXYZ(k, v.x, v.y, v.z); }
@@ -737,7 +738,7 @@ const AVATARS = {
     };
     return r; } },
 };
-const AVATAR_ID = (() => { try { const id = new URLSearchParams(location.search).get('avatar'); return AVATARS[id] ? id : 'bolt'; } catch (e) { return 'bolt'; } })();
+const AVATAR_ID = (() => { try { const id = new URLSearchParams(location.search).get('avatar'); return AVATARS[id] ? id : 'gummy'; } catch (e) { return 'gummy'; } })();
 /* AVATARS:END */
 
 function makeBar() {
@@ -790,7 +791,7 @@ function makeAvatar() {
 }
 
 /* ---------- movement + collision ---------- */
-const R = .38;
+const R = AVATARS[AVATAR_ID].r ?? .38; // the avatar's collision radius
 function blocked(x, z) {
   if (x < -ROOM.x + R || x > ROOM.x - R || z < -ROOM.z + R || z > ROOM.z - R) return true;
   for (const b of [...cabs.map(c => c.box), ...bar.boxes]) if (x > b.x0 - R && x < b.x1 + R && z > b.z0 - R && z < b.z1 + R) return true;
