@@ -182,9 +182,6 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offse
 
 <style>
 #game{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column}
-#game .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;background:#0b0614;border-bottom:2px solid var(--c1,#ff3d9a)}
-#game .bar b{font:400 18px/1.1 Bungee,sans-serif;color:var(--c1,#fff)}
-#game .bar button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid #4a3a66;background:#1a0f2c}
 #game iframe{flex:1;border:0;width:100%;background:#000}
 #preview{flex:1;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--c0,#200) 80%,#fff 4%),#000 75%);overflow:auto}
 #preview .in{width:min(720px,100%);text-align:center}
@@ -192,9 +189,9 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offse
 #preview p{color:#d8cff0;margin:16px auto 10px;max-width:52ch}
 #preview a{display:inline-block;color:#140a22;background:var(--c1,#fff);padding:12px 22px;border-radius:999px;font-weight:600;text-decoration:none}
 #preview code{color:var(--c1,#fff)}
+#preview .back{display:block;margin:14px auto 0;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid #4a3a66;background:#1a0f2c;color:#d8cff0}
 </style>
 <div id="game" hidden>
-  <div class="bar"><b id="gTitle"></b><button id="gExit">Exit game</button></div>
   <div id="gBody"></div>
 </div>
 
@@ -973,16 +970,23 @@ $('lBar').onclick = () => { list.hidden = true; openBar(); };
 /* ================= GAME LAYER ================= */
 const gameEl = $('game');
 function startGame(i) {
-  const g = GAMES[i]; state.playing = i; setVars(gameEl, g); $('gTitle').textContent = g.title;
+  const g = GAMES[i]; state.playing = i; setVars(gameEl, g);
   const body = $('gBody'); body.innerHTML = ''; body.style.cssText = 'flex:1;display:flex;min-height:0';
   if (EMBED) {
     const f = document.createElement('iframe'); f.src = gameUrl(g); f.title = g.title; f.allow = 'fullscreen; autoplay; gamepad; pointer-lock'; f.allowFullscreen = true;
-    // A game's own "All games" link navigates the frame back here: close the game instead of nesting the arcade.
-    f.onload = () => { try { if (f.contentWindow.location.pathname === '/') { exitGame(); closeBooth(); } } catch (e) {} };
+    // There is no arcade bar over a game: each game's own menu has an "Exit to arcade" link back to "/".
+    // Catch that click and close the game layer, so the frame never loads a second arcade inside itself.
+    f.onload = () => { try {
+      const w = f.contentWindow; if (w.location.pathname === '/') { exitGame(); return; }
+      w.document.addEventListener('click', e => {
+        const a = e.target.closest?.('a[href]'); if (!a || a.target === '_blank') return;
+        if (new URL(a.href, w.location.href).pathname === '/') { e.preventDefault(); exitGame(); }
+      }, true);
+    } catch (e) {} };
     body.append(f); setTimeout(() => f.focus(), 50);
   } else {
-    body.innerHTML = '<div id="preview"><div class="in"><canvas width="640" height="480"></canvas><p>Preview mode. On arcade.reidsoftware.com this layer loads <code></code> right here, full screen.</p><a target="_blank" rel="noopener">Play it now in a new tab</a></div></div>';
-    drawCard(body.querySelector('canvas').getContext('2d'), g); body.querySelector('code').textContent = '/games/' + g.slug + '/'; body.querySelector('a').href = gameUrl(g);
+    body.innerHTML = '<div id="preview"><div class="in"><canvas width="640" height="480"></canvas><p>Preview mode. On arcade.reidsoftware.com this layer loads <code></code> right here, full screen.</p><a target="_blank" rel="noopener">Play it now in a new tab</a><button class="back">Back to the arcade</button></div></div>';
+    drawCard(body.querySelector('canvas').getContext('2d'), g); body.querySelector('code').textContent = '/games/' + g.slug + '/'; body.querySelector('a').href = gameUrl(g); body.querySelector('.back').onclick = exitGame;
   }
   booth.hidden = true; gameEl.hidden = false;
   try { const p = gameEl.requestFullscreen?.({ navigationUI: 'hide' }); p?.catch?.(() => {}); } catch (e) {}
@@ -992,9 +996,8 @@ function exitGame() {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   openBooth(i);
 }
-$('gExit').onclick = exitGame;
 // Leaving browser fullscreen (Esc) keeps the game running in the page: several games use Esc to pause,
-// so only the Exit game button closes the game layer.
+// so only a game's own "Exit to arcade" link closes the game layer.
 
 /* ================= LIST ================= */
 const list = $('list');

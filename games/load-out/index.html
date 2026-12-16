@@ -29,6 +29,7 @@ html,body{height:100%}
 body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:16px/1.4 "Fredoka",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.mi.arcx{color:inherit;text-decoration:none}
 </style></head><body>
 
 <style>
@@ -48,7 +49,7 @@ h1{margin:0;font-size:clamp(28px,5vw,38px);font-weight:700;line-height:1;color:v
 .lvbtn:focus-visible,.btn:focus-visible,.card:focus-visible,.mi:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 </style>
 <header class="hd"><h1>Load Out</h1><button class="lvbtn" id="lvbtn" aria-haspopup="true" aria-expanded="false" aria-controls="menu"><span id="lvlabel">Level 1</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<div class="menu" id="menu"><div id="levels" role="group" aria-label="Levels"></div><hr><button class="mi" id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Unload the truck</button><button class="mi" id="snd"></button></div></header>
+<div class="menu" id="menu"><div id="levels" role="group" aria-label="Levels"></div><hr><button class="mi" id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Unload the truck</button><button class="mi" id="snd"></button><a class="mi arcx" href="../../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Exit to arcade</a></div></header>
 
 <style>
 #view{position:relative;flex:1;min-height:240px;margin:0 10px calc(14px + env(safe-area-inset-bottom));border-radius:22px;overflow:hidden;border:3px solid var(--line);box-shadow:0 4px 0 var(--line);touch-action:none;background:linear-gradient(light-dark(#9fd8ff,#232c55),light-dark(#d9f1ff,#39406a))}

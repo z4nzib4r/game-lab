@@ -32,6 +32,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .sp{flex:1}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#top .arcx{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 </style>
 </head>
 <body>
@@ -56,7 +57,7 @@ body.showing #hud{display:flex}
 </style>
 <canvas id="c" aria-label="Backyard fireworks scene"></canvas>
 <div id="load">Unwrapping the good stuff…</div>
-<header id="top"><div class="brand">Backyard Boom</div><div id="hud"></div><span class="sp"></span><button class="tb" id="mute" aria-pressed="false">Sound on</button></header>
+<header id="top"><a class="tb arcx" href="../../" aria-label="Exit to arcade">←</a><div class="brand">Backyard Boom</div><div id="hud"></div><span class="sp"></span><button class="tb" id="mute" aria-pressed="false">Sound on</button></header>
 <div id="toast" role="status"></div>
 
 <style>

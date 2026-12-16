@@ -30,6 +30,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.arcx{display:inline-block;margin-top:14px;padding:8px 4px;color:inherit;opacity:.72;font-size:14px;font-weight:600;text-decoration:none}.arcx:hover,.arcx:focus-visible{opacity:1;text-decoration:underline}.tfoot .arcx.t{margin:0}
 </style>
 </head>
 <body data-phase="infiltration" class="titling">
@@ -169,7 +170,7 @@ body.titling .hud,body.titling .touch,body.titling .boxzone,body.titling #toast,
     <p class="tpitch" id="tPitch">Rob the museum blind after closing, then slip back out the front doors. Guards sweep the halls with flashlights. Stay out of the light.</p>
     <div class="tres" id="tRes" hidden><b id="tResH"></b><span id="tResV"></span></div>
     <div class="tbtns"><button class="btn" id="goBtn" disabled>Loading the gallery…</button><button class="how" id="howBtn">How to play</button></div>
-    <div class="tfoot"><span id="tBest"></span><button class="link" id="tSnd">Sound: on</button></div>
+    <div class="tfoot"><span id="tBest"></span><button class="link" id="tSnd">Sound: on</button><a class="arcx t" href="../../">← Exit to arcade</a></div>
   </div>
 </div>
 <div id="howto" hidden role="dialog" aria-modal="true" aria-labelledby="howH">
@@ -1096,7 +1097,7 @@ function levelClear(){const tb=lockdown?0:Math.ceil(timeLeft)*10;endLockdown();s
 function showCard(kind){
  let h='',btn='';
  if(kind==='title'){showTitle();return;}
- if(kind==='pause'){h='<h1>Paused</h1><p>The guards are on their coffee break. For now.</p>';btn='Resume';}
+ if(kind==='pause'){h='<h1>Paused</h1><p>The guards are on their coffee break. For now.</p><p><a class="arcx" href="../../">← Exit to arcade</a></p>';btn='Resume';}
  else if(kind==='clear'){h=`<p class="kick">Night ${level}: museum emptied</p><h1>Clean heist</h1><div class="stats"><span>Getaway bonus</span><span>+${lastBonus[0].toLocaleString()}</span>${lastBonus[1]?`<span>Ghost bonus, never spotted</span><span>+${lastBonus[1].toLocaleString()}</span>`:`<span>Times spotted</span><span>${alerts}</span>`}${lastBonus[2]?`<span>Time bonus, ${Math.ceil(lastBonus[2]/10)}s left</span><span>+${lastBonus[2].toLocaleString()}</span>`:''}<span class="tot">Total</span><span class="tot">${score.toLocaleString()}</span></div><p>They’ve restocked the cases and doubled the patrols. Tomorrow night the guards are faster and see farther.</p>`;btn='Next night';}
 
  $('ovBody').innerHTML=h;const b=$('ovBtn');b.hidden=false;b.textContent=btn;b.dataset.k=kind;$('ov').hidden=false;
