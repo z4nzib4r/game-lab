@@ -42,8 +42,6 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 #turn b{font-family:Bungee;font-weight:400;color:var(--pc);margin-left:4px}
 .ib{width:44px;height:44px;border-radius:12px;background:rgba(37,29,94,.9);box-shadow:inset 0 0 0 2px var(--ln);display:grid;place-items:center}
 .ib svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#snd.mute .w{display:none}
-#snd:not(.mute) .x{display:none}
 #roster{position:absolute;left:12px;top:64px;display:grid;gap:6px;font-size:13px;pointer-events:none}
 .rr{display:grid;grid-template-columns:10px 74px 58px;gap:8px;align-items:center;background:rgba(23,18,63,.78);padding:5px 10px;border-radius:10px;border:2px solid transparent}
 .rr.on{border-color:var(--c)}
@@ -75,8 +73,6 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 <header id="top">
   <div id="brand" class="bg">Nukeshot</div>
   <div id="turn">Pick your commanders</div>
-  <button id="viewBtn" class="ib" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
-  <button id="snd" class="ib" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button>
   <button id="menuBtn" class="ib" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
 </header>
 <div id="roster"></div>
@@ -204,6 +200,7 @@ kbd{font:600 13px Rubik,sans-serif;background:var(--p2);border:1px solid var(--l
       <button class="btn go" id="mResume">Resume</button>
       <button class="btn" id="mNew">New system</button>
       <button class="btn" id="mHow">How to play</button>
+      <button class="btn" id="snd">Sound: On</button>
       <button class="btn" id="mTitle">Quit to title</button>
     </div>
   </div>
@@ -568,11 +565,7 @@ function fire(){
   camFollow.set(L.x,0,L.z);state='flight';simAcc=0;sfxLaunch();updDock();
 }
 function endTurn(){
-  missiles=[];const P=players[cur],dm=Object.entries(log.dmg);let msg;
-  if(log.kills.length)msg=`<b>${log.kills.join(' and ')} destroyed!</b>`;
-  else if(dm.length)msg=dm.map(([n,d])=>`${d.self?'Ouch — ':''}${d.direct?'<b>Direct hit</b> on':'Splash on'} ${n} <b>−${d.v}</b>`).join(' · ');
-  else{const why=log.why[0]?log.why[0][0].toUpperCase()+log.why[0].slice(1):'Missed';msg=log.close.n?`${why}. Closest pass to ${log.close.n}: <b>${log.close.d.toFixed(1)}</b>`:why+'.'}
-  toast(msg);roster();
+  missiles=[];roster();
   const alive=players.filter(p=>p.alive);
   if(alive.length<=1){state='over';ai=null;updDock();setTimeout(()=>showOver(alive[0]),1500);return}
   let n=cur;do{n=(n+1)%players.length}while(!players[n].alive);
@@ -657,9 +650,9 @@ cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(
 ['pointerup','pointercancel'].forEach(x=>cv.addEventListener(x,e=>{ptrs.delete(e.pointerId);if(!ptrs.size)cv.classList.remove('drag');grab()}));
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,zoom*(1+clamp(e.deltaY,-100,100)*.0015))},{passive:false});
 cv.addEventListener('dblclick',resetView);
-$('viewBtn').addEventListener('click',resetView);
-$('snd').addEventListener('click',()=>{sound=!sound;$('snd').classList.toggle('mute',!sound);try{localStorage.setItem('nukeshot-snd',sound?'1':'0')}catch(e){}if(sound){ac();sfxBlip(660)}});
-$('snd').classList.toggle('mute',!sound);
+function sndLabel(){$('snd').textContent='Sound: '+(sound?'On':'Off')}
+$('snd').addEventListener('click',()=>{sound=!sound;sndLabel();try{localStorage.setItem('nukeshot-snd',sound?'1':'0')}catch(e){}if(sound){ac();sfxBlip(660)}});
+sndLabel();
 
 /* ---------- modals ---------- */
 let openModal='title',prevModal=null;
