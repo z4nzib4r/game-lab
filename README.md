@@ -45,7 +45,8 @@ Most games load three.js from a CDN (jsDelivr or cdnjs), pinned to an exact vers
 
 1. Create `games/<new-game>/` with an `index.html`, a `README.md` and a 960×540 `cover.jpg`.
 2. Add a 1200×630 `og.jpg` share card (the game's title art over its scene) and the Open Graph tags in the `<head>`: copy the block from another game and change the title, description, URLs and alt text. Text messages, Slack and social sites use these for the link preview.
-3. Add it to the `GAMES` list near the top of the script in the root `index.html` (slug, title, one-line tag, three colours and a title-card `art` drawing, or an `img` thumbnail), add it to the `<noscript>` list there, and add a row to the table above. The arcade has 13 cabinet spots in `layoutCabinets()`; a 14th game needs a new spot. If it's a headliner, consider refreshing the root `og.jpg` too.
+3. Add a 640×480 `arcade.jpg` for its arcade cabinet screen: the left 840×630 of `og.jpg`, scaled down (`python3 -c "from PIL import Image; Image.open('og.jpg').crop((0,0,840,630)).resize((640,480),Image.LANCZOS).save('arcade.jpg',quality=84,optimize=True,progressive=True)"` from the game's folder).
+4. Add it to the `GAMES` list near the top of the script in the root `index.html` (slug, title, one-line tag, three colours and a drawn placeholder `art`), add it to the `<noscript>` list there, and add a row to the table above. The arcade has 13 cabinet spots in `layoutCabinets()`; a 14th game needs a new spot. If it's a headliner, consider refreshing the root `og.jpg` too.
 
 When a game outgrows the lab (collaborators, its own issues or releases, a portal submission), move it to its own repo with its history:
 

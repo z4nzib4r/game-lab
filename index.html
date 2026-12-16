@@ -202,7 +202,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offse
 <script type="module">
 {
 /* ================= CONFIG ================= */
-// Games: slug -> /games/<slug>/ . c = [ground, primary, accent]. Optional img: thumbnail URL used in place of the drawn art.
+// Games: slug -> /games/<slug>/ . c = [ground, primary, accent]. art = drawn placeholder card.
+// The cabinet screen shows the game's own title art from games/<slug>/arcade.jpg (640x480) once it loads; set img: '' to keep the drawn card.
 const GAMES = [
   {slug:'cat-burglar',  title:'Cat Burglar',  tag:'Sneak through a museum after dark while guards sweep their flashlights.', c:['#1b1230','#ffd84a','#8a5cff'], art:'cat'},
   {slug:'tiny-orbits',  title:'Tiny Orbits',  tag:'Fly through a pocket solar system, or race laps using planetary gravity.', c:['#0b1440','#ff9a3c','#5ad1ff'], art:'orbits'},
@@ -362,13 +363,25 @@ const ART = {
 
 function fitFont(x, text, family, max, width) { let s = max; do { x.font = `${s}px ${family}`; s -= 2; } while (x.measureText(text).width > width && s > 10); return s + 2; }
 
+GAMES.forEach(g => { if (g.img === undefined) g.img = 'games/' + g.slug + '/arcade.jpg'; });
 const imgCache = {};
+// Load each title image once; when it arrives, redraw whatever is showing that game's card.
+const onCardImage = [];
+function loadCardImages() {
+  GAMES.forEach(g => { if (!g.img || imgCache[g.img]) return; const im = new Image(); im.decoding = 'async';
+    im.onload = () => onCardImage.forEach(fn => fn(g)); im.onerror = () => { g.img = ''; }; im.src = g.img; imgCache[g.img] = im; });
+}
 function drawCard(x, g, W = 640, H = 480) {
-  const [c0, c1] = g.c;
+  const [c0, c1] = g.c, im = g.img && imgCache[g.img];
   x.save(); x.clearRect(0, 0, W, H);
+  if (im?.complete && im.naturalWidth) { // the game's own title art: just add CRT scanlines and a soft vignette
+    x.drawImage(im, 0, 0, W, H);
+    x.fillStyle = 'rgba(0,0,0,.1)'; for (let y = 0; y < H; y += 3) x.fillRect(0, y, W, 1);
+    const v = x.createRadialGradient(W / 2, H / 2, H * .45, W / 2, H / 2, H * .9); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
+    x.restore(); return;
+  }
   const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, c0); bg.addColorStop(1, '#000'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
-  if (g.img && imgCache[g.img]?.complete) x.drawImage(imgCache[g.img], 0, 0, W, H);
-  else { x.save(); ART[g.art]?.(x, W, H, g.c); x.restore(); }
+  x.save(); ART[g.art]?.(x, W, H, g.c); x.restore();
   const band = x.createLinearGradient(0, H * .55, 0, H); band.addColorStop(0, 'rgba(0,0,0,0)'); band.addColorStop(.45, 'rgba(0,0,0,.82)'); band.addColorStop(1, 'rgba(0,0,0,.95)'); x.fillStyle = band; x.fillRect(0, H * .55, W, H * .45);
   x.textAlign = 'center'; x.textBaseline = 'alphabetic';
   fitFont(x, g.title, 'Bungee', 64, W - 60);
@@ -472,6 +485,7 @@ function makeWorld() {
   world.glowTex = new THREE.CanvasTexture(gc);
 
   layoutCabinets();
+  onCardImage.push(g => cabs.find(c => c.g === g)?.redraw());
   makeBar();
   makeAvatar();
 
@@ -865,7 +879,9 @@ function start() {
     if (state.open >= 0) drawCard($('bCard').getContext('2d'), GAMES[state.open]);
   }).catch(() => {});
 }
+onCardImage.push(g => { if (state.open >= 0 && GAMES[state.open] === g) drawCard($('bCard').getContext('2d'), g); });
 start();
+loadCardImages();
 }
 </script>
 </body>
