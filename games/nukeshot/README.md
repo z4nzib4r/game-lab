@@ -26,4 +26,4 @@ Every match generates a new system. The generator tries to put a gravity body be
 - Planets, the sun and the gas giant use canvas-drawn textures; craters deform the sphere's vertices with a noisy outline
 - Blasts aim their sparks off the struck surface, age through a heat ramp into smoke, ripple the gravity grid and kick the camera on a spring; direct hits briefly freeze the action
 - A dying planet cracks and trembles, then flashes and shatters into textured chunks that fly through the system under the same gravity as the shots, while its well snaps out of the grid
-- Sound effects are synthesized with the Web Audio API; the mute setting is saved in the browser (through a compressor, so stacked blasts don't clip)
+- Sound effects are synthesized with the Web Audio API; the mute setting is saved in the browser

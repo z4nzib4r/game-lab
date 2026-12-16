@@ -475,19 +475,18 @@ const DIE_T=1.15;
 function dying(b,moons){
   const V=vis[b.id];if(!V)return;const M=V.mesh.material,cr=crackTex(b.seed),bx=b.x,bz=b.z;
   M.emissiveMap=cr.tex;M.emissive.set(0xffffff);M.emissiveIntensity=1;M.needsUpdate=true;
-  sfxRumble(DIE_T);let t=0,pop=.12,sucked=false;
+  let t=0,pop=.12;
   fx.push({u(dt){t+=dt;const p=Math.min(1,t/DIE_T);cr.draw(p);M.emissiveIntensity=.8+p*1.6;
     const j=.025+p*p*.16;V.g.position.set(bx+(Math.random()-.5)*j,(Math.random()-.5)*j*.6,bz+(Math.random()-.5)*j);shake=Math.max(shake,p*.3);
     if((pop-=dt)<=0){pop=.06+Math.random()*.15*(1-p);const a=Math.random()*TAU,y=Math.random()*.9-.1,c=Math.sqrt(1-y*y);
       surfPop(bx+Math.cos(a)*c*b.r,y*b.r+.15,bz+Math.sin(a)*c*b.r,.5+p*1.1+Math.random()*.4)}
-    if(!sucked&&t>DIE_T-.32){sucked=true;sfxSuck(.32)}
     if(t>=DIE_T){blowUp(b,V,moons);return false}return true}});
 }
 function blowUp(b,V,moons){
   const col=players[b.owner].color;
   V.g.visible=false;V.g.position.set(b.x,0,b.z);V.lab&&V.lab.remove();
   screenFlash(.9,.7);hstop=Math.max(hstop,.24);zk=.09;shake=Math.max(shake,1.3);kick(b.x,b.z,9);
-  boom(b.x,b.z,5,{big:true});sfxBigBoom();
+  boom(b.x,b.z,5,{big:true});
   const core=new THREE.Mesh(sphGeo,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));core.position.set(b.x,0,b.z);worldG.add(core);
   let t=0;fx.push({u(dt){t+=dt;const p=Math.min(1,t/1);core.scale.setScalar(b.r*(.35+1.9*(1-(1-p)**3)));core.material.opacity=(1-p)**1.6;heat(core.material.color,p*.9);
     if(t>1){worldG.remove(core);core.material.dispose();return false}return true}});
@@ -572,7 +571,7 @@ function crackTex(seed){
     for(const [w,col] of [[5,'rgba(255,90,20,.55)'],[2.4,'#ff9a30'],[1,'#fff3b0']]){g.lineWidth=w*(.6+p*.7);g.strokeStyle=col;
       for(const P of paths){const n=Math.max(1,Math.floor(P.length*Math.min(1,p*1.25)));for(const o of [0,-256,256]){g.beginPath();g.moveTo(P[0][0]+o,P[0][1]);for(let k=1;k<n;k++)g.lineTo(P[k][0]+o,P[k][1]);g.stroke()}}}
     tex.needsUpdate=true}}}
-function surfPop(x,y,z,s){const p=glow(0xffb050,.1,1);p.position.set(x,y,z);p.material.depthTest=false;worldG.add(p);sfxPop();let t=0;
+function surfPop(x,y,z,s){const p=glow(0xffb050,.1,1);p.position.set(x,y,z);p.material.depthTest=false;worldG.add(p);let t=0;
   fx.push({u(dt){t+=dt;p.scale.setScalar(s*(.3+t*3));heat(p.material.color,t/.4);p.material.opacity=Math.max(0,1-t/.4);if(t>.4){worldG.remove(p);p.material.dispose();return false}return true}})}
 function screenFlash(peak,dur){const el=$('flash');let t=0;fx.push({u(dt){t+=dt;el.style.opacity=(peak*Math.max(0,1-t/dur)**2).toFixed(3);if(t>dur){el.style.opacity=0;return false}return true}})}
 // chunks of the planet itself, glowing hot, then flung through the system under real gravity
@@ -609,28 +608,15 @@ function floatDmg(b,v){const p=proj(b.x,b.z);const d=document.createElement('div
 let AC=null,NB=null;
 function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume().catch(()=>{});return AC}
 function nb(a){if(!NB){NB=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return NB}
-// everything goes through one compressor so stacked blasts don't clip
-let OUT=null;function out(a){if(!OUT){OUT=a.createDynamicsCompressor();OUT.threshold.value=-14;OUT.knee.value=10;OUT.ratio.value=5;OUT.attack.value=.003;OUT.release.value=.25;OUT.connect(a.destination)}return OUT}
 function env(a,g,t,peak,dur){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+dur)}
-function sfxBoom(s,tsar){if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime,src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=nb(a);f.type='lowpass';f.frequency.setValueAtTime(1100,t);f.frequency.exponentialRampToValueAtTime(50,t+1+s*.25);env(a,g,t,Math.min(.85,.25+.1*s),1.2+s*.3);src.connect(f).connect(g).connect(out(a));src.start(t);src.stop(t+2);
-  const o=a.createOscillator(),g2=a.createGain();o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(28,t+.7);env(a,g2,t,.55,.9);o.connect(g2).connect(out(a));o.start(t);o.stop(t+1);
-  if(tsar)setTimeout(()=>{sfxTail(2.6,.45);const o2=a.createOscillator(),g3=a.createGain(),t2=a.currentTime;o2.frequency.setValueAtTime(70,t2);o2.frequency.exponentialRampToValueAtTime(22,t2+1.2);env(a,g3,t2,.5,1.4);o2.connect(g3).connect(out(a));o2.start(t2);o2.stop(t2+1.5)},280)}
-function noiseThrough(a,type,f0,f1,t,dur,q=1){const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=nb(a);src.loop=true;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);src.connect(f).connect(g).connect(out(a));src.start(t);src.stop(t+dur+.05);return g.gain}
-// rising rumble while a planet cracks apart
-function sfxRumble(d){if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime,gn=noiseThrough(a,'lowpass',90,320,t,d);gn.setValueAtTime(.0001,t);gn.exponentialRampToValueAtTime(.45,t+d);gn.setValueAtTime(.0001,t+d+.02);
-  const o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(32,t);o.frequency.exponentialRampToValueAtTime(58,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+d);g.gain.setValueAtTime(.0001,t+d+.02);o.connect(g).connect(out(a));o.start(t);o.stop(t+d+.05)}
-// a reverse swell that cuts off right as the planet goes
-function sfxSuck(d){if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime,gn=noiseThrough(a,'bandpass',250,3200,t,d,1.4);gn.setValueAtTime(.0001,t);gn.exponentialRampToValueAtTime(.4,t+d);gn.setValueAtTime(.0001,t+d+.01)}
-let popT=0;function sfxPop(){if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime;if(t-popT<.05)return;popT=t;const gn=noiseThrough(a,'bandpass',900+Math.random()*700,200,t,.14,2);env(a,{gain:gn},t,.18,.14)}
+function sfxBoom(s,tsar){if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime,src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=nb(a);f.type='lowpass';f.frequency.setValueAtTime(1100,t);f.frequency.exponentialRampToValueAtTime(50,t+1+s*.25);env(a,g,t,Math.min(.7,.25+.1*s),1.2+s*.3);src.connect(f).connect(g).connect(a.destination);src.start(t);src.stop(t+2);
+  const o=a.createOscillator(),g2=a.createGain();o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(28,t+.7);env(a,g2,t,.55,.9);o.connect(g2).connect(a.destination);o.start(t);o.stop(t+1);
+  if(tsar)setTimeout(()=>{sfxTail(2.6,.45);const o2=a.createOscillator(),g3=a.createGain(),t2=a.currentTime;o2.frequency.setValueAtTime(70,t2);o2.frequency.exponentialRampToValueAtTime(22,t2+1.2);env(a,g3,t2,.5,1.4);o2.connect(g3).connect(a.destination);o2.start(t2);o2.stop(t2+1.5)},280)}
+function noiseThrough(a,type,f0,f1,t,dur,q=1){const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=nb(a);src.loop=true;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);src.connect(f).connect(g).connect(a.destination);src.start(t);src.stop(t+dur+.05);return g.gain}
 function sfxTail(d,v){if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime,gn=noiseThrough(a,'lowpass',260,60,t,d);gn.setValueAtTime(.0001,t);gn.exponentialRampToValueAtTime(v,t+.35);gn.exponentialRampToValueAtTime(.0001,t+d)}
-function sfxBigBoom(){if(!sound)return;const a=ac();if(!a)return;sfxBoom(5);const t=a.currentTime;
-  const o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(64,t);o.frequency.exponentialRampToValueAtTime(18,t+2.6);env(a,g,t,.8,2.8);o.connect(g).connect(out(a));o.start(t);o.stop(t+2.9);
-  // crackle: high noise chopped into random bursts
-  const gn=noiseThrough(a,'highpass',2600,1800,t,1.6);gn.setValueAtTime(.0001,t);for(let k=0;k<26;k++){const tk=t+.05+k*.06+Math.random()*.03;gn.setValueAtTime(Math.random()<.6?.05+Math.random()*.12*(1-k/26):.0001,tk)}gn.setValueAtTime(.0001,t+1.7);
-  setTimeout(()=>sfxTail(3.8,.5),320)}
-function sfxLaunch(){if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime,src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=nb(a);f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(300,t);f.frequency.exponentialRampToValueAtTime(2400,t+.6);env(a,g,t,.32,.9);src.connect(f).connect(g).connect(out(a));src.start(t);src.stop(t+1);
-  const o=a.createOscillator(),g2=a.createGain();o.type='sawtooth';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(60,t+.4);env(a,g2,t,.12,.45);o.connect(g2).connect(out(a));o.start(t);o.stop(t+.5)}
-function sfxBlip(fr=660){if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=fr;env(a,g,t,.06,.09);o.connect(g).connect(out(a));o.start(t);o.stop(t+.1)}
+function sfxLaunch(){if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime,src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=nb(a);f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(300,t);f.frequency.exponentialRampToValueAtTime(2400,t+.6);env(a,g,t,.32,.9);src.connect(f).connect(g).connect(a.destination);src.start(t);src.stop(t+1);
+  const o=a.createOscillator(),g2=a.createGain();o.type='sawtooth';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(60,t+.4);env(a,g2,t,.12,.45);o.connect(g2).connect(a.destination);o.start(t);o.stop(t+.5)}
+function sfxBlip(fr=660){if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=fr;env(a,g,t,.06,.09);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.1)}
 
 /* ---------- camera ---------- */
 const zd=()=>cam.aspect<.8?.6:.82;let zoom=.82,baseD=60,shake=0,shX=0,shZ=0,shVX=0,shVZ=0,zk=0;
