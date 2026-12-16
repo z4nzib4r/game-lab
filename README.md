@@ -33,9 +33,9 @@ Then open http://localhost:8000.
 
 ## Publish with GitHub Pages
 
-The lab is served at https://lab.reidsoftware.com, and each game at `https://lab.reidsoftware.com/games/<folder>/`.
+The lab is served at https://arcade.reidsoftware.com, and each game at `https://arcade.reidsoftware.com/games/<folder>/`. It used to live at `lab.reidsoftware.com`; that name now redirects to the new one at the DNS provider, keeping the path.
 
-Pages deploys from the `main` branch, `/ (root)`, so pushing to `main` publishes. The `CNAME` file holds the custom domain, and DNS has a `CNAME` record pointing `lab` at `z4nzib4r.github.io`. The `.nojekyll` file tells Pages to serve the files as they are, without running Jekyll.
+Pages deploys from the `main` branch, `/ (root)`, so pushing to `main` publishes. The `CNAME` file holds the custom domain, and DNS has a `CNAME` record pointing `arcade` at `z4nzib4r.github.io`. The `.nojekyll` file tells Pages to serve the files as they are, without running Jekyll.
 
 ## Dependencies
 
