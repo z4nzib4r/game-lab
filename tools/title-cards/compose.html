@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@800&family=Barlow+Condensed:wght@700;800&family=Barlow:wght@600&family=Permanent+Marker&family=Rubik:ital,wght@0,700;1,900&family=Bowlby+One&family=Shippori+Mincho:wght@600&family=Zen+Kaku+Gothic+New:wght@500;700&family=Syncopate:wght@700&family=VT323&family=Share+Tech+Mono&family=Fredoka:wght@700&family=Young+Serif&family=Manrope:wght@700&family=Press+Start+2P&display=block" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:960px;height:720px;overflow:hidden;background:#000}
+.card{position:relative;width:960px;height:720px;overflow:hidden;background:var(--bg,#000) var(--art) var(--pos,center)/var(--size,cover) no-repeat}
+.shade{position:absolute;inset:0;background:var(--shade,none)}
+.logo{position:absolute;display:flex;flex-direction:column}
+.kick,.sub{letter-spacing:.18em;text-transform:uppercase}
+</style></head>
+<body><div class="card" id="c"><div class="shade"></div><div class="logo" id="l"></div></div>
+<script>
+const g = location.search.slice(1);
+const D = {
+  'cat-burglar': { shade: 'linear-gradient(0deg,rgba(14,6,28,.95) 0%,rgba(14,6,28,.75) 32%,rgba(14,6,28,0) 58%)', pos: 'left:56px;bottom:52px', html: `
+    <div class="kick" style="font:700 19px Rubik;color:#4dff8a;margin-bottom:14px">Night shift at the city museum</div>
+    <div style="font:128px/.9 Bungee;color:#ffc83d;text-shadow:0 6px 0 #7a3d00,0 0 40px rgba(255,200,61,.35)">CAT<br>BURGLAR</div>` },
+  'tiny-orbits': { shade: 'linear-gradient(180deg,rgba(25,14,60,.8) 0%,rgba(25,14,60,.35) 30%,rgba(25,14,60,0) 50%)', pos: 'left:54px;top:44px', html: `
+    <div style="font:800 132px/.86 'Baloo 2';color:#fff;text-shadow:0 6px 0 #ff9a3c,0 10px 40px rgba(0,0,0,.5)">Tiny<br>Orbits</div>` },
+  'slingshot': { shade: 'linear-gradient(0deg,rgba(10,6,30,.95) 0%,rgba(10,6,30,.6) 26%,rgba(10,6,30,0) 46%)', pos: 'left:0;right:0;bottom:56px;align-items:center', html: `
+    <div style="font:148px/1 Bungee;color:#ffd23f;text-shadow:0 7px 0 #d2452b,0 0 50px rgba(255,210,63,.45)">SLINGSHOT</div>` },
+  'unit-flip': { shade: 'linear-gradient(90deg,rgba(0,0,0,.45),rgba(0,0,0,0) 45%)', pos: 'left:0;top:58px', html: `
+    <div style="background:#ff6b1a;padding:22px 40px 26px 56px;box-shadow:0 10px 30px rgba(0,0,0,.45)">
+      <div style="font:800 150px/.82 'Barlow Condensed';color:#1a1206;letter-spacing:-.01em">UNIT<br>FLIP</div></div>
+    <div style="font:42px 'Permanent Marker';color:#fff3c4;margin:18px 0 0 56px;transform:rotate(-3deg);text-shadow:0 3px 8px rgba(0,0,0,.7)">Peek. Bid. Flip.</div>` },
+  'mukbang-asmr': { shade: 'linear-gradient(0deg,rgba(20,4,12,.92) 0%,rgba(20,4,12,.6) 30%,rgba(20,4,12,0) 52%)', pos: 'left:52px;bottom:48px', html: `
+    <div style="font:italic 900 128px/.92 Rubik;color:#fff;text-shadow:0 8px 30px rgba(0,0,0,.6)">Mukbang</div>
+    <div style="font:italic 900 128px/.92 Rubik;color:#ff4f8b;text-shadow:0 8px 30px rgba(0,0,0,.6)">ASMR</div>` },
+  'backyard-boom': { shade: 'linear-gradient(180deg,rgba(8,10,28,.9) 0%,rgba(8,10,28,.55) 26%,rgba(8,10,28,0) 44%)', pos: 'left:52px;top:40px', html: `
+    <div style="font:124px/.9 'Bowlby One';background:linear-gradient(#ffe14d,#ff8a1f);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 6px 0 #5a1a0a) drop-shadow(0 0 30px rgba(255,140,40,.35))">Backyard<br>Boom</div>` },
+  'sushi-rush': { bg: '#f4ecdc', size: 'auto 108%', posBg: 'left 340px top -52px', shade: 'linear-gradient(90deg,#f4ecdc 0%,#f4ecdc 44%,rgba(244,236,220,0) 58%)', pos: 'left:60px;top:0;bottom:0;justify-content:center', html: `
+    <div style="width:70px;height:70px;background:#c8332b;color:#fff;font:700 28px/1.05 'Zen Kaku Gothic New';display:grid;place-items:center;text-align:center;border-radius:6px;transform:rotate(-4deg);margin-bottom:26px">寿<br>司</div>
+    <div style="font:500 22px 'Zen Kaku Gothic New';color:#7a6a58;letter-spacing:.5em;margin-bottom:6px">すし・らっしゅ</div>
+    <div style="font:600 132px/.98 'Shippori Mincho';color:#1d1a17">Sushi<br>Rush</div>
+    <div style="width:64px;height:3px;background:#c8332b;margin-top:30px"></div>` },
+  'x-ray-lane': { shade: 'linear-gradient(90deg,rgba(240,236,226,.96) 0%,rgba(240,236,226,.9) 40%,rgba(240,236,226,0) 66%)', pos: 'left:56px;top:0;bottom:0;justify-content:center', html: `
+    <div class="kick" style="font:600 20px Barlow;color:#3a3f47;display:flex;align-items:center;gap:12px;margin-bottom:12px"><i style="width:16px;height:16px;border-radius:50%;background:#e2382f;display:block"></i>Lane 3 · X-ray in use</div>
+    <div style="font:700 156px/.84 'Barlow Condensed';color:#1d232b">X-Ray<br>Lane</div>
+    <div style="height:14px;width:220px;background:#ffc928;margin-top:26px"></div>` },
+  'gutter-run': { shade: 'linear-gradient(180deg,rgba(6,7,6,.92) 0%,rgba(6,7,6,.55) 34%,rgba(6,7,6,0) 52%),linear-gradient(0deg,rgba(6,7,6,.8),rgba(6,7,6,0) 24%)', pos: 'left:0;right:0;top:56px;align-items:center', html: `
+    <div class="kick" style="font:18px 'Share Tech Mono';color:#d8a23a;letter-spacing:.5em;margin-bottom:14px">Ochre squadron</div>
+    <div style="font:700 112px/1 Syncopate;color:#efe6cf;letter-spacing:.04em;text-shadow:0 0 30px rgba(216,162,58,.35)">GUTTER</div>
+    <div style="font:700 112px/1 Syncopate;color:#efe6cf;letter-spacing:.04em;text-shadow:0 0 30px rgba(216,162,58,.35)">RUN</div>
+    <div style="width:420px;height:3px;background:#d8a23a;margin:18px 0 12px"></div>
+    <div style="font:32px VT323;color:#7dffb2">&gt; ONE TORPEDO ON TARGET ENDS IT.</div>` },
+  'load-out': { shade: 'linear-gradient(180deg,rgba(29,36,51,.55) 0%,rgba(29,36,51,0) 38%)', pos: 'left:52px;top:42px', html: `
+    <div style="font:700 140px/1 Fredoka;color:#ff7a1a;-webkit-text-stroke:6px #1d2433;paint-order:stroke fill;text-shadow:0 10px 0 #1d2433">Load Out</div>` },
+  'slap-jake': { shade: 'none', pos: 'left:0;right:0;bottom:0', html: `
+    <div style="background:#e0302f;padding:26px 52px 30px;border-top:10px dotted #ffd84a;display:flex;align-items:center;justify-content:space-between">
+      <div style="font:116px/.95 Bungee;color:#fff;text-shadow:0 6px 0 #7a0f12">SLAP JAKE</div>
+      <div style="width:150px;height:22px;border-radius:11px;background:linear-gradient(90deg,#3ad16b,#ffd84a 60%,#ff2d2d);box-shadow:0 0 0 4px #7a0f12"></div></div>` },
+  'seeing-each-other': { shade: 'linear-gradient(0deg,rgba(8,42,52,.94) 0%,rgba(8,42,52,.7) 34%,rgba(8,42,52,0) 56%)', pos: 'left:56px;bottom:52px', html: `
+    <div style="font:84px/1 'Young Serif';color:#fff">Seeing each other<br>clearly</div>
+    <div style="display:flex;gap:26px;margin-top:20px;font:700 22px Manrope;color:#cfe6ea"><span><b style="color:#ffc94a">●</b> You</span><span><b style="color:#5ec8ff">●</b> Your partner</span></div>` },
+  'toadville': { shade: 'linear-gradient(180deg,rgba(20,14,40,.9) 0%,rgba(20,14,40,.55) 30%,rgba(20,14,40,0) 50%)', pos: 'left:52px;top:44px', html: `
+    <div class="kick" style="font:800 20px 'Baloo 2';color:#e8def6;margin-bottom:2px">From <i>We Are The Toadnauts</i></div>
+    <div style="font:800 140px/.95 'Baloo 2';color:#8be07b;text-shadow:0 7px 0 #1f4d22,0 12px 40px rgba(0,0,0,.5)">Toadville</div>` },
+}[g];
+const c = document.getElementById('c'), l = document.getElementById('l');
+c.style.setProperty('--art', `url(art/${g}.jpg)`);
+if (D.bg) c.style.setProperty('--bg', D.bg); if (D.size) c.style.setProperty('--size', D.size); if (D.posBg) c.style.setProperty('--pos', D.posBg);
+c.querySelector('.shade').style.setProperty('--shade', D.shade);
+l.style.cssText = D.pos; l.innerHTML = D.html;
+document.fonts.ready.then(() => document.body.dataset.ready = 1);
+</script></body></html>
