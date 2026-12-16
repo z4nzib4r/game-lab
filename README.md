@@ -19,7 +19,7 @@ Small browser game prototypes from [Reid Software](https://reidsoftware.com). Ea
 | Seeing Each Other Clearly | [`games/seeing-each-other`](games/seeing-each-other) | Couples reflection quiz on narcissistic traits: rate yourself and each other, then compare |
 | Toadville | [`games/toadville`](games/toadville) | Traversal slice from *We Are The Toadnauts* |
 
-`index.html` at the root is the gallery page that links to every game.
+`index.html` at the root is the Reid Software Arcade: an isometric three.js arcade room where each game is a cabinet. Walk up to one (arrow keys, or click/tap) and press start to play it full screen in the page. The snack bar holds the about blurb, contact links and a tip jar. Without JavaScript the page shows a plain list of links.
 
 ## Run locally
 
@@ -45,7 +45,7 @@ Most games load three.js from a CDN (jsDelivr or cdnjs), pinned to an exact vers
 
 1. Create `games/<new-game>/` with an `index.html`, a `README.md` and a 960×540 `cover.jpg`.
 2. Add a 1200×630 `og.jpg` share card (the game's title art over its scene) and the Open Graph tags in the `<head>`: copy the block from another game and change the title, description, URLs and alt text. Text messages, Slack and social sites use these for the link preview.
-3. Add a card for it to the root `index.html` and a row to the table above. If it's a headliner, consider refreshing the root `og.jpg` too.
+3. Add it to the `GAMES` list near the top of the script in the root `index.html` (slug, title, one-line tag, three colours and a title-card `art` drawing, or an `img` thumbnail), add it to the `<noscript>` list there, and add a row to the table above. The arcade has 13 cabinet spots in `layoutCabinets()`; a 14th game needs a new spot. If it's a headliner, consider refreshing the root `og.jpg` too.
 
 When a game outgrows the lab (collaborators, its own issues or releases, a portal submission), move it to its own repo with its history:
 
