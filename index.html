@@ -51,6 +51,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offse
     <li><a href="games/slap-jake/">Slap Jake</a></li>
     <li><a href="games/seeing-each-other/">Seeing Each Other Clearly</a></li>
     <li><a href="games/toadville/">Toadville</a></li>
+    <li><a href="games/nukeshot/">Nukeshot</a></li>
   </ul>
 </div>
 </noscript>
@@ -217,6 +218,7 @@ const GAMES = [
   {slug:'slap-jake',    title:'Slap Jake',    tag:'A carnival strength tester: time your swing and ring the bell.', c:['#2a0b0b','#ffcc00','#ff3b3b'], art:'meter'},
   {slug:'seeing-each-other', title:'Seeing Each Other Clearly', tag:'A two-player quiz for couples: how you see yourselves, and each other.', c:['#0f2f33','#ff8fb1','#7fd6ff'], art:'venn'},
   {slug:'toadville',    title:'Toadville',    tag:'Wander a tiny planet town where the locals notice you, and give chase.', c:['#0e2a1a','#7bdc5a','#ffb347'], art:'toads'},
+  {slug:'nukeshot',     title:'Nukeshot',     tag:'Planets take turns lobbing nukes while the sun bends every shot.', c:['#0b0922','#ffd23f','#ff4d5e'], art:'nuke'},
 ];
 // Snack bar card. menu rows: [label, text, optional link]
 const ABOUT = {
@@ -349,6 +351,19 @@ const ART = {
     circ(x, W * .41, H * .32, 110, c1); circ(x, W * .59, H * .32, 110, c2); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
     const cx = W / 2, cy = H * .31; x.fillStyle = '#fff'; x.beginPath(); x.moveTo(cx, cy + 26); x.bezierCurveTo(cx - 44, cy - 6, cx - 22, cy - 40, cx, cy - 18); x.bezierCurveTo(cx + 22, cy - 40, cx + 44, cy - 6, cx, cy + 26); x.fill();
     [[W * .3, '#3a1020'], [W * .7, '#0a2a40']].forEach(([a, f]) => { x.fillStyle = '#fff'; x.beginPath(); x.ellipse(a, H * .3, 22, 14, 0, 0, 7); x.fill(); circ(x, a + (a < cx ? 6 : -6), H * .3, 8, f); });
+  },
+  nuke(x, W, H, [c0, c1, c2]) {
+    stars(x, W, H, 90, 17); const cx = W / 2, cy = H * .3;
+    x.strokeStyle = 'rgba(90,110,255,.22)'; x.lineWidth = 1.5; [70, 130, 200, 270].forEach(r => { x.beginPath(); x.ellipse(cx, cy, r, r * .34, 0, 0, 7); x.stroke(); });
+    const g = x.createRadialGradient(cx, cy, 4, cx, cy, 56); g.addColorStop(0, '#fff6c8'); g.addColorStop(.45, c1); g.addColorStop(1, 'rgba(255,170,40,0)'); circ(x, cx, cy, 56, g);
+    const a = [W * .13, H * .44], b = [W * .86, H * .4];
+    x.setLineDash([4, 10]); x.lineCap = 'round'; x.strokeStyle = '#5af0c4'; x.lineWidth = 4; x.beginPath(); x.moveTo(a[0] + 18, a[1] - 18); x.quadraticCurveTo(cx, -H * .12, b[0] - 30, b[1] - 16); x.stroke(); x.setLineDash([]);
+    x.shadowColor = '#5af0c4'; x.shadowBlur = 18; circ(x, a[0], a[1], 26, '#5af0c4'); x.shadowBlur = 0; circ(x, a[0] - 8, a[1] - 8, 9, 'rgba(255,255,255,.35)');
+    x.strokeStyle = '#fff'; x.lineWidth = 5; x.beginPath(); x.moveTo(a[0] + 18, a[1] - 18); x.lineTo(a[0] + 32, a[1] - 32); x.stroke();
+    circ(x, b[0], b[1], 22, '#ff5a7a'); x.shadowColor = c1; x.shadowBlur = 26; x.strokeStyle = c1; x.lineWidth = 4; const ex = b[0] - 22, ey = b[1] - 14;
+    for (let i = 0; i < 14; i++) { const t = i / 14 * 6.283, r0 = 12, r1 = 30 + (i % 2) * 14; x.beginPath(); x.moveTo(ex + Math.cos(t) * r0, ey + Math.sin(t) * r0); x.lineTo(ex + Math.cos(t) * r1, ey + Math.sin(t) * r1); x.stroke(); }
+    circ(x, ex, ey, 14, '#fff3c0'); x.shadowColor = c2; circ(x, ex, ey, 8, c2); x.shadowBlur = 0;
+    x.save(); x.translate(W * .62, H * .1); x.rotate(.5); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(16, 0); x.lineTo(-8, -7); x.lineTo(-8, 7); x.fill(); x.restore();
   },
   toads(x, W, H, [c0, c1, c2]) {
     stars(x, W, H, 70, 13); circ(x, W * .84, H * .12, 26, '#fff4cf');
@@ -483,11 +498,11 @@ function makeWorld() {
 const world = {};
 
 function layoutCabinets() {
-  // 6 on the back wall, 5 on the left wall, 2 on a center island, 1.8 apart, all facing into the room
+  // 6 on the back wall, 5 on the left wall, 3 on a center island, 1.8 apart, all facing into the room
   const spots = [];
   [-4.6, -2.8, -1, .8, 2.6, 4.4].forEach(x => spots.push([x, -ROOM.z + .75, 0]));
   [-4.2, -2.4, -.6, 1.2, 3].forEach(z => spots.push([-ROOM.x + .75, z, Math.PI / 2]));
-  [.5, 2.3].forEach(x => spots.push([x, 1.6, 0]));
+  [.5, 2.3, 4.1].forEach(x => spots.push([x, 1.6, 0]));
   GAMES.forEach((g, i) => makeCabinet(g, i, ...spots[i]));
 }
 
