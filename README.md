@@ -26,6 +26,8 @@ Every game has a share link at `https://arcade.reidsoftware.com/play/<folder>/`.
 
 The `play/` pages are generated from each game's own Open Graph tags by `node tools/share-pages/build.js`. Don't edit them by hand: change the game's tags, then run the script again.
 
+The cards themselves are made with `tools/share-cards/`. From that folder, `node render.js badge <folder>` stamps the "Reid Software Arcade" badge in the bottom-right corner of a game's `og.jpg`, and `node render.js arcade` shoots the arcade floor for the root `og.jpg`. Link previewers cache images by URL, so after changing a card, bump the `?v=` on its `og:image` URL (and rerun `build.js`).
+
 ## Run locally
 
 The games need a web server. Most of them use ES modules, which browsers block on `file://`. From the repo root, run:
@@ -49,9 +51,9 @@ Most games load three.js from a CDN (jsDelivr or cdnjs), pinned to an exact vers
 ## Adding a game
 
 1. Create `games/<new-game>/` with an `index.html`, a `README.md` and a 960×540 `cover.jpg`.
-2. Add a 1200×630 `og.jpg` share card (the game's title art over its scene) and the Open Graph tags in the `<head>`: copy the block from another game and change the title, description, URLs and alt text. Text messages, Slack and social sites use these for the link preview. Then run `node tools/share-pages/build.js` from the repo root to make its `play/<new-game>/` share page (after step 4, so the page knows the game has a cabinet).
+2. Add a 1200×630 `og.jpg` share card (the game's title art over its scene, with the arcade badge from `node tools/share-cards/render.js badge <new-game>`, run from that folder) and the Open Graph tags in the `<head>`: copy the block from another game and change the title, description, URLs and alt text. Text messages, Slack and social sites use these for the link preview. Then run `node tools/share-pages/build.js` from the repo root to make its `play/<new-game>/` share page (after step 4, so the page knows the game has a cabinet).
 3. Add a 960×720 `arcade.jpg` title card for its arcade cabinet and booth: clean key art with the game's title in its own font, and no buttons or instructions (the booth shows the blurb under the screen). Cards are made with `tools/title-cards/`: put a 960×720 art plate in `tools/title-cards/art/<new-game>.jpg` (a screenshot of the game's scene with its UI hidden, or a clean crop of its cover), add an entry for the game to `compose.html`, then run `node render.js <new-game>` from that folder. Keep titles out of the top ~8% of the card, where the cabinet's marquee can hide them in the floor view.
-4. Add it to the `GAMES` list near the top of the script in the root `index.html` (slug, title, one-line tag, three colours and a drawn placeholder `art`), add it to the `<noscript>` list there, and add a row to the table above. The arcade has 14 cabinet spots in `layoutCabinets()`; a 15th game needs a new spot. If it's a headliner, consider refreshing the root `og.jpg` too.
+4. Add it to the `GAMES` list near the top of the script in the root `index.html` (slug, title, one-line tag, three colours and a drawn placeholder `art`), add it to the `<noscript>` list there, and add a row to the table above. The arcade has 14 cabinet spots in `layoutCabinets()`; a 15th game needs a new spot. Then refresh the root `og.jpg` (`node render.js arcade` in `tools/share-cards/`) so the new cabinet shows on the arcade's card.
 5. Put an `<a href="../../">← Exit to arcade</a>` link in the game's title screen and its pause or main menu. The arcade has no bar over a playing game: it catches clicks on links back to `/` and closes the game, so this link is the only way out besides Esc.
 
 When a game outgrows the lab (collaborators, its own issues or releases, a portal submission), move it to its own repo with its history:
