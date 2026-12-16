@@ -228,7 +228,7 @@ const FUSE=.35,SUN_GM=60,SUN_R=2.6,BOUND=64,TMAX=32,DT=1/240,TS=2.2;
 const TYPES=['human','easy','normal','hard','off'],TLAB={human:'Human',easy:'CPU · Easy',normal:'CPU · Normal',hard:'CPU · Hard',off:'Empty'};
 const SUN={id:'sun',kind:'sun',x:0,z:0,r:SUN_R,gm:SUN_GM,alive:true,owner:-1};
 
-let cfg={slots:['human','normal','off','off'],drift:false,guide:false};
+let cfg={slots:['human','normal','off','off'],drift:true,guide:true};
 let bodies=[],rocks=[],beltR=0,players=[],cur=0,round=1,state='title',missiles=[],fx=[],log=null,fast=false,ai=null,drift=null,resolveT=0,simAcc=0,sound=true,vis={},rockVis=[],trailObj=[];
 try{sound=localStorage.getItem('nukeshot-snd')!=='0'}catch(e){}
 

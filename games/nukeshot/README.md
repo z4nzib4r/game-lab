@@ -4,7 +4,7 @@ Turn-based artillery across a solar system. Every commander holds a planet, and 
 
 ## How to play
 
-- **Set up:** the title screen has four commanders (Verdance, Cinder, Glacia and Dune). Tap each one to make it a human, a CPU (easy, normal or hard) or an empty slot. You need at least two. Two options sit underneath: **Orbits drift each round** moves the planets along their orbits between rounds, and **Aim guide** shows a short dotted preview of a human player's shot.
+- **Set up:** the title screen has four commanders (Verdance, Cinder, Glacia and Dune). Tap each one to make it a human, a CPU (easy, normal or hard) or an empty slot. You need at least two. Two options sit underneath, both on by default: **Orbits drift each round** moves the planets along their orbits between rounds, and **Aim guide** shows a short dotted preview of a human player's shot.
 - **Aim:** set the angle and power with the sliders at the bottom (each has step buttons), then press **Fire**. While a shot is in the air the Fire button turns into Faster / Slower.
 - **Gravity:** everything pulls, your own planet included. The sun swallows anything that touches it. Shots that leave the system or run out of fuel are lost.
 - **Walk it in:** your last shot stays on the board as a dashed trail, and a toast after each turn tells you how close you got. Nudge from there.
