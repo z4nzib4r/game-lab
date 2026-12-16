@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Code Lab</title>
-<meta name="description" content="Small browser game prototypes from Reid Software. Each one runs right in the page.">
+<title>Reid Software Arcade</title>
+<meta name="description" content="Browser game prototypes from Reid Software, in a little 3D neon arcade. Walk up to a cabinet and press start.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Code Lab">
-<meta property="og:title" content="Code Lab">
-<meta property="og:description" content="Quick browser game prototypes from Reid Software. Tap one and play, nothing to install.">
+<meta property="og:site_name" content="Reid Software Arcade">
+<meta property="og:title" content="Reid Software Arcade">
+<meta property="og:description" content="Quick browser game prototypes from Reid Software. Walk the arcade floor, pick a cabinet and play, nothing to install.">
 <meta property="og:url" content="https://lab.reidsoftware.com/">
 <meta property="og:image" content="https://lab.reidsoftware.com/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -18,190 +18,855 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Press+Start+2P&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#13111c;--card:#1d1a29;--line:#2e2a40;--ink:#f4f0ff;--dim:#a8a1c0;--gold:#ffc94a;--mint:#5ef2c2;--coral:#ff6b5b}
-*{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif}
-a{color:inherit}
-.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
-header{padding:72px 0 40px}
-.eyebrow{font:800 13px/1 Nunito,system-ui;letter-spacing:.14em;text-transform:uppercase;color:var(--mint)}
-h1{font:800 clamp(44px,7vw,84px)/.95 "Bricolage Grotesque",system-ui;margin:14px 0 18px;letter-spacing:-.02em}
-h1 span{color:var(--gold)}
-.lede{max-width:620px;color:var(--dim);font-size:18px;margin:0}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:22px;padding-bottom:72px}
-.game{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;transition:transform .18s,border-color .18s,box-shadow .18s}
-.game:hover,.game:focus-visible{transform:translateY(-4px);border-color:#4a4466;box-shadow:0 16px 40px rgba(0,0,0,.4)}
-.game:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
-.shot{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden}
-.shot img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
-.game:hover .shot img{transform:scale(1.04)}
-.body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
-h2{font:800 24px/1.1 "Bricolage Grotesque",system-ui;margin:0}
-.body p{margin:0;color:var(--dim);font-size:15px;flex:1}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.tag{font:800 11px/1 Nunito,system-ui;letter-spacing:.06em;text-transform:uppercase;padding:6px 9px;border-radius:99px;background:#2a2639;color:#cfc8e6}
-.tag.proto{background:rgba(255,107,91,.15);color:var(--coral)}
-.play{margin-top:10px;font-weight:800;color:var(--gold)}
-footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--dim);font-size:14px}
-@media (prefers-reduced-motion:reduce){.game,.shot img{transition:none}.game:hover{transform:none}.game:hover .shot img{transform:none}}
+:root{color-scheme:dark;--bg:#0d0618;--ink:#f4efff;--dim:#b9aed6;--pink:#ff3d9a;--cyan:#33e6ff;--gold:#ffd84a;--panel:#1a0f2c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div class="eyebrow">Reid Software</div>
-    <h1>Code <span>Lab</span></h1>
-    <p class="lede">Quick browser prototypes for testing game ideas. Each one runs in the page with nothing to install.</p>
-  </header>
 
-  <main class="grid">
-    <a class="game" href="games/cat-burglar/">
-      <div class="shot"><img src="games/cat-burglar/cover.jpg" alt="Cat Burglar title screen: a cat in a striped shirt lurking in the dark by the museum exit" loading="lazy"></div>
-      <div class="body">
-        <h2>Cat Burglar: Night Shift</h2>
-        <p>Pac-Man as a stealth game. Clean out a museum after closing while guards sweep the halls with flashlights. Hide in a box or throw stones to lure them away.</p>
-        <div class="tags"><span class="tag">3D stealth</span><span class="tag">Keyboard</span></div>
-        <span class="play">Play →</span>
-      </div>
-    </a>
-
-    <a class="game" href="games/tiny-orbits/">
-      <div class="shot"><img src="games/tiny-orbits/cover.jpg" alt="Tiny Orbits title screen with a ship over a little planet" loading="lazy"></div>
-      <div class="body">
-        <h2>Tiny Orbits</h2>
-        <p>A pocket solar system with full thrust control. Hunt starlight shards in free flight, or race the Slingshot Cup by diving through each world's gravity.</p>
-        <div class="tags"><span class="tag">3D flight</span><span class="tag">Racing</span><span class="tag">Keyboard + mouse</span></div>
-        <span class="play">Play →</span>
-      </div>
-    </a>
-
-    <a class="game" href="games/slingshot/">
-      <div class="shot"><img src="games/slingshot/cover.jpg" alt="Slingshot: a rocket swinging past ringed planets on a glowing warped grid toward a hexagonal goal portal" loading="lazy"></div>
-      <div class="body">
-        <h2>Slingshot</h2>
-        <p>One shot per try. Aim a rocket across a neon gravity grid and whip around planets and black holes to reach the portal, grabbing stars on the way.</p>
-        <div class="tags"><span class="tag">Physics puzzle</span><span class="tag">Touch + mouse</span></div>
-        <span class="play">Play →</span>
-      </div>
-    </a>
-
-    <a class="game" href="games/unit-flip/">
-      <div class="shot"><img src="games/unit-flip/cover.jpg" alt="Unit Flip: a cardboard box marked JUNK? bursts open in a storage unit, gold coins rising out of it in a golden glow" loading="lazy"></div>
-      <div class="body">
-        <h2>Unit Flip</h2>
-        <p>Storage auction night. Peek inside a unit by flashlight, outbid the regulars, then open every box you won and find out whether you flipped it for a profit.</p>
-        <div class="tags"><span class="tag">3D auction</span><span class="tag">Touch + mouse</span></div>
-        <span class="play">Play →</span>
-      </div>
-    </a>
-
-    <a class="game" href="games/mukbang-asmr/">
-      <div class="shot"><img src="games/mukbang-asmr/cover.jpg" alt="Mukbang ASMR: glossy lips closing around a crispy fried chicken drumstick" loading="lazy"></div>
-      <div class="body">
-        <h2>Mukbang ASMR</h2>
-        <p>Six huge dishes, one very hungry mouth. Hold to sink your teeth in, chew it slow, dunk it in sauce and swallow while the bite marks carve out.</p>
-        <div class="tags"><span class="tag">3D</span><span class="tag">ASMR</span><span class="tag">Touch + keys</span></div>
-        <span class="play">Play →</span>
-      </div>
-    </a>
-
-    <a class="game" href="games/backyard-boom/">
-      <div class="shot"><img src="games/backyard-boom/cover.jpg" alt="Backyard Boom: a duct-taped bundle of fireworks breaks loose and loops across a backyard at night while friends run and bursts fill the sky" loading="lazy"></div>
-      <div class="body">
-        <h2>Backyard Boom</h2>
-        <p>Duct-tape a bundle of fireworks together, light the fuse yourself and see who's still standing. Rockets, roman candles, mortars and Uncle Dave's Special.</p>
-        <div class="tags"><span class="tag">3D sandbox</span><span class="tag">Fireworks</span><span class="tag">Touch + mouse</span></div>
-        <span class="play">Play →</span>
-      </div>
-    </a>
-
-    <a class="game" href="games/sushi-rush/">
-      <div class="shot"><img src="games/sushi-rush/cover.jpg" alt="Sushi Rush: rows of salmon and tuna nigiri, tamago, maki and onigiri on a dark slate board, with chopsticks laid across two pieces" loading="lazy"></div>
-      <div class="body">
-        <h2>Sushi Rush</h2>
-        <p>Match three at a quiet sushi counter. Swap nigiri, maki, onigiri and dango to fill each order, and set off chopsticks, cord rings and wasabi bombs.</p>
-        <div class="tags"><span class="tag">3D match-three</span><span class="tag">Touch + mouse</span></div>
-        <span class="play">Play →</span>
-      </div>
-    </a>
-
-    <a class="game" href="games/x-ray-lane/">
-      <div class="shot"><img src="games/x-ray-lane/cover.jpg" alt="X-Ray Lane: bags on a conveyor heading into an airport X-ray scanner, next to a colour X-ray monitor flagging a blade-shaped metal object" loading="lazy"></div>
-      <div class="body">
-        <h2>X-Ray Lane</h2>
-        <p>Run the bag scanner at an airport checkpoint. Read each passenger, peel bags apart in 3D and catch the knives, guns and disguised threats before the queue boils over.</p>
-        <div class="tags"><span class="tag">3D inspection</span><span class="tag">Touch + mouse</span></div>
-        <span class="play">Play →</span>
-      </div>
-    </a>
-
-    <a class="game" href="games/gutter-run/">
-      <div class="shot"><img src="games/gutter-run/cover.jpg" alt="Gutter Run: a bone-white fighter with ochre stripes banking down a dark, greebled trench on a battle station, a ringed orange planet above the rim" loading="lazy"></div>
-      <div class="body">
-        <h2>Gutter Run</h2>
-        <p>Fly low with Ochre Squadron, dive into the trench of a moon-sized battle station, shake interceptors off your tail and put one torpedo on a target two metres wide.</p>
-        <div class="tags"><span class="tag">3D arcade flight</span><span class="tag">Touch + keyboard</span></div>
-        <span class="play">Play →</span>
-      </div>
-    </a>
-
-    <a class="game" href="games/load-out/">
-      <div class="shot"><img src="games/load-out/cover.jpg" alt="Load Out: an empty moving truck and boxes on the curb" loading="lazy"></div>
-      <div class="body">
-        <h2>Load Out</h2>
-        <p>Fit everything into the moving truck: boxes, armchairs, guitars, golf clubs, a scooter and more. Odd shapes, six solver-checked levels and a confetti finish.</p>
-        <div class="tags"><span class="tag">3D puzzle</span></div>
-        <span class="play">Play →</span>
-      </div>
-    </a>
-
-    <a class="game" href="games/slap-jake/">
-      <div class="shot"><img src="games/slap-jake/cover.jpg" alt="Slap Jake: a bearded bust on a curtained stage reeling from a KER-SLAP, with a red hand print on his cheek" loading="lazy"></div>
-      <div class="body">
-        <h2>Slap Jake</h2>
-        <p>A carnival strength tester with a face. Wind up, let go near the top of the meter, and watch his rubber neck wobble. Over 95% rings the bell.</p>
-        <div class="tags"><span class="tag">3D physics</span><span class="tag">Timing</span></div>
-        <span class="play">Play →</span>
-      </div>
-    </a>
-
-    <a class="game" href="games/seeing-each-other/">
-      <div class="shot"><img src="games/seeing-each-other/cover.jpg" alt="Seeing Each Other Clearly: two daffodils leaning over a pond, their reflections in the water" loading="lazy"></div>
-      <div class="body">
-        <h2>Seeing Each Other Clearly</h2>
-        <p>A reflection quiz for couples. Rate yourself and your partner on self-focus, empathy and self-worth, then see where your views of each other line up and where they don't.</p>
-        <div class="tags"><span class="tag">Couples quiz</span><span class="tag">Two players</span><span class="tag">Touch + mouse</span></div>
-        <span class="play">Play →</span>
-      </div>
-    </a>
-
-    <!-- Hidden for now
-    <a class="game" href="games/pack-rat/">
-      <div class="shot"><img src="games/pack-rat/cover.jpg" alt="Pack Rat: an empty leather pack and a loot pile" loading="lazy"></div>
-      <div class="body">
-        <h2>Pack Rat</h2>
-        <p>Inventory Tetris. Drag and rotate swords, shields and potions until the adventurer's pack is filled exactly.</p>
-        <div class="tags"><span class="tag">2D puzzle</span><span class="tag">Mouse</span></div>
-        <span class="play">Play →</span>
-      </div>
-    </a>
-    -->
-
-    <a class="game" href="games/toadville/">
-      <div class="shot"><img src="games/toadville/cover.jpg" alt="Toadville: a toad on a tiny planet street lined with shops" loading="lazy"></div>
-      <div class="body">
-        <h2>Toadville</h2>
-        <p>Walk around a tiny planet town from <em>We Are The Toadnauts</em> while a cast of eccentric locals spots you and gives chase.</p>
-        <div class="tags"><span class="tag proto">Prototype slice</span><span class="tag">3D</span><span class="tag">Keyboard</span></div>
-        <span class="play">Play →</span>
-      </div>
-    </a>
-  </main>
+<noscript>
+<style>body{overflow:auto}#boot,#top,#hint,#zoom{display:none!important}.nojs{max-width:640px;margin:0 auto;padding:40px 20px}.nojs h1{font:400 34px/1.1 Bungee,sans-serif;text-shadow:0 0 14px var(--pink)}.nojs li{margin:10px 0}.nojs a{color:#9ff3ff}</style>
+<div class="nojs">
+  <h1>Reid Software Arcade</h1>
+  <p>The 3D arcade needs JavaScript. Here are the games:</p>
+  <ul>
+    <li><a href="games/cat-burglar/">Cat Burglar</a></li>
+    <li><a href="games/tiny-orbits/">Tiny Orbits</a></li>
+    <li><a href="games/slingshot/">Slingshot</a></li>
+    <li><a href="games/unit-flip/">Unit Flip</a></li>
+    <li><a href="games/mukbang-asmr/">Mukbang ASMR</a></li>
+    <li><a href="games/backyard-boom/">Backyard Boom</a></li>
+    <li><a href="games/sushi-rush/">Sushi Rush</a></li>
+    <li><a href="games/x-ray-lane/">X-Ray Lane</a></li>
+    <li><a href="games/gutter-run/">Gutter Run</a></li>
+    <li><a href="games/load-out/">Load Out</a></li>
+    <li><a href="games/slap-jake/">Slap Jake</a></li>
+    <li><a href="games/seeing-each-other/">Seeing Each Other Clearly</a></li>
+    <li><a href="games/toadville/">Toadville</a></li>
+  </ul>
 </div>
-<footer>
-  <div class="wrap">Made by <a href="https://reidsoftware.com">Reid Software</a>. Built with three.js.</div>
-</footer>
+</noscript>
+
+<style>
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#boot{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#2a1046,var(--bg) 70%);z-index:5;transition:opacity .6s}
+#boot p{font:12px/1.8 "Press Start 2P",monospace;color:var(--gold);text-align:center;animation:blink 1s steps(2) infinite}
+#boot.gone{opacity:0;pointer-events:none}
+@keyframes blink{50%{opacity:.25}}
+</style>
+<div id="stage"></div>
+<div id="boot"><p>Powering up the arcade<br><span id="bootMsg">Loading</span></p></div>
+
+<style>
+.hud{position:fixed;left:0;right:0;pointer-events:none;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px clamp(14px,3vw,28px)}
+.hud>*{pointer-events:auto}
+#top{top:0}
+.brand h1{margin:0;font:400 clamp(20px,3.4vw,34px)/1.05 Bungee,sans-serif;color:#fff;text-shadow:0 0 14px var(--pink),0 0 2px #fff}
+.brand p{margin:4px 0 0;color:var(--dim);font-size:14px}
+.btn{white-space:nowrap;border:2px solid var(--cyan);background:rgba(13,6,24,.7);backdrop-filter:blur(6px);border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600;box-shadow:0 0 12px rgba(51,230,255,.35)}
+.btn:hover{background:rgba(51,230,255,.15)}
+@media(max-width:520px){.brand p{display:none}}
+#hint{bottom:0;justify-content:center;padding-bottom:18px}
+#hint p{margin:0;background:rgba(13,6,24,.75);border:1px solid #3b2a5c;border-radius:999px;padding:9px 18px;font-size:14px;color:var(--dim);transition:opacity .5s}
+#hint kbd{font:11px "Press Start 2P",monospace;color:var(--gold);background:#2a1a44;border-radius:4px;padding:3px 6px}
+#prompt{position:fixed;z-index:2;left:0;top:0;transform:translate(-50%,-100%);pointer-events:auto;background:#140a22;border:2px solid var(--gold);border-radius:10px;padding:8px 14px;white-space:nowrap;font-weight:600;font-size:15px;box-shadow:0 0 16px rgba(255,216,74,.4)}
+#prompt kbd{font:10px "Press Start 2P",monospace;color:var(--bg);background:var(--gold);border-radius:4px;padding:3px 5px;margin-left:8px}
+#tip{position:fixed;z-index:2;pointer-events:none;background:#000c;border-radius:6px;padding:4px 10px;font-size:13px;transform:translate(12px,12px)}
+</style>
+<header class="hud" id="top">
+  <div class="brand"><h1>Reid Software Arcade</h1><p>Browser game prototypes. Walk up to a cabinet to play, or say hi at the snack bar.</p></div>
+  <button class="btn" id="listBtn" aria-haspopup="dialog">All games</button>
+</header>
+<div class="hud" id="hint"><p id="hintText"><kbd>←↑↓→</kbd> or click to walk · drag to pan · scroll to zoom · <kbd>Enter</kbd> at a cabinet to open it</p></div>
+<style>
+#zoom{position:fixed;right:clamp(14px,3vw,28px);bottom:18px;z-index:2;display:grid;gap:8px}
+#zoom button{width:44px;height:44px;border-radius:10px;border:2px solid var(--cyan);background:rgba(13,6,24,.75);backdrop-filter:blur(6px);font:600 22px/1 Rubik,sans-serif;box-shadow:0 0 12px rgba(51,230,255,.3)}
+#zoom button:hover{background:rgba(51,230,255,.15)}
+@media(max-width:700px){#zoom{bottom:96px}}
+</style>
+<div id="zoom"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button></div>
+<button id="prompt" hidden></button>
+<div id="tip" hidden></div>
+
+<style>
+.scrim{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:rgba(6,2,12,.72);backdrop-filter:blur(4px);animation:fade .25s ease-out}
+@keyframes fade{from{opacity:0}}
+@keyframes rise{from{transform:translateY(24px) scale(.97);opacity:0}}
+.cab{position:relative;width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;border-radius:22px 22px 14px 14px;padding:0 18px 18px;background:linear-gradient(90deg,var(--c2) 0 14px,#1b1128 14px calc(100% - 14px),var(--c2) calc(100% - 14px));box-shadow:0 0 0 3px #000,0 0 60px color-mix(in srgb,var(--c1) 45%,transparent),0 30px 80px #000;animation:rise .35s cubic-bezier(.2,.9,.3,1.2)}
+.marq{margin:0 -18px 14px;padding:14px 20px 12px;border-radius:22px 22px 0 0;text-align:center;background:linear-gradient(#000,var(--c0));border-bottom:4px solid var(--c1);position:relative}
+.marq::before,.marq::after{content:"";position:absolute;left:18px;right:18px;height:5px;background:radial-gradient(circle,var(--c2) 2px,transparent 2.6px) 0 0/14px 5px}
+.marq::before{top:5px}.marq::after{bottom:4px}
+.marq h2{margin:0;font:400 clamp(22px,5vw,36px)/1.05 Bungee,sans-serif;color:var(--c1);text-shadow:0 0 12px var(--c1),0 0 2px #fff}
+.bezel{position:relative;border-radius:14px;padding:14px;background:#050308;box-shadow:inset 0 0 0 3px #2b2140,inset 0 0 30px #000}
+.bezel canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:18px/14px;box-shadow:0 0 24px color-mix(in srgb,var(--c1) 40%,transparent)}
+.bezel::after{content:"";position:absolute;inset:14px;border-radius:18px/14px;pointer-events:none;background:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.12),transparent 45%)}
+.blurb{margin:14px 4px 0;font-size:16px;color:#e9e2fb}
+.cp{margin-top:14px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:14px;border-radius:12px;background:linear-gradient(#2a1c3e,#170e24);box-shadow:inset 0 2px 0 #3d2c58}
+.nav{width:48px;height:48px;border-radius:50%;border:0;background:#0c0714;box-shadow:inset 0 0 0 3px #3d2c58;font-size:18px}
+.nav:hover{box-shadow:inset 0 0 0 3px var(--c2)}
+.start{justify-self:center;min-height:56px;padding:0 30px;border:0;border-radius:999px;background:var(--c1);color:#140a22;font:14px "Press Start 2P",monospace;box-shadow:0 5px 0 color-mix(in srgb,var(--c1) 55%,#000),0 0 24px color-mix(in srgb,var(--c1) 55%,transparent);transition:transform .08s}
+.start:active{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--c1) 55%,#000)}
+.start span{animation:blink 1.2s steps(2) infinite}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:13px;color:var(--dim)}
+.foot button{background:none;border:0;color:var(--dim);text-decoration:underline;min-height:44px;padding:0 4px}
+.foot kbd{font:9px "Press Start 2P",monospace;color:var(--gold)}
+@media(pointer:coarse){.foot span{display:none}}
+@media(max-width:480px){.cab{padding:0 12px 12px;background:linear-gradient(90deg,var(--c2) 0 8px,#1b1128 8px calc(100% - 8px),var(--c2) calc(100% - 8px))}.marq{margin:0 -12px 12px}.bezel{padding:8px}.bezel::after{inset:8px}.start{padding:0 18px;font-size:12px}}
+</style>
+<div class="scrim" id="booth" hidden role="dialog" aria-modal="true" aria-labelledby="bTitle">
+  <div class="cab" id="cab">
+    <div class="marq"><h2 id="bTitle"></h2></div>
+    <div class="bezel"><canvas id="bCard" width="640" height="480"></canvas></div>
+    <p class="blurb" id="bBlurb"></p>
+    <div class="cp">
+      <button class="nav" id="bPrev" aria-label="Previous game">◀</button>
+      <button class="start" id="bStart"><span>Press start</span></button>
+      <button class="nav" id="bNext" aria-label="Next game">▶</button>
+    </div>
+    <div class="foot"><button id="bBack">Back to the floor</button><span><kbd>Enter</kbd> start · <kbd>Esc</kbd> back</span></div>
+  </div>
+</div>
+
+<style>
+#list .sheet{width:min(520px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--panel);border:2px solid #3b2a5c;border-radius:16px;padding:18px;animation:rise .3s ease-out}
+#list h2{margin:0 0 10px;font:400 24px/1.1 Bungee,sans-serif}
+#list ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+#list li button{width:100%;display:grid;grid-template-columns:14px 1fr;gap:4px 12px;align-items:baseline;text-align:left;background:none;border:0;border-radius:10px;padding:10px 12px;min-height:44px}
+#list li button:hover{background:#2a1a44}
+#list li i{width:12px;height:12px;border-radius:50%;align-self:center;grid-row:span 2}
+#list li b{font-weight:600}
+#list li small{color:var(--dim);font-size:13px}
+#list .close{margin-top:12px;width:100%}
+</style>
+<div class="scrim" id="list" hidden role="dialog" aria-modal="true" aria-labelledby="lTitle">
+  <div class="sheet"><h2 id="lTitle">All games</h2><ul id="lItems"></ul><button class="btn close" id="lBar">Visit the snack bar</button><button class="btn close" id="lClose">Close</button></div>
+</div>
+
+<style>
+#bar .stand{width:min(520px,100%);max-height:calc(100dvh - 32px);overflow:auto;border-radius:16px;background:#1d1028;box-shadow:0 0 0 3px #000,0 0 50px rgba(255,190,80,.35),0 30px 80px #000;animation:rise .35s cubic-bezier(.2,.9,.3,1.2)}
+#bar .awn{height:50px;border-radius:16px 16px 0 0;background:repeating-linear-gradient(90deg,#e8343f 0 40px,#fff3dc 40px 80px);position:relative}
+#bar .awn::after{content:"";position:absolute;left:0;right:0;top:100%;height:16px;background:radial-gradient(circle at 20px 0,#e8343f 19px,transparent 20px) 0 0/80px 16px,radial-gradient(circle at 60px 0,#fff3dc 19px,transparent 20px) 0 0/80px 16px}
+#bar .in{padding:34px 22px 16px}
+#bar h2{margin:0;font:400 clamp(28px,6vw,38px)/1.05 Bungee,sans-serif;color:#ffd84a;text-shadow:0 0 14px rgba(255,216,74,.55)}
+#bar .who{margin:10px 0 0;color:#e9e2fb}
+#bar .who b{color:#fff}
+.menu{list-style:none;margin:18px 0 0;padding:0;border-top:2px dashed #4a3366}
+.menu li{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 2px;border-bottom:2px dashed #4a3366}
+.menu b{font-weight:600;flex:none}
+.menu span{color:var(--dim);text-align:right}
+.menu a{color:#9ff3ff;text-underline-offset:3px;overflow-wrap:anywhere}
+.coffee{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:20px;min-height:58px;border-radius:999px;background:#ffd84a;color:#2a1200;font:13px/1.4 "Press Start 2P",monospace;text-decoration:none;box-shadow:0 5px 0 #a8801a,0 0 26px rgba(255,216,74,.45);transition:transform .08s}
+.coffee:active{transform:translateY(4px);box-shadow:0 1px 0 #a8801a}
+.coffee[aria-disabled=true]{opacity:.55;pointer-events:none;box-shadow:none}
+.coffee svg{width:26px;height:26px;flex:none}
+#bar .note{margin:10px 0 0;text-align:center;font-size:13px;color:var(--dim)}
+</style>
+<div class="scrim" id="bar" hidden role="dialog" aria-modal="true" aria-labelledby="barTitle">
+  <div class="stand"><div class="awn"></div><div class="in">
+    <h2 id="barTitle">Snack bar</h2>
+    <p class="who" id="barWho"></p>
+    <ul class="menu" id="barMenu"></ul>
+    <a class="coffee" id="barCoffee" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3c-.8 1 .8 2 0 3M12 3c-.8 1 .8 2 0 3"/></svg><span id="barCoffeeTxt"></span></a>
+    <p class="note" id="barNote"></p>
+    <div class="foot"><button id="barBack">Back to the floor</button><span><kbd>Esc</kbd> back</span></div>
+  </div></div>
+</div>
+
+<style>
+#game{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column}
+#game .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;background:#0b0614;border-bottom:2px solid var(--c1,#ff3d9a)}
+#game .bar b{font:400 18px/1.1 Bungee,sans-serif;color:var(--c1,#fff)}
+#game .bar button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid #4a3a66;background:#1a0f2c}
+#game iframe{flex:1;border:0;width:100%;background:#000}
+#preview{flex:1;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--c0,#200) 80%,#fff 4%),#000 75%);overflow:auto}
+#preview .in{width:min(720px,100%);text-align:center}
+#preview canvas{width:100%;aspect-ratio:4/3;border-radius:14px;box-shadow:0 0 50px color-mix(in srgb,var(--c1,#f0f) 45%,transparent)}
+#preview p{color:#d8cff0;margin:16px auto 10px;max-width:52ch}
+#preview a{display:inline-block;color:#140a22;background:var(--c1,#fff);padding:12px 22px;border-radius:999px;font-weight:600;text-decoration:none}
+#preview code{color:var(--c1,#fff)}
+</style>
+<div id="game" hidden>
+  <div class="bar"><b id="gTitle"></b><button id="gExit">Exit game</button></div>
+  <div id="gBody"></div>
+</div>
+
+<script type="module">
+{
+/* ================= CONFIG ================= */
+// Games: slug -> /games/<slug>/ . c = [ground, primary, accent]. Optional img: thumbnail URL used in place of the drawn art.
+const GAMES = [
+  {slug:'cat-burglar',  title:'Cat Burglar',  tag:'Sneak through a museum after dark while guards sweep their flashlights.', c:['#1b1230','#ffd84a','#8a5cff'], art:'cat'},
+  {slug:'tiny-orbits',  title:'Tiny Orbits',  tag:'Fly through a pocket solar system, or race laps using planetary gravity.', c:['#0b1440','#ff9a3c','#5ad1ff'], art:'orbits'},
+  {slug:'slingshot',    title:'Slingshot',    tag:'One shot: bend a rocket around planets and black holes into the portal.', c:['#120a24','#b06cff','#38f0d0'], art:'sling'},
+  {slug:'unit-flip',    title:'Unit Flip',    tag:'Inspect storage units, win the bid, then flip what is inside for profit.', c:['#2e1c06','#ffc23d','#e8743b'], art:'units'},
+  {slug:'mukbang-asmr', title:'Mukbang ASMR', tag:'Six enormous dishes and a bowl of sauce. Dip, chew, repeat.', c:['#3a0f22','#ff6f91','#ffd166'], art:'bowl'},
+  {slug:'backyard-boom',title:'Backyard Boom',tag:'Bundle up fireworks, light the fuse and see what happens.', c:['#0a0f2a','#ff4d6d','#ffe14d'], art:'boom'},
+  {slug:'sushi-rush',   title:'Sushi Rush',   tag:'Match-three at the sushi counter: fill orders before they pile up.', c:['#0f201b','#ff7a59','#f4f1e8'], art:'sushi'},
+  {slug:'x-ray-lane',   title:'X-Ray Lane',   tag:'Run the airport bag scanner and catch the bad stuff before the line backs up.', c:['#03202a','#3ee6ff','#ff4040'], art:'xray'},
+  {slug:'gutter-run',   title:'Gutter Run',   tag:'Skim a battle-station trench and land one torpedo in a tiny target.', c:['#0b0b10','#ff3b30','#9aa3b5'], art:'trench'},
+  {slug:'load-out',     title:'Load Out',     tag:'Boxes, furniture, sports gear, one moving truck. Make it all fit.', c:['#17233b','#e8b36a','#6cc4ff'], art:'truck'},
+  {slug:'slap-jake',    title:'Slap Jake',    tag:'A carnival strength tester: time your swing and ring the bell.', c:['#2a0b0b','#ffcc00','#ff3b3b'], art:'meter'},
+  {slug:'seeing-each-other', title:'Seeing Each Other Clearly', tag:'A two-player quiz for couples: how you see yourselves, and each other.', c:['#0f2f33','#ff8fb1','#7fd6ff'], art:'venn'},
+  {slug:'toadville',    title:'Toadville',    tag:'Wander a tiny planet town where the locals notice you, and give chase.', c:['#0e2a1a','#7bdc5a','#ffb347'], art:'toads'},
+];
+// Snack bar card. menu rows: [label, text, optional link]
+const ABOUT = {
+  name: 'Reid Software Arcade',
+  blurb: 'A code, UI and gameplay experimentation lab for Jacob Reid.',
+  menu: [
+    ['Email', 'hello@reidsoftware.com', 'mailto:hello@reidsoftware.com'],
+    ['LinkedIn', 'Jacob Reid', 'https://www.linkedin.com/in/jacob-reid-38454218/'],
+  ],
+  // Paste your page here, e.g. https://buymeacoffee.com/yourname or https://ko-fi.com/yourname
+  donate: { label: 'Buy me a coffee', url: '' },
+};
+const BAR = 99; // "cabinet index" used for the snack bar
+const SITE = 'https://lab.reidsoftware.com';
+// On the real domain (or localhost) games load in an iframe; anywhere else the game layer shows a preview with a link.
+const EMBED = /(^|\.)reidsoftware\.com$/.test(location.hostname) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const gameUrl = g => (EMBED ? '' : SITE) + '/games/' + g.slug + '/';
+const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const $ = id => document.getElementById(id);
+const bootMsg = t => { $('bootMsg').textContent = t; };
+
+/* ================= 2D ART (title cards, marquees, side art) ================= */
+const rng = seed => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+const circ = (x, c, y, r, f) => { x.beginPath(); x.arc(c, y, r, 0, 7); x.fillStyle = f; x.fill(); };
+function stars(x, W, H, n, seed) { const r = rng(seed); for (let i = 0; i < n; i++) { x.globalAlpha = .3 + r() * .7; circ(x, r() * W, r() * H * .7, r() * 1.6 + .3, '#fff'); } x.globalAlpha = 1; }
+function rrect(x, a, b, w, h, r) { x.beginPath(); x.roundRect(a, b, w, h, r); }
+
+const ART = {
+  cat(x, W, H, [c0, c1, c2]) {
+    x.fillStyle = '#120b22'; x.fillRect(0, H * .5, W, H);
+    [[.12, 120], [.42, 90], [.68, 110]].forEach(([p, w], i) => { x.fillStyle = c1; x.fillRect(W * p, H * .1, w, 84); x.fillStyle = ['#3b2a6b', '#6b2a3b', '#2a5b6b'][i]; x.fillRect(W * p + 8, H * .1 + 8, w - 16, 68); });
+    const g = x.createLinearGradient(W * .9, 0, W * .5, H * .6); g.addColorStop(0, 'rgba(255,216,74,.55)'); g.addColorStop(1, 'rgba(255,216,74,0)');
+    x.fillStyle = g; x.beginPath(); x.moveTo(W * .95, H * .02); x.lineTo(W * .38, H * .62); x.lineTo(W * .8, H * .62); x.fill();
+    const cx = W * .3, cy = H * .5;
+    x.fillStyle = '#000'; x.beginPath(); x.ellipse(cx, cy, 62, 32, 0, 0, 7); x.fill(); circ(x, cx + 58, cy - 28, 28, '#000');
+    x.beginPath(); x.moveTo(cx + 36, cy - 44); x.lineTo(cx + 44, cy - 74); x.lineTo(cx + 58, cy - 52); x.moveTo(cx + 62, cy - 54); x.lineTo(cx + 80, cy - 74); x.lineTo(cx + 82, cy - 44); x.fill();
+    x.strokeStyle = '#000'; x.lineWidth = 12; x.lineCap = 'round'; x.beginPath(); x.moveTo(cx - 58, cy - 6); x.bezierCurveTo(cx - 110, cy - 20, cx - 100, cy - 90, cx - 70, cy - 86); x.stroke();
+    x.fillStyle = c1; [[cx + 48, cy - 30], [cx + 70, cy - 30]].forEach(([a, b]) => { x.beginPath(); x.ellipse(a, b, 6, 4, 0, 0, 7); x.fill(); });
+  },
+  orbits(x, W, H, [c0, c1, c2]) {
+    stars(x, W, H, 90, 3); const cx = W / 2, cy = H * .3;
+    x.setLineDash([5, 7]); x.strokeStyle = 'rgba(255,255,255,.3)'; x.lineWidth = 2;
+    [90, 160, 240].forEach(r => { x.beginPath(); x.ellipse(cx, cy, r, r * .36, 0, 0, 7); x.stroke(); }); x.setLineDash([]);
+    const g = x.createRadialGradient(cx, cy, 4, cx, cy, 48); g.addColorStop(0, '#fff6c8'); g.addColorStop(.5, c1); g.addColorStop(1, 'rgba(255,154,60,0)'); circ(x, cx, cy, 48, g);
+    [[90, 2.2, c2, 10], [160, 5.5, '#ff6fb5', 14], [240, .6, '#7bdc5a', 18], [240, 3.8, '#c9b2ff', 9]].forEach(([r, a, f, s]) => circ(x, cx + Math.cos(a) * r, cy + Math.sin(a) * r * .36, s, f));
+  },
+  sling(x, W, H, [c0, c1, c2]) {
+    stars(x, W, H, 80, 7);
+    const g = x.createRadialGradient(W * .24, H * .26, 10, W * .28, H * .34, 80); g.addColorStop(0, c2); g.addColorStop(1, '#0a3a40'); circ(x, W * .28, H * .34, 72, g);
+    x.shadowColor = c1; x.shadowBlur = 30; circ(x, W * .64, H * .2, 26, '#000'); x.strokeStyle = c1; x.lineWidth = 6; x.beginPath(); x.ellipse(W * .64, H * .2, 46, 14, -.3, 0, 7); x.stroke();
+    x.shadowColor = c2; x.strokeStyle = c2; x.lineWidth = 8; x.beginPath(); x.ellipse(W * .87, H * .46, 18, 40, 0, 0, 7); x.stroke(); x.shadowBlur = 0;
+    x.setLineDash([3, 10]); x.lineCap = 'round'; x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); x.moveTo(W * .08, H * .56); x.quadraticCurveTo(W * .5, H * .02, W * .86, H * .46); x.stroke(); x.setLineDash([]);
+    x.save(); x.translate(W * .08, H * .56); x.rotate(-.95); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(26, 0); x.lineTo(-10, -10); x.lineTo(-10, 10); x.fill(); x.fillStyle = '#ff9a3c'; x.beginPath(); x.moveTo(-10, -6); x.lineTo(-24, 0); x.lineTo(-10, 6); x.fill(); x.restore();
+  },
+  units(x, W, H, [c0, c1, c2]) {
+    x.fillStyle = '#5a4a3a'; x.fillRect(0, H * .58, W, H); x.fillStyle = '#7a6a58'; x.fillRect(0, H * .08, W, H * .5);
+    [0, 1, 2].forEach(i => { const a = W * .08 + i * W * .3, w = W * .24, t = H * .14, h = H * .44;
+      x.fillStyle = '#2a2018'; x.fillRect(a - 6, t - 6, w + 12, h + 6);
+      if (i === 1) { x.fillStyle = '#140e08'; x.fillRect(a, t, w, h); [[.1, .55, .34, .45, '#c9a26b'], [.5, .7, .4, .3, '#a8834f'], [.55, .42, .28, .28, '#c9a26b']].forEach(([p, q, s, u, f]) => { x.fillStyle = f; x.fillRect(a + w * p, t + h * q, w * s, h * u); });
+        x.shadowColor = c1; x.shadowBlur = 24; circ(x, a + w * .3, t + h * .5, 14, c1); x.shadowBlur = 0; x.fillStyle = '#b89060'; x.fillRect(a, t, w, h * .16); }
+      else { x.fillStyle = i ? c2 : '#b89060'; x.fillRect(a, t, w, h); x.fillStyle = 'rgba(0,0,0,.25)'; for (let k = 1; k < 9; k++) x.fillRect(a, t + k * h / 9, w, 3); }
+      x.fillStyle = '#fff'; x.font = '16px "Press Start 2P"'; x.textAlign = 'center'; x.fillText(String(12 + i), a + w / 2, t - 14); });
+  },
+  bowl(x, W, H, [c0, c1, c2]) {
+    x.fillStyle = '#5a1f36'; x.fillRect(0, H * .5, W, H); const cx = W / 2, cy = H * .4;
+    x.strokeStyle = 'rgba(255,255,255,.45)'; x.lineWidth = 5; x.lineCap = 'round';
+    [-50, 0, 50].forEach(d => { x.beginPath(); x.moveTo(cx + d, cy - 60); x.bezierCurveTo(cx + d - 20, cy - 90, cx + d + 20, cy - 110, cx + d, cy - 140); x.stroke(); });
+    x.strokeStyle = c2; x.lineWidth = 7; for (let i = 0; i < 7; i++) { x.beginPath(); x.moveTo(cx - 110 + i * 34, cy); x.quadraticCurveTo(cx - 90 + i * 34, cy - 40, cx - 70 + i * 34, cy - 6); x.stroke(); }
+    x.fillStyle = c1; x.beginPath(); x.ellipse(cx, cy, 150, 22, 0, 0, Math.PI); x.lineTo(cx - 150, cy); x.fill();
+    x.beginPath(); x.moveTo(cx - 150, cy); x.bezierCurveTo(cx - 140, cy + 120, cx + 140, cy + 120, cx + 150, cy); x.fill();
+    x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(cx - 150, cy + 20, 300, 10);
+    x.strokeStyle = '#3a2010'; x.lineWidth = 9; x.beginPath(); x.moveTo(cx + 40, cy - 30); x.lineTo(cx + 210, cy - 150); x.moveTo(cx + 70, cy - 20); x.lineTo(cx + 236, cy - 130); x.stroke();
+    circ(x, W * .14, H * .48, 34, '#fff'); circ(x, W * .14, H * .48, 26, '#d7263d');
+  },
+  boom(x, W, H, [c0, c1, c2]) {
+    stars(x, W, H, 60, 11);
+    [[.26, .22, 90, c1], [.62, .14, 70, c2], [.78, .36, 80, '#5ad1ff'], [.44, .4, 56, '#b06cff']].forEach(([p, q, r, f]) => {
+      const cx = W * p, cy = H * q; x.strokeStyle = f; x.fillStyle = f; x.lineWidth = 3; x.shadowColor = f; x.shadowBlur = 16;
+      for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; x.beginPath(); x.moveTo(cx + Math.cos(a) * r * .3, cy + Math.sin(a) * r * .3); x.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); x.stroke(); circ(x, cx + Math.cos(a) * (r + 8), cy + Math.sin(a) * (r + 8), 3, f); } });
+    x.shadowBlur = 0; x.fillStyle = '#2a1a12'; for (let i = 0; i < 20; i++) { x.beginPath(); x.moveTo(i * 34, H * .64); x.lineTo(i * 34, H * .5); x.lineTo(i * 34 + 13, H * .47); x.lineTo(i * 34 + 26, H * .5); x.lineTo(i * 34 + 26, H * .64); x.fill(); }
+    x.fillRect(0, H * .54, W, 8);
+  },
+  sushi(x, W, H, [c0, c1, c2]) {
+    x.fillStyle = '#8a5a32'; x.fillRect(0, H * .08, W, H * .54); x.fillStyle = 'rgba(0,0,0,.15)'; for (let i = 0; i < 8; i++) x.fillRect(0, H * .08 + i * 34, W, 2);
+    const tops = [c1, '#e63946', '#ffd166', '#2a9d8f'], r = rng(5);
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) { const a = W * .07 + i * 94, b = H * .12 + j * 82, t = tops[(r() * 4) | 0];
+      x.fillStyle = 'rgba(0,0,0,.3)'; rrect(x, a + 4, b + 6, 78, 60, 16); x.fill();
+      x.fillStyle = c2; rrect(x, a, b + 18, 78, 46, 14); x.fill(); x.fillStyle = t; rrect(x, a - 2, b, 82, 34, 16); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.35)'; for (let k = 0; k < 3; k++) x.fillRect(a + 14 + k * 20, b + 8, 8, 18);
+      if (j === 1 && i > 1 && i < 5) { x.strokeStyle = '#fff'; x.lineWidth = 4; x.shadowColor = '#fff'; x.shadowBlur = 14; rrect(x, a - 6, b - 6, 90, 76, 18); x.stroke(); x.shadowBlur = 0; } }
+  },
+  xray(x, W, H, [c0, c1, c2]) {
+    x.strokeStyle = 'rgba(62,230,255,.08)'; x.lineWidth = 1; for (let i = 0; i < W; i += 24) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); } for (let j = 0; j < H; j += 24) { x.beginPath(); x.moveTo(0, j); x.lineTo(W, j); x.stroke(); }
+    x.fillStyle = '#0a3440'; x.fillRect(0, H * .52, W, 40); x.fillStyle = '#0f4a58'; for (let i = 0; i < W; i += 40) x.fillRect(i, H * .52, 20, 40);
+    const a = W * .27, b = H * .12, w = W * .46, h = H * .38; x.strokeStyle = c1; x.lineWidth = 4; x.shadowColor = c1; x.shadowBlur = 12; rrect(x, a, b, w, h, 18); x.stroke(); rrect(x, a + w * .35, b - 26, w * .3, 30, 10); x.stroke();
+    x.lineWidth = 3; rrect(x, a + 26, b + 40, 30, 100, 8); x.stroke(); x.beginPath(); x.arc(a + 110, b + 70, 18, 0, 7); x.arc(a + 110, b + 120, 18, 0, 7); x.stroke();
+    x.beginPath(); x.moveTo(a + 120, b + 80); x.lineTo(a + 170, b + 140); x.moveTo(a + 120, b + 110); x.lineTo(a + 170, b + 60); x.stroke();
+    x.strokeStyle = c2; x.shadowColor = c2; x.lineWidth = 5; x.beginPath(); x.moveTo(a + 200, b + 120); x.lineTo(a + 260, b + 60); x.lineTo(a + 268, b + 72); x.lineTo(a + 214, b + 130); x.closePath(); x.stroke();
+    rrect(x, a + 186, b + 40, 100, 104, 6); x.setLineDash([8, 6]); x.stroke(); x.setLineDash([]); x.shadowBlur = 0;
+    x.fillStyle = c2; x.font = '20px "Press Start 2P"'; x.textAlign = 'center'; x.fillText('!', a + 236, b + 36);
+  },
+  trench(x, W, H, [c0, c1, c2]) {
+    const vx = W / 2, vy = H * .3, B = H * .66;
+    x.fillStyle = '#20232b'; x.beginPath(); x.moveTo(0, 0); x.lineTo(vx - 20, vy - 10); x.lineTo(vx - 20, vy + 10); x.lineTo(0, B); x.fill();
+    x.fillStyle = '#2b2f39'; x.beginPath(); x.moveTo(W, 0); x.lineTo(vx + 20, vy - 10); x.lineTo(vx + 20, vy + 10); x.lineTo(W, B); x.fill();
+    x.fillStyle = '#15171d'; x.beginPath(); x.moveTo(0, B); x.lineTo(vx - 20, vy + 10); x.lineTo(vx + 20, vy + 10); x.lineTo(W, B); x.fill();
+    const r = rng(9); for (let i = 0; i < 70; i++) { const t = r() ** 1.6, side = r() < .5 ? -1 : 1, px = vx + side * (20 + (W / 2 - 20) * (1 - t)), py = vy + (r() - .5) * (H * .5) * (1 - t), s = 4 + 30 * (1 - t);
+      x.fillStyle = r() < .5 ? c2 : '#5b6272'; x.globalAlpha = .7; x.fillRect(px - s / 2, py - s / 3, s, s * .6); } x.globalAlpha = 1;
+    x.shadowColor = c1; x.shadowBlur = 20; x.fillStyle = c1; x.fillRect(vx - 6, vy - 6, 12, 12);
+    x.strokeStyle = '#7dffb2'; x.shadowColor = '#7dffb2'; x.lineWidth = 3; x.beginPath(); x.arc(vx, vy, 34, 0, 7); x.moveTo(vx - 56, vy); x.lineTo(vx - 40, vy); x.moveTo(vx + 40, vy); x.lineTo(vx + 56, vy); x.stroke(); x.shadowBlur = 0;
+  },
+  truck(x, W, H, [c0, c1, c2]) {
+    x.fillStyle = '#d9dde6'; x.fillRect(W * .14, H * .04, W * .72, H * .6); x.fillStyle = '#20283a'; x.fillRect(W * .18, H * .08, W * .64, H * .56);
+    const s = 44, o = [W * .18, H * .64];
+    [[0, -1, 2, 1, c1], [2, -1, 1, 2, '#c99550'], [3, -2, 3, 2, c2], [0, -2, 2, 1, '#c99550'], [6, -1, 2, 1, c1], [6, -3, 1, 2, '#c99550'], [7, -3, 2, 2, '#ff8a3d'], [0, -4, 3, 2, '#c99550'], [3, -4, 2, 2, c1], [9, -2, 2, 2, c1], [9, -4, 2, 2, c2], [11, -1, 2, 1, '#c99550']].forEach(([i, j, w, h, f]) => {
+      const a = o[0] + i * s, b = o[1] + j * s; if (a + w * s > W * .82) return; x.fillStyle = f; x.fillRect(a + 2, b - (h - 1) * s + 2, w * s - 4, h * s - 4); x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(a + 2, b - (h - 1) * s + 2 + (h * s - 4) / 2 - 2, w * s - 4, 4); });
+    x.fillStyle = c2; rrect(x, W * .5, H * .16, 140, 30, 8); x.fill();
+  },
+  meter(x, W, H, [c0, c1, c2]) {
+    const cx = W / 2, cy = H * .7; for (let i = 0; i < 24; i++) { x.fillStyle = i % 2 ? c2 : '#7a1010'; x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, 900, i / 24 * 6.283, (i + 1) / 24 * 6.283); x.fill(); }
+    const t = H * .1, b = H * .6, w = 50; x.fillStyle = '#1a0606'; rrect(x, cx - w / 2 - 8, t - 8, w + 16, b - t + 16, 12); x.fill();
+    const g = x.createLinearGradient(0, b, 0, t); g.addColorStop(0, '#3ad16b'); g.addColorStop(.55, c1); g.addColorStop(1, '#ff2d2d'); x.fillStyle = g; x.fillRect(cx - w / 2, t, w, b - t);
+    x.fillStyle = 'rgba(0,0,0,.4)'; for (let k = 1; k < 10; k++) x.fillRect(cx - w / 2, t + k * (b - t) / 10, 14, 3);
+    x.shadowColor = c1; x.shadowBlur = 24; circ(x, cx, t - 24, 26, c1); x.shadowBlur = 0; circ(x, cx, H * .24, 16, '#fff');
+    x.fillStyle = '#fff'; x.font = '13px "Press Start 2P"'; x.textAlign = 'left'; x.fillText('MIGHTY', cx + 50, t + 20); x.fillText('WIMPY', cx + 50, b - 4);
+  },
+  venn(x, W, H, [c0, c1, c2]) {
+    stars(x, W, H, 30, 2); x.globalCompositeOperation = 'screen'; x.globalAlpha = .85;
+    circ(x, W * .41, H * .32, 110, c1); circ(x, W * .59, H * .32, 110, c2); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+    const cx = W / 2, cy = H * .31; x.fillStyle = '#fff'; x.beginPath(); x.moveTo(cx, cy + 26); x.bezierCurveTo(cx - 44, cy - 6, cx - 22, cy - 40, cx, cy - 18); x.bezierCurveTo(cx + 22, cy - 40, cx + 44, cy - 6, cx, cy + 26); x.fill();
+    [[W * .3, '#3a1020'], [W * .7, '#0a2a40']].forEach(([a, f]) => { x.fillStyle = '#fff'; x.beginPath(); x.ellipse(a, H * .3, 22, 14, 0, 0, 7); x.fill(); circ(x, a + (a < cx ? 6 : -6), H * .3, 8, f); });
+  },
+  toads(x, W, H, [c0, c1, c2]) {
+    stars(x, W, H, 70, 13); circ(x, W * .84, H * .12, 26, '#fff4cf');
+    const cx = W / 2, cy = H * 1.05, R = 330, g = x.createRadialGradient(cx, cy - R, 20, cx, cy, R); g.addColorStop(0, '#9be86f'); g.addColorStop(1, '#2f7a2a'); circ(x, cx, cy, R, g);
+    const at = (a, d, fn) => { x.save(); x.translate(cx + Math.sin(a) * (R + d), cy - Math.cos(a) * (R + d)); x.rotate(a); fn(); x.restore(); };
+    [-.55, -.2, .32, .62].forEach((a, i) => at(a, 0, () => { x.fillStyle = ['#f4e3c1', '#ffd0a8', '#e8f0ff', '#ffe2ef'][i]; x.fillRect(-22, -38, 44, 38); x.fillStyle = c2; x.beginPath(); x.moveTo(-28, -36); x.lineTo(0, -62); x.lineTo(28, -36); x.fill(); x.fillStyle = '#2a3a5a'; x.fillRect(-6, -20, 12, 20); }));
+    [-.38, .05, .15, .48].forEach((a, i) => at(a, 0, () => { circ(x, 0, -14, 16, '#4caf50'); circ(x, -8, -28, 7, '#fff'); circ(x, 8, -28, 7, '#fff'); circ(x, -8, -28, 3, '#000'); circ(x, 8, -28, 3, '#000');
+      if (i === 1) { x.fillStyle = c2; x.font = '18px "Press Start 2P"'; x.textAlign = 'center'; x.fillText('!', 0, -46); } }));
+  },
+};
+
+function fitFont(x, text, family, max, width) { let s = max; do { x.font = `${s}px ${family}`; s -= 2; } while (x.measureText(text).width > width && s > 10); return s + 2; }
+
+const imgCache = {};
+function drawCard(x, g, W = 640, H = 480) {
+  const [c0, c1] = g.c;
+  x.save(); x.clearRect(0, 0, W, H);
+  const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, c0); bg.addColorStop(1, '#000'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  if (g.img && imgCache[g.img]?.complete) x.drawImage(imgCache[g.img], 0, 0, W, H);
+  else { x.save(); ART[g.art]?.(x, W, H, g.c); x.restore(); }
+  const band = x.createLinearGradient(0, H * .55, 0, H); band.addColorStop(0, 'rgba(0,0,0,0)'); band.addColorStop(.45, 'rgba(0,0,0,.82)'); band.addColorStop(1, 'rgba(0,0,0,.95)'); x.fillStyle = band; x.fillRect(0, H * .55, W, H * .45);
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  fitFont(x, g.title, 'Bungee', 64, W - 60);
+  x.fillStyle = c1; x.fillText(g.title, W / 2 + 4, H - 82 + 4); x.shadowColor = c1; x.shadowBlur = 22; x.fillStyle = '#fff'; x.fillText(g.title, W / 2, H - 82); x.shadowBlur = 0;
+  x.font = '13px "Press Start 2P"'; x.fillStyle = c1; x.fillText('REID SOFTWARE ARCADE', W / 2, H - 38);
+  x.fillStyle = 'rgba(0,0,0,.16)'; for (let y = 0; y < H; y += 3) x.fillRect(0, y, W, 1);
+  const v = x.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * .85); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
+  x.restore();
+}
+function drawMarquee(x, g, W = 512, H = 128) {
+  const [c0, c1, c2] = g.c; const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#050208'); bg.addColorStop(1, c0); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  x.fillStyle = c2; for (let i = 14; i < W; i += 22) { circ(x, i, 9, 4, c2); circ(x, i, H - 9, 4, c2); }
+  x.textAlign = 'center'; x.textBaseline = 'middle'; fitFont(x, g.title, 'Bungee', 58, W - 50);
+  x.shadowColor = c1; x.shadowBlur = 18; x.fillStyle = c1; x.fillText(g.title, W / 2, H / 2 + 3); x.shadowBlur = 0; x.fillStyle = 'rgba(255,255,255,.55)'; x.fillText(g.title, W / 2, H / 2 + 1);
+}
+function drawSide(x, g, W = 256, H = 512) {
+  const [c0, c1, c2] = g.c; x.fillStyle = '#120a1c'; x.fillRect(0, 0, W, H);
+  x.fillStyle = c0; x.fillRect(0, 0, W, H);
+  x.save(); x.translate(W / 2, H / 2); x.rotate(-.5); [[c1, -60, 50], [c2, 10, 26], [c1, 50, 12]].forEach(([f, o, w]) => { x.fillStyle = f; x.fillRect(-W, o, W * 2, w); }); x.restore();
+  x.globalAlpha = .9; circ(x, W * .55, H * .26, 46, c2); x.globalAlpha = 1; circ(x, W * .55, H * .26, 30, c0);
+}
+function drawBarFront(x, W = 512, H = 200) {
+  for (let i = 0; i < W; i += 32) { x.fillStyle = (i / 32) % 2 ? '#fff3dc' : '#e8343f'; x.fillRect(i, 0, 32, H); }
+  x.fillStyle = '#ffd84a'; x.fillRect(0, 0, W, 10); x.fillRect(0, H - 10, W, 10);
+  x.fillStyle = '#2a1838'; rrect(x, 106, 54, 300, 92, 16); x.fill(); x.strokeStyle = '#ffd84a'; x.lineWidth = 5; x.stroke();
+  x.textAlign = 'center'; x.textBaseline = 'middle'; fitFont(x, 'SNACKS', 'Bungee', 60, 260); x.fillStyle = '#ffd84a'; x.fillText('SNACKS', W / 2, 103);
+}
+function drawMenuBoard(x, W = 1024, H = 512) {
+  x.fillStyle = '#120a1c'; x.fillRect(0, 0, W, H);
+  x.strokeStyle = '#ffd84a'; x.lineWidth = 10; x.shadowColor = '#ffd84a'; x.shadowBlur = 20; rrect(x, 16, 16, W - 32, H - 32, 26); x.stroke();
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '86px Bungee'; x.fillStyle = '#ff7cc0'; x.shadowColor = '#ff3d9a'; x.shadowBlur = 26; x.fillText('SNACK BAR', W / 2, 104); x.shadowBlur = 0;
+  [['Coffee', 'tip jar'], ['Popcorn', 'free'], ['Who made this?', 'ask the bot']].forEach(([a, b], k) => {
+    const y = 222 + k * 90; x.font = '600 42px Rubik';
+    x.textAlign = 'left'; x.fillStyle = '#f4efff'; x.fillText(a, 92, y); const aw = x.measureText(a).width;
+    x.textAlign = 'right'; x.fillStyle = '#9ff3ff'; x.fillText(b, W - 92, y); const bw = x.measureText(b).width;
+    x.fillStyle = 'rgba(255,255,255,.3)'; for (let d = 92 + aw + 24; d < W - 92 - bw - 20; d += 18) circ(x, d, y + 10, 3, 'rgba(255,255,255,.3)');
+  });
+}
+const canvasOf = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+
+/* ================= THREE.JS WORLD ================= */
+let THREE;
+bootMsg('Loading three.js');
+try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
+catch (e) { bootMsg('3D could not load. Use All games.'); }
+
+const ROOM = { x: 8, z: 7 };
+const cabs = []; // {g, i, group, pos, face, stand, box, glow, marqMat, scrMat, tex}
+let renderer, scene, camera, avatar, blob, marker, chevron, floor;
+const pickables = [];
+const keys = new Set();
+const bar = { boxes: [] };
+const state = { bar: false, pos: null, vel: 0, heading: 0, target: null, pendingOpen: -1, near: -1, open: -1, playing: -1, stuckT: 0, lastD: 1e9, moved: false, hover: -1 };
+
+function makeWorld() {
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+  $('stage').appendChild(renderer.domElement);
+  scene = new THREE.Scene(); scene.background = new THREE.Color('#0d0618');
+  camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 200);
+
+  scene.add(new THREE.HemisphereLight('#9d8cff', '#2a0f3a', 1.1));
+  const key = new THREE.DirectionalLight('#ffd9f0', .7); key.position.set(-6, 14, 10); scene.add(key);
+  [[-5, '#ff3d9a'], [0, '#33e6ff'], [5, '#ffd84a']].forEach(([x, c]) => { const l = new THREE.PointLight(c, 60, 26, 1.4); l.position.set(x, 6, 0); scene.add(l); });
+
+  // carpet
+  const cc = canvasOf(512, 512), x = cc.getContext('2d'); x.fillStyle = '#140b2e'; x.fillRect(0, 0, 512, 512);
+  const r = rng(42), cols = ['#ff3d9a', '#33e6ff', '#ffd84a', '#7b5cff'];
+  for (let i = 0; i < 46; i++) { const px = r() * 512, py = r() * 512, f = cols[(r() * 4) | 0], k = r(); x.strokeStyle = f; x.fillStyle = f; x.lineWidth = 4; x.globalAlpha = .55; x.lineCap = 'round';
+    if (k < .33) { x.beginPath(); x.moveTo(px, py); for (let j = 1; j < 5; j++) x.lineTo(px + j * 12, py + (j % 2 ? -12 : 12)); x.stroke(); }
+    else if (k < .66) { x.beginPath(); x.arc(px, py, 8 + r() * 8, 0, 7); x.stroke(); }
+    else { x.beginPath(); x.moveTo(px, py - 12); x.lineTo(px + 12, py + 10); x.lineTo(px - 12, py + 10); x.fill(); } }
+  const ct = new THREE.CanvasTexture(cc); ct.colorSpace = THREE.SRGBColorSpace; ct.wrapS = ct.wrapT = THREE.RepeatWrapping; ct.repeat.set(4, 3.5); ct.anisotropy = 8;
+  floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.x * 2, ROOM.z * 2), new THREE.MeshStandardMaterial({ map: ct, color: '#8f86b0', roughness: .95 }));
+  floor.rotation.x = -Math.PI / 2; scene.add(floor);
+  const outer = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: '#07030d', roughness: 1 }));
+  outer.rotation.x = -Math.PI / 2; outer.position.y = -.42; scene.add(outer);
+
+  // walls + neon trim
+  const wallMat = new THREE.MeshStandardMaterial({ color: '#241339', roughness: .85 });
+  const neon = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
+  const box = (w, h, d, m, px, py, pz) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(px, py, pz); scene.add(o); return o; };
+  // diorama: floor slab, two back walls, neon edges on the open sides
+  box(ROOM.x * 2 + .4, .4, ROOM.z * 2 + .4, new THREE.MeshStandardMaterial({ color: '#2a1840', roughness: .8 }), -.2, -.21, -.2);
+  box(ROOM.x * 2 + .4, 5, .4, wallMat, -.2, 2.5, -ROOM.z - .2);
+  box(.4, 5, ROOM.z * 2, wallMat, -ROOM.x - .2, 2.5, 0);
+  box(ROOM.x * 2, .08, .08, neon('#33e6ff'), 0, 4.8, -ROOM.z + .02); box(ROOM.x * 2, .06, .06, neon('#ff3d9a'), 0, .1, -ROOM.z + .02);
+  box(.08, .08, ROOM.z * 2, neon('#33e6ff'), -ROOM.x + .02, 4.8, 0); box(.06, .06, ROOM.z * 2, neon('#ff3d9a'), -ROOM.x + .02, .1, 0);
+  box(ROOM.x * 2 + .4, .07, .07, neon('#ff3d9a'), -.2, -.01, ROOM.z + .02); box(.07, .07, ROOM.z * 2 + .4, neon('#33e6ff'), ROOM.x + .02, -.01, -.2);
+  // neon sign
+  const sc = canvasOf(1024, 256), s = sc.getContext('2d'); s.textAlign = 'center'; s.textBaseline = 'middle';
+  s.font = '110px Bungee'; s.shadowColor = '#ff3d9a'; s.shadowBlur = 30; s.fillStyle = '#ff7cc0'; s.fillText('REID SOFTWARE', 512, 100);
+  s.font = '54px "Press Start 2P"'; s.shadowColor = '#33e6ff'; s.fillStyle = '#9ff3ff'; s.fillText('ARCADE', 512, 206);
+  const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(8, 2), new THREE.MeshBasicMaterial({ map: st, transparent: true, toneMapped: false, depthWrite: false }));
+  sign.position.set(0, 3.75, -ROOM.z + .05); scene.add(sign); sign.userData.redraw = () => {}; world.sign = { st, sc };
+
+  // glow decal texture
+  const gc = canvasOf(128, 128), gx = gc.getContext('2d'), gg = gx.createRadialGradient(64, 64, 0, 64, 64, 64); gg.addColorStop(0, 'rgba(255,255,255,1)'); gg.addColorStop(1, 'rgba(255,255,255,0)'); gx.fillStyle = gg; gx.fillRect(0, 0, 128, 128);
+  world.glowTex = new THREE.CanvasTexture(gc);
+
+  layoutCabinets();
+  makeBar();
+  makeAvatar();
+
+  marker = new THREE.Mesh(new THREE.RingGeometry(.28, .4, 32), new THREE.MeshBasicMaterial({ color: '#33e6ff', transparent: true, opacity: 0, toneMapped: false, depthWrite: false }));
+  marker.rotation.x = -Math.PI / 2; marker.position.y = .03; scene.add(marker);
+  chevron = new THREE.Mesh(new THREE.ConeGeometry(.22, .4, 4), new THREE.MeshBasicMaterial({ color: '#ffd84a', toneMapped: false }));
+  chevron.rotation.x = Math.PI; chevron.visible = false; scene.add(chevron);
+}
+const world = {};
+
+function layoutCabinets() {
+  // 6 on the back wall, 5 on the left wall, 2 on a center island, 1.8 apart, all facing into the room
+  const spots = [];
+  [-4.6, -2.8, -1, .8, 2.6, 4.4].forEach(x => spots.push([x, -ROOM.z + .75, 0]));
+  [-4.2, -2.4, -.6, 1.2, 3].forEach(z => spots.push([-ROOM.x + .75, z, Math.PI / 2]));
+  [.5, 2.3].forEach(x => spots.push([x, 1.6, 0]));
+  GAMES.forEach((g, i) => makeCabinet(g, i, ...spots[i]));
+}
+
+function makeCabinet(g, i, px, pz, rot) {
+  const [c0, c1, c2] = g.c, grp = new THREE.Group(); grp.position.set(px, 0, pz); grp.rotation.y = rot;
+  const tex = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const card = canvasOf(640, 480), marq = canvasOf(512, 128), side = canvasOf(256, 512);
+  const T = { card: tex(card), marq: tex(marq), side: tex(side) };
+  const redraw = () => { drawCard(card.getContext('2d'), g); drawMarquee(marq.getContext('2d'), g); drawSide(side.getContext('2d'), g); Object.values(T).forEach(t => t.needsUpdate = true); };
+  redraw();
+
+  const body = new THREE.MeshStandardMaterial({ color: '#17101f', roughness: .45, metalness: .3 });
+  const sideM = new THREE.MeshStandardMaterial({ map: T.side, emissive: '#ffffff', emissiveMap: T.side, emissiveIntensity: .35, roughness: .6 });
+  const trim = new THREE.MeshStandardMaterial({ color: c1, emissive: c1, emissiveIntensity: .6, roughness: .4 });
+  const add = (geo, mat, x, y, z, rx = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; m.userData.cab = i; grp.add(m); pickables.push(m); return m; };
+  add(new THREE.BoxGeometry(1.4, 2.3, 1.0), [sideM, sideM, body, body, body, body], 0, 1.15, -.1);
+  const scrMat = new THREE.MeshBasicMaterial({ map: T.card, toneMapped: false });
+  add(new THREE.PlaneGeometry(1.12, .84), scrMat, 0, 1.6, .405);
+  add(new THREE.BoxGeometry(1.42, .07, .3), trim, 0, 2.06, .5);
+  add(new THREE.BoxGeometry(1.4, .42, .56), body, 0, 2.51, .12);
+  const marqMat = new THREE.MeshBasicMaterial({ map: T.marq, toneMapped: false });
+  add(new THREE.PlaneGeometry(1.36, .36), marqMat, 0, 2.51, .405);
+  add(new THREE.BoxGeometry(1.4, .14, .5), new THREE.MeshStandardMaterial({ color: '#241a33', roughness: .5 }), 0, 1.08, .62, .28);
+  add(new THREE.BoxGeometry(1.4, .04, .52), trim, 0, 1.0, .64, .28);
+  [[-.38, '#ff2d55'], [.12, c1], [.3, c2], [.48, c1]].forEach(([bx, bc], k) => {
+    if (!k) { add(new THREE.CylinderGeometry(.025, .025, .18), body, bx, 1.24, .6); add(new THREE.SphereGeometry(.06), new THREE.MeshStandardMaterial({ color: bc, roughness: .3 }), bx, 1.34, .6); }
+    else add(new THREE.CylinderGeometry(.05, .05, .04), new THREE.MeshStandardMaterial({ color: bc, emissive: bc, emissiveIntensity: .8 }), bx, 1.17 - (k % 2) * .02, .6 + (k % 2) * .06, .28);
+  });
+  add(new THREE.BoxGeometry(1.42, .06, 1.02), trim, 0, .03, -.1);
+
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), new THREE.MeshBasicMaterial({ map: world.glowTex, color: c1, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  glow.rotation.x = -Math.PI / 2; glow.position.set(0, .02, 1.1); grp.add(glow);
+  const light = new THREE.PointLight(c1, 6, 5, 1.6); light.position.set(0, 1.6, 1.2); grp.add(light);
+  scene.add(grp);
+
+  const face = new THREE.Vector3(Math.sin(rot), 0, Math.cos(rot));
+  const pos = new THREE.Vector3(px, 0, pz), stand = pos.clone().addScaledVector(face, 1.75);
+  const center = pos.clone().addScaledVector(face, .13), hx = .74, hz = hx;
+  cabs.push({ g, i, grp, pos, face, stand, box: { x0: center.x - hx, x1: center.x + hx, z0: center.z - hz, z1: center.z + hz }, glow, marqMat, scrMat, card, redraw, light });
+}
+
+function makeRobot(shellC, eyeC, beltC) {
+  const r = new THREE.Group();
+  const shell = new THREE.MeshStandardMaterial({ color: shellC, roughness: .35, metalness: .1 });
+  const visor = new THREE.MeshStandardMaterial({ color: '#08121c', emissive: eyeC, emissiveIntensity: .25, roughness: .2 });
+  const glowM = new THREE.MeshBasicMaterial({ color: eyeC, toneMapped: false });
+  const inner = new THREE.Group(); r.add(inner); r.userData.inner = inner;
+  const b = new THREE.Mesh(new THREE.CapsuleGeometry(.32, .38, 6, 16), shell); b.position.y = .62; inner.add(b);
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(.325, .035, 8, 24), new THREE.MeshBasicMaterial({ color: beltC, toneMapped: false })); belt.rotation.x = Math.PI / 2; belt.position.y = .6; inner.add(belt);
+  const h = new THREE.Mesh(new THREE.SphereGeometry(.34, 24, 16), shell); h.position.y = 1.28; inner.add(h);
+  const v = new THREE.Mesh(new THREE.SphereGeometry(.3, 24, 12, -1.1, 2.2, .9, 1.1), visor); v.position.set(0, 1.28, .07); inner.add(v);
+  [-.1, .1].forEach(ex => { const e = new THREE.Mesh(new THREE.SphereGeometry(.045, 10, 8), glowM); e.position.set(ex, 1.3, .345); inner.add(e); });
+  const ant = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, .25), shell); ant.position.y = 1.72; inner.add(ant);
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffd84a', toneMapped: false })); tip.position.y = 1.86; inner.add(tip); r.userData.tip = tip;
+  r.userData.feet = [-.15, .15].map(fx => { const f = new THREE.Mesh(new THREE.SphereGeometry(.11, 12, 8), shell); f.scale.set(1, .6, 1.3); f.position.set(fx, .07, .03); r.add(f); return f; });
+  return r;
+}
+
+function makeBar() {
+  // a striped concession counter against the left wall, facing into the room
+  const cx = -ROOM.x + 1.2, cz = 5.45, grp = new THREE.Group(); grp.position.set(cx, 0, cz); grp.rotation.y = Math.PI / 2;
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.userData.cab = BAR; grp.add(m); pickables.push(m); return m; };
+  const tex = cv => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const front = canvasOf(512, 200), board = canvasOf(1024, 512), T = { front: tex(front), board: tex(board) };
+  bar.redraw = () => { drawBarFront(front.getContext('2d')); drawMenuBoard(board.getContext('2d')); T.front.needsUpdate = T.board.needsUpdate = true; }; bar.redraw();
+  const dark = new THREE.MeshStandardMaterial({ color: '#2a1838', roughness: .6 }), red = new THREE.MeshStandardMaterial({ color: '#e8343f', roughness: .4 });
+  const frontM = new THREE.MeshStandardMaterial({ map: T.front, emissive: '#ffffff', emissiveMap: T.front, emissiveIntensity: .3, roughness: .6 });
+  add(new THREE.BoxGeometry(2.6, 1, .7), [dark, dark, dark, dark, frontM, dark], 0, .5, 0);
+  add(new THREE.BoxGeometry(2.8, .08, .9), new THREE.MeshStandardMaterial({ color: '#c98a4b', roughness: .4 }), 0, 1.04, .05);
+  add(new THREE.BoxGeometry(2.8, .04, .04), new THREE.MeshBasicMaterial({ color: '#ffd84a', toneMapped: false }), 0, .99, .5);
+  // popcorn machine (kept off the camera's line to the bartender)
+  const POP = .85, COF = .05, JAR = -1.05;
+  add(new THREE.BoxGeometry(.5, .14, .42), red, POP, 1.15, 0);
+  add(new THREE.BoxGeometry(.5, .5, .42), new THREE.MeshStandardMaterial({ color: '#fff6d8', transparent: true, opacity: .22, roughness: .1, depthWrite: false }), POP, 1.47, 0);
+  add(new THREE.BoxGeometry(.56, .1, .48), red, POP, 1.77, 0);
+  const pop = new THREE.MeshStandardMaterial({ color: '#fff2b0', emissive: '#ffcc55', emissiveIntensity: .5, roughness: .9 }), pr = rng(4), pg = new THREE.SphereGeometry(.045, 6, 5);
+  for (let k = 0; k < 40; k++) add(pg, pop, POP + (pr() - .5) * .42, 1.25 + pr() * .18, (pr() - .5) * .34);
+  // coffee machine, cup, tip jar
+  add(new THREE.BoxGeometry(.42, .58, .36), new THREE.MeshStandardMaterial({ color: '#1a1a22', metalness: .5, roughness: .3 }), COF, 1.37, -.04);
+  add(new THREE.BoxGeometry(.3, .05, .05), new THREE.MeshBasicMaterial({ color: '#33e6ff', toneMapped: false }), COF, 1.55, .15);
+  add(new THREE.CylinderGeometry(.07, .055, .14, 14), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .5 }), COF, 1.15, .13);
+  add(new THREE.CylinderGeometry(.12, .12, .26, 16), new THREE.MeshStandardMaterial({ color: '#d8f6ff', transparent: true, opacity: .3, roughness: .1, depthWrite: false }), JAR, 1.21, .18);
+  add(new THREE.CylinderGeometry(.1, .1, .08, 16), new THREE.MeshStandardMaterial({ color: '#ffd84a', emissive: '#ffb020', emissiveIntensity: .4, metalness: .6, roughness: .3 }), JAR, 1.12, .18);
+  // menu board on the wall, stools out front
+  add(new THREE.PlaneGeometry(2.7, 1.35), new THREE.MeshBasicMaterial({ map: T.board, toneMapped: false }), 0, 2.85, -1.17);
+  const chrome = new THREE.MeshStandardMaterial({ color: '#9a9aa8', metalness: .8, roughness: .3 });
+  [-.95, .95].forEach(sx => { add(new THREE.CylinderGeometry(.04, .04, .7), chrome, sx, .35, .78); add(new THREE.CylinderGeometry(.22, .2, .08, 18), red, sx, .72, .78); });
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), new THREE.MeshBasicMaterial({ map: world.glowTex, color: '#ffb347', transparent: true, opacity: .4, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  glow.rotation.x = -Math.PI / 2; glow.position.set(0, .02, 1.3); grp.add(glow);
+  const light = new THREE.PointLight('#ffb347', 8, 6, 1.5); light.position.set(0, 2, 1.2); grp.add(light);
+  scene.add(grp);
+  // the bartender
+  const bot = makeRobot('#ffe6c7', '#ff9a3c', '#e8343f'); bot.position.set(cx - .78, 0, cz); bot.rotation.y = Math.PI / 2; scene.add(bot);
+  const hat = new THREE.Mesh(new THREE.CylinderGeometry(.2, .26, .16, 18), new THREE.MeshStandardMaterial({ color: '#fff3dc', roughness: .6 })); hat.position.y = 1.62; bot.userData.inner.add(hat);
+  Object.assign(bar, { glow, bot, pos: new THREE.Vector3(cx, 0, cz), face: new THREE.Vector3(1, 0, 0), stand: new THREE.Vector3(cx + 1.55, 0, cz), chevY: 3.85, promptY: 4.2,
+    boxes: [{ x0: -ROOM.x, x1: cx + .45, z0: cz - 1.4, z1: cz + 1.4 }, ...[-.95, .95].map(d => ({ x0: cx + .56, x1: cx + 1, z0: cz - d - .22, z1: cz - d + .22 }))] });
+}
+
+function makeAvatar() {
+  avatar = makeRobot('#f2eeff', '#33e6ff', '#ff3d9a');
+  scene.add(avatar);
+  const bc = canvasOf(64, 64), bx = bc.getContext('2d'), bg = bx.createRadialGradient(32, 32, 0, 32, 32, 32); bg.addColorStop(0, 'rgba(0,0,0,.7)'); bg.addColorStop(1, 'rgba(0,0,0,0)'); bx.fillStyle = bg; bx.fillRect(0, 0, 64, 64);
+  blob = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), transparent: true, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2; blob.position.y = .025; scene.add(blob);
+  state.pos = new THREE.Vector3(1.4, 0, 4.6); state.heading = Math.PI * .25;
+}
+
+/* ---------- movement + collision ---------- */
+const R = .38;
+function blocked(x, z) {
+  if (x < -ROOM.x + R || x > ROOM.x - R || z < -ROOM.z + R || z > ROOM.z - R) return true;
+  for (const b of [...cabs.map(c => c.box), ...bar.boxes]) if (x > b.x0 - R && x < b.x1 + R && z > b.z0 - R && z < b.z1 + R) return true;
+  return false;
+}
+function step(dx, dz) {
+  const p = state.pos; let moved = false;
+  if (!blocked(p.x + dx, p.z)) { p.x += dx; moved = true; }
+  if (!blocked(p.x, p.z + dz)) { p.z += dz; moved = true; }
+  return moved;
+}
+// The isometric camera squashes up/down screen motion to half, so walk faster in those directions
+// to keep on-screen speed even (capped so it never feels like a dash).
+function isoBoost(dx, dz) { const l = Math.hypot(dx, dz) || 1, r = (dx - dz) / l * Math.SQRT1_2, u = (dx + dz) / l * Math.SQRT1_2; return Math.min(1.8, 1 / Math.hypot(r, u * .5)); }
+// Zoom the orthographic camera, keeping the floor point under (sx, sy) in place
+function zoomAt(f, sx = innerWidth / 2, sy = innerHeight / 2) {
+  if (!camera) return; const z0 = camera.zoom, z1 = Math.max(.6, Math.min(2.2, z0 * f)); if (z1 === z0) return;
+  const d = (camera.top - camera.bottom) / innerHeight * (1 / z0 - 1 / z1), ox = (sx - innerWidth / 2) * d, oy = -(sy - innerHeight / 2) * d * 2;
+  const mx = (ox - oy) * Math.SQRT1_2, mz = (-ox - oy) * Math.SQRT1_2; // screen right = (1,-1)/√2, screen up = (-1,-1)/√2 on the floor
+  camera.zoom = z1; camera.updateProjectionMatrix(); world.pan.x += mx; world.pan.z += mz; world.look.x += mx; world.look.z += mz;
+}
+function walkTo(v, openIdx = -1) {
+  state.target = new THREE.Vector3(v.x, 0, v.z); state.pendingOpen = openIdx; state.stuckT = 0; state.lastD = 1e9;
+  marker.position.set(v.x, .03, v.z); marker.material.opacity = 1; marker.scale.setScalar(1); dismissHint();
+}
+function angleLerp(a, b, t) { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * t; }
+
+/* ---------- picking ---------- */
+let raycaster, ndc;
+function pick(e) {
+  const r = renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hit = raycaster.intersectObjects(pickables, false)[0]; if (hit) return { cab: hit.object.userData.cab };
+  const f = raycaster.intersectObject(floor, false)[0]; return f ? { point: f.point } : null;
+}
+
+/* ---------- loop ---------- */
+const clock = { last: performance.now(), t: 0 };
+let camGoal, camLook, tmpV;
+function frame(now) {
+  const dt = Math.min(.05, (now - clock.last) / 1000); clock.last = now; clock.t += dt;
+  if (state.open < 0 && state.playing < 0 && !state.bar) update(dt);
+  animate(dt);
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+function update(dt) {
+  const speed = 5.2; let ix = 0, iz = 0;
+  if (keys.has('ArrowLeft') || keys.has('KeyA')) ix--; if (keys.has('ArrowRight') || keys.has('KeyD')) ix++;
+  if (keys.has('ArrowUp') || keys.has('KeyW')) iz--; if (keys.has('ArrowDown') || keys.has('KeyS')) iz++;
+  let moving = false;
+  if (ix || iz) { state.target = null; state.pendingOpen = -1; const l = Math.hypot(ix, iz); ix /= l; iz /= l;
+    [ix, iz] = [(ix + iz) * Math.SQRT1_2, (iz - ix) * Math.SQRT1_2]; /* screen directions -> isometric world */
+    const k = speed * isoBoost(ix, iz) * dt; moving = step(ix * k, iz * k); state.heading = angleLerp(state.heading, Math.atan2(ix, iz), Math.min(1, dt * 14)); }
+  else if (state.target) {
+    const d = tmpV.subVectors(state.target, state.pos).setY(0), dist = d.length();
+    if (dist < .08) arrive();
+    else { d.normalize(); const s = Math.min(dist, speed * isoBoost(d.x, d.z) * dt); moving = step(d.x * s, d.z * s); state.heading = angleLerp(state.heading, Math.atan2(d.x, d.z), Math.min(1, dt * 12));
+      if (dist > state.lastD - .002) { state.stuckT += dt; if (state.stuckT > .35) arrive(true); } else state.stuckT = 0; state.lastD = dist; }
+  }
+  state.vel = moving ? 1 : 0;
+  // nearest cabinet
+  let best = -1, bd = 1.35; cabs.forEach(c => { const d = Math.hypot(c.stand.x - state.pos.x, c.stand.z - state.pos.z); if (d < bd) { bd = d; best = c.i; } });
+  if (bar.stand && Math.hypot(bar.stand.x - state.pos.x, bar.stand.z - state.pos.z) < Math.min(bd, 1.6)) best = BAR;
+  if (best !== state.near) { state.near = best; }
+}
+function arrive(stuck) {
+  const idx = state.pendingOpen; state.target = null; state.pendingOpen = -1;
+  if (idx === BAR) { if (!stuck || Math.hypot(bar.stand.x - state.pos.x, bar.stand.z - state.pos.z) < 2.4) openBar(); return; }
+  if (idx >= 0) { const c = cabs[idx]; if (!stuck || Math.hypot(c.stand.x - state.pos.x, c.stand.z - state.pos.z) < 2.2) { state.heading = Math.atan2(-c.face.x, -c.face.z); openBooth(idx); } }
+}
+function animate(dt) {
+  const t = clock.t, a = avatar, inner = a.userData.inner;
+  a.position.copy(state.pos); a.rotation.y = state.heading; blob.position.set(state.pos.x, .025, state.pos.z);
+  const walk = state.vel ? t * 12 : 0, bob = REDUCE ? 0 : (state.vel ? Math.abs(Math.sin(walk)) * .08 : Math.sin(t * 2.2) * .025);
+  inner.position.y = bob; inner.rotation.z = state.vel && !REDUCE ? Math.sin(walk) * .06 : 0;
+  a.userData.feet.forEach((f, k) => { f.position.z = .03 + (state.vel ? Math.sin(walk + k * Math.PI) * .14 : 0); f.position.y = .07 + (state.vel ? Math.max(0, Math.sin(walk + k * Math.PI)) * .06 : 0); });
+  a.userData.tip.material.color.setHSL((t * .1) % 1, 1, .6);
+  if (marker.material.opacity > 0) { marker.material.opacity = Math.max(0, marker.material.opacity - dt * 1.2); marker.scale.setScalar(1 + (1 - marker.material.opacity) * .6); }
+  // highlight
+  const hi = state.open >= 0 ? state.open : state.near >= 0 ? state.near : state.hover;
+  cabs.forEach(c => { const on = c.i === hi; const k = on ? (REDUCE ? .9 : .75 + Math.sin(t * 5) * .2) : .35; c.glow.material.opacity += (k - c.glow.material.opacity) * Math.min(1, dt * 8);
+    const m = on ? 1 : .72; c.marqMat.color.setScalar(c.marqMat.color.r + (m - c.marqMat.color.r) * Math.min(1, dt * 8)); c.scrMat.color.setScalar(.82 + (on ? .18 : 0) + (REDUCE ? 0 : Math.sin(t * 30 + c.i) * .012)); });
+  if (bar.glow) { const on = hi === BAR || state.bar; bar.glow.material.opacity += ((on ? (REDUCE ? .9 : .75 + Math.sin(t * 5) * .2) : .4) - bar.glow.material.opacity) * Math.min(1, dt * 8); }
+  if (bar.bot) { const b = bar.bot, d = state.near === BAR || state.bar, goal = d ? Math.atan2(state.pos.x - b.position.x, state.pos.z - b.position.z) : Math.PI / 2 + (REDUCE ? 0 : Math.sin(t * .7) * .5);
+    b.rotation.y = angleLerp(b.rotation.y, goal, Math.min(1, dt * 4)); b.userData.inner.position.y = REDUCE ? 0 : Math.abs(Math.sin(t * (d ? 6 : 2))) * (d ? .06 : .02); b.userData.tip.material.color.setHSL((t * .1 + .5) % 1, 1, .6); }
+  if (state.near >= 0 && state.open < 0 && !state.bar) { const c = state.near === BAR ? bar : cabs[state.near]; chevron.visible = true; chevron.position.set(c.pos.x + c.face.x * .1, (c.chevY ?? 3.15) + (REDUCE ? 0 : Math.sin(t * 4) * .1), c.pos.z + c.face.z * .1); chevron.rotation.y = t * 2; }
+  else chevron.visible = false;
+  // camera
+  const narrow = innerWidth / innerHeight < 1.2, follow = narrow ? 1 : .35;
+  let fx = state.pos.x, fz = state.pos.z;
+  if (state.open >= 0) { const c = cabs[state.open]; fx = c.pos.x + c.face.x * 1.2; fz = c.pos.z + c.face.z * 1.2; }
+  else if (state.bar) { fx = bar.stand.x; fz = bar.stand.z; }
+  if (state.vel || state.open >= 0 || state.bar) world.pan.multiplyScalar(Math.max(0, 1 - dt * 2.5)); // drift back to the avatar
+  camLook.set(narrow ? fx : -.8 + fx * follow, 1, narrow ? fz : -.6 + fz * follow).add(world.pan);
+  camLook.x = Math.max(-ROOM.x - 1, Math.min(ROOM.x + 1, camLook.x)); camLook.z = Math.max(-ROOM.z - 1, Math.min(ROOM.z + 1, camLook.z));
+  if (!world.panning) world.look.lerp(camLook, Math.min(1, dt * 3)); camera.position.copy(world.look).add(world.iso); camera.lookAt(world.look);
+  updatePrompt();
+}
+
+/* ---------- DOM prompt over nearest cabinet ---------- */
+const promptEl = $('prompt');
+function updatePrompt() {
+  const i = state.near; if (i < 0 || state.open >= 0 || state.playing >= 0 || state.bar) { promptEl.hidden = true; return; }
+  const c = i === BAR ? bar : cabs[i]; tmpV.set(c.pos.x + c.face.x * .2, c.promptY ?? 3.55, c.pos.z + c.face.z * .2).project(camera);
+  if (tmpV.z > 1) { promptEl.hidden = true; return; }
+  const x = (tmpV.x * .5 + .5) * innerWidth, y = (-tmpV.y * .5 + .5) * innerHeight;
+  if (promptEl.dataset.i != i) { promptEl.dataset.i = i; promptEl.innerHTML = ''; promptEl.append(i === BAR ? 'Snack bar' : c.g.title); const k = document.createElement('kbd'); k.textContent = matchMedia('(pointer:coarse)').matches ? 'Tap' : 'Enter'; promptEl.append(k); }
+  promptEl.hidden = false; promptEl.style.left = Math.max(90, Math.min(innerWidth - 90, x)) + 'px'; promptEl.style.top = Math.max(60, y) + 'px';
+}
+
+/* ================= BOOTH OVERLAY ================= */
+const booth = $('booth'), cab = $('cab');
+function setVars(el, g) { ['--c0', '--c1', '--c2'].forEach((v, k) => el.style.setProperty(v, g.c[k])); }
+function openBooth(i) {
+  i = (i + GAMES.length) % GAMES.length; const g = GAMES[i]; state.open = i; state.near = i;
+  if (cabs[i]) { state.pos.copy(cabs[i].stand); state.heading = Math.atan2(-cabs[i].face.x, -cabs[i].face.z); state.target = null; }
+  setVars(cab, g); $('bTitle').textContent = g.title; $('bBlurb').textContent = g.tag;
+  drawCard($('bCard').getContext('2d'), g);
+  booth.hidden = false; $('bStart').focus({ preventScroll: true });
+  setHash(g.slug); dismissHint();
+}
+function closeBooth() { booth.hidden = true; state.open = -1; setHash(''); document.activeElement?.blur?.(); }
+$('bBack').onclick = closeBooth;
+$('bPrev').onclick = () => openBooth(state.open - 1);
+$('bNext').onclick = () => openBooth(state.open + 1);
+$('bStart').onclick = () => startGame(state.open);
+booth.addEventListener('pointerdown', e => { if (e.target === booth) closeBooth(); });
+
+/* ================= SNACK BAR ================= */
+const barEl = $('bar');
+$('barWho').innerHTML = '<b></b> · <span></span>'; $('barWho').querySelector('b').textContent = ABOUT.name; $('barWho').querySelector('span').textContent = ABOUT.blurb;
+ABOUT.menu.forEach(([label, text, href]) => { const li = document.createElement('li'), b = document.createElement('b'), sp = document.createElement('span'); b.textContent = label;
+  if (href) { const a = document.createElement('a'); a.href = href; a.textContent = text; if (!href.startsWith('mailto:')) { a.target = '_blank'; a.rel = 'noopener'; } sp.append(a); } else sp.textContent = text;
+  li.append(b, sp); $('barMenu').append(li); });
+$('barCoffeeTxt').textContent = ABOUT.donate.label;
+if (ABOUT.donate.url) { $('barCoffee').href = ABOUT.donate.url; $('barNote').textContent = 'Opens in a new tab. Every coffee keeps the arcade running.'; }
+else { $('barCoffee').setAttribute('aria-disabled', 'true'); $('barNote').textContent = 'Tip jar link not set yet.'; }
+function openAt(i) { i === BAR ? openBar() : openBooth(i); }
+function openBar() {
+  state.bar = true; state.near = BAR; state.target = null; state.pendingOpen = -1;
+  if (bar.stand) { state.pos.copy(bar.stand); state.heading = -Math.PI / 2; }
+  barEl.hidden = false; (ABOUT.donate.url ? $('barCoffee') : $('barBack')).focus({ preventScroll: true }); setHash('about'); dismissHint();
+}
+function closeBar() { barEl.hidden = true; state.bar = false; setHash(''); document.activeElement?.blur?.(); }
+$('barBack').onclick = closeBar;
+barEl.addEventListener('pointerdown', e => { if (e.target === barEl) closeBar(); });
+$('lBar').onclick = () => { list.hidden = true; openBar(); };
+
+/* ================= GAME LAYER ================= */
+const gameEl = $('game');
+function startGame(i) {
+  const g = GAMES[i]; state.playing = i; setVars(gameEl, g); $('gTitle').textContent = g.title;
+  const body = $('gBody'); body.innerHTML = ''; body.style.cssText = 'flex:1;display:flex;min-height:0';
+  if (EMBED) {
+    const f = document.createElement('iframe'); f.src = gameUrl(g); f.title = g.title; f.allow = 'fullscreen; autoplay; gamepad; pointer-lock'; f.allowFullscreen = true;
+    // A game's own "All games" link navigates the frame back here: close the game instead of nesting the arcade.
+    f.onload = () => { try { if (f.contentWindow.location.pathname === '/') { exitGame(); closeBooth(); } } catch (e) {} };
+    body.append(f); setTimeout(() => f.focus(), 50);
+  } else {
+    body.innerHTML = '<div id="preview"><div class="in"><canvas width="640" height="480"></canvas><p>Preview mode. On lab.reidsoftware.com this layer loads <code></code> right here, full screen.</p><a target="_blank" rel="noopener">Play it now in a new tab</a></div></div>';
+    drawCard(body.querySelector('canvas').getContext('2d'), g); body.querySelector('code').textContent = '/games/' + g.slug + '/'; body.querySelector('a').href = gameUrl(g);
+  }
+  booth.hidden = true; gameEl.hidden = false;
+  try { const p = gameEl.requestFullscreen?.({ navigationUI: 'hide' }); p?.catch?.(() => {}); } catch (e) {}
+}
+function exitGame() {
+  if (state.playing < 0) return; const i = state.playing; state.playing = -1; gameEl.hidden = true; $('gBody').innerHTML = '';
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  openBooth(i);
+}
+$('gExit').onclick = exitGame;
+// Leaving browser fullscreen (Esc) keeps the game running in the page: several games use Esc to pause,
+// so only the Exit game button closes the game layer.
+
+/* ================= LIST ================= */
+const list = $('list');
+$('lItems').innerHTML = GAMES.map((g, i) => `<li><button data-i="${i}"><i style="background:${g.c[1]}"></i><b></b><small></small></button></li>`).join('');
+$('lItems').querySelectorAll('button').forEach(b => { const g = GAMES[b.dataset.i]; b.querySelector('b').textContent = g.title; b.querySelector('small').textContent = g.tag;
+  b.onclick = () => { list.hidden = true; openBooth(+b.dataset.i); }; });
+$('listBtn').onclick = () => { list.hidden = false; $('lItems').querySelector('button').focus(); };
+$('lClose').onclick = () => { list.hidden = true; document.activeElement?.blur?.(); };
+list.addEventListener('pointerdown', e => { if (e.target === list) list.hidden = true; });
+
+/* ================= INPUT ================= */
+if (matchMedia('(pointer:coarse)').matches) $('hintText').textContent = 'Tap to walk · drag to pan · pinch to zoom · tap a cabinet to open it';
+function dismissHint() { if (!state.moved) { state.moved = true; $('hintText').style.opacity = '0'; setTimeout(() => $('hint').hidden = true, 600); } }
+addEventListener('keydown', e => {
+  if (state.playing >= 0) { if (e.key === 'Escape' && !document.fullscreenElement) exitGame(); return; }
+  if (!list.hidden) { if (e.key === 'Escape') list.hidden = true; return; }
+  if (state.bar) { if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); closeBar(); } return; }
+  if (state.open >= 0) {
+    if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); closeBooth(); }
+    else if (e.key === 'ArrowLeft') openBooth(state.open - 1);
+    else if (e.key === 'ArrowRight') openBooth(state.open + 1);
+    else if ((e.key === 'Enter' || e.key === ' ') && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); startGame(state.open); }
+    return;
+  }
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) { keys.add(e.code); e.preventDefault(); dismissHint(); }
+  if (e.key === '+' || e.key === '=') zoomAt(1.2); else if (e.key === '-' || e.key === '_') zoomAt(1 / 1.2);
+  if ((e.key === 'Enter' || e.key === ' ' || e.code === 'KeyE') && state.near >= 0 && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); openAt(state.near); }
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+promptEl.onclick = () => state.near >= 0 && openAt(state.near);
+
+/* ================= HASH ================= */
+function setHash(s) { try { if (s) { if (location.hash !== '#' + s) history.replaceState(null, '', '#' + s); } else if (location.hash) history.replaceState(null, '', location.pathname + location.search); } catch (e) { try { location.hash = s; } catch (_) {} } }
+function fromHash() { const s = location.hash.slice(1); if (s === 'about') { if (!state.bar) openBar(); return; } const i = GAMES.findIndex(g => g.slug === s); if (i >= 0 && state.open !== i) openBooth(i); }
+addEventListener('hashchange', fromHash);
+
+/* ================= START ================= */
+function start() {
+  if (!THREE) { $('boot').classList.add('gone'); $('hint').hidden = true; list.hidden = false; return; }
+  try { makeWorld(); } catch (e) { bootMsg('3D is not available here. Use All games.'); THREE = null; $('boot').classList.add('gone'); list.hidden = false; return; }
+  raycaster = new THREE.Raycaster(); ndc = new THREE.Vector2(); camGoal = new THREE.Vector3(); camLook = new THREE.Vector3(); tmpV = new THREE.Vector3(); world.look = new THREE.Vector3(-.3, 1, 1); world.iso = new THREE.Vector3(20, 16.33, 20); world.pan = new THREE.Vector3(); world.panning = false; // classic 3/4 isometric angle
+  camera.position.copy(world.look).add(world.iso); camera.lookAt(world.look);
+  const resize = () => { const w = innerWidth, h = innerHeight;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(w, h, false);
+    const a = w / h, V = a < .8 ? 9.5 / a : Math.max(15, 23 / Math.max(a, 1.4)); // visible world units, top to bottom
+    Object.assign(camera, { left: -V * a / 2, right: V * a / 2, top: V / 2, bottom: -V / 2 }); camera.updateProjectionMatrix(); };
+  addEventListener('resize', resize); resize();
+
+  const cv = renderer.domElement; let down = null;
+  // drag anywhere to pan; a short tap/click still walks or opens
+  const pts = new Map(); let pinch = null;
+  const pDist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  const pMid = () => { const [a, b] = [...pts.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  const lift = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; };
+  cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
+  cv.addEventListener('pointerdown', e => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) { pinch = { d: pDist() }; if (down) down.drag = true; world.panning = true; tip.hidden = true; dismissHint(); return; }
+    if (down) return; down = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, drag: false }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
+  const endDrag = e => { if (!down || e.pointerId !== down.id) return false; const was = down.drag; down = null; world.panning = false; cv.style.cursor = ''; return was; };
+  cv.addEventListener('pointercancel', endDrag);
+  cv.addEventListener('wheel', e => { e.preventDefault(); tip.hidden = true; zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), e.clientX, e.clientY); dismissHint(); }, { passive: false });
+  $('zIn').onclick = () => zoomAt(1.25); $('zOut').onclick = () => zoomAt(1 / 1.25);
+  cv.addEventListener('pointerup', e => { if (!down || e.pointerId !== down.id) return; if (endDrag(e)) return;
+    const h = pick(e); if (!h) return; if (h.cab === BAR) walkTo(bar.stand, BAR); else if (h.cab != null) walkTo(cabs[h.cab].stand, h.cab); else walkTo(h.point); });
+  const tip = $('tip');
+  cv.addEventListener('pointermove', e => {
+    if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size >= 2) { const d = pDist(), m = pMid(); zoomAt(d / pinch.d, m.x, m.y); pinch.d = d; if (down && pts.has(down.id)) { const p = pts.get(down.id); down.lx = p.x; down.ly = p.y; } return; }
+    if (down && e.pointerId === down.id) {
+      if (!down.drag && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) { down.drag = true; world.panning = true; cv.style.cursor = 'grabbing'; tip.hidden = true; dismissHint(); }
+      if (down.drag) { const upp = (camera.top - camera.bottom) / innerHeight, dx = (e.clientX - down.lx) * upp, dy = (e.clientY - down.ly) * upp * 2; down.lx = e.clientX; down.ly = e.clientY;
+        // screen right = (1,0,-1)/√2 on the floor; screen up = (-1,0,-1)/√2, foreshortened by half
+        const mx = (-dx - dy) * Math.SQRT1_2, mz = (dx - dy) * Math.SQRT1_2;
+        world.pan.x = Math.max(-12, Math.min(12, world.pan.x + mx)); world.pan.z = Math.max(-12, Math.min(12, world.pan.z + mz));
+        world.look.x = Math.max(-ROOM.x - 1, Math.min(ROOM.x + 1, world.look.x + mx)); world.look.z = Math.max(-ROOM.z - 1, Math.min(ROOM.z + 1, world.look.z + mz));
+        return; }
+    }
+    if (e.pointerType !== 'mouse') return; const h = pick(e), i = h?.cab ?? -1; state.hover = i; cv.style.cursor = h ? 'pointer' : 'default';
+    if (i >= 0) { tip.hidden = false; tip.textContent = i === BAR ? 'Snack bar' : GAMES[i].title; tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; } else tip.hidden = true; });
+  cv.addEventListener('pointerleave', () => { tip.hidden = true; state.hover = -1; });
+
+  requestAnimationFrame(t => { clock.last = t; frame(t); });
+  bootMsg('Ready'); setTimeout(() => $('boot').classList.add('gone'), 250);
+  fromHash();
+  // redraw canvas art once web fonts arrive
+  Promise.all(['48px Bungee', '16px "Press Start 2P"'].map(f => document.fonts.load(f))).then(() => {
+    cabs.forEach(c => c.redraw()); bar.redraw?.();
+    const s = world.sign.sc.getContext('2d'); s.clearRect(0, 0, 1024, 256); s.textAlign = 'center'; s.textBaseline = 'middle';
+    s.font = '110px Bungee'; s.shadowColor = '#ff3d9a'; s.shadowBlur = 30; s.fillStyle = '#ff7cc0'; s.fillText('REID SOFTWARE', 512, 100);
+    s.font = '54px "Press Start 2P"'; s.shadowColor = '#33e6ff'; s.fillStyle = '#9ff3ff'; s.fillText('ARCADE', 512, 206); world.sign.st.needsUpdate = true;
+    if (state.open >= 0) drawCard($('bCard').getContext('2d'), GAMES[state.open]);
+  }).catch(() => {});
+}
+start();
+}
+</script>
 </body>
 </html>
