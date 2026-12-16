@@ -17,8 +17,6 @@ Small browser game prototypes from [Reid Software](https://reidsoftware.com). Ea
 | Load Out | [`games/load-out`](games/load-out) | Moving-truck packing puzzle with boxes and odd-shaped household stuff |
 | Pack Rat | [`games/pack-rat`](games/pack-rat) | Inventory-grid packing puzzle |
 | Slap Jake | [`games/slap-jake`](games/slap-jake) | Carnival slap-o-meter with a rubber-necked 3D bust |
-| Seeing Each Other Clearly | [`games/seeing-each-other`](games/seeing-each-other) | Couples reflection quiz on narcissistic traits: rate yourself and each other, then compare |
-| Toadville | [`games/toadville`](games/toadville) | Traversal slice from *We Are The Toadnauts* |
 
 `index.html` at the root is the Reid Software Arcade: an isometric three.js arcade room where each game is a cabinet. Walk up to one (arrow keys, or click/tap) and press start to play it full screen in the page. The snack bar holds the about blurb, contact links and a tip jar. The player avatar is chosen from `AVATARS` in the script (Gummy, the jelly cube, by default); add `?avatar=<id>` to the URL to try another (`bolt`, `token`, `tube`, `cadet`, `cat`, `stick`). Without JavaScript the page shows a plain list of links.
 
@@ -40,7 +38,7 @@ Pages deploys from the `main` branch, `/ (root)`, so pushing to `main` publishes
 
 ## Dependencies
 
-Most games load three.js from a CDN (jsDelivr or cdnjs), pinned to an exact version in each game's `index.html`. Toadville bundles its own copy of three.js in `vendor/` (MIT license included). Fonts come from Google Fonts. Offline, the games fall back to system fonts but still need the CDN for three.js.
+Most games load three.js from a CDN (jsDelivr or cdnjs), pinned to an exact version in each game's `index.html`. Fonts come from Google Fonts. Offline, the games fall back to system fonts but still need the CDN for three.js.
 
 ## Adding a game
 

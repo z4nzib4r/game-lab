@@ -49,8 +49,6 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offse
     <li><a href="games/gutter-run/">Gutter Run</a></li>
     <li><a href="games/load-out/">Load Out</a></li>
     <li><a href="games/slap-jake/">Slap Jake</a></li>
-    <li><a href="games/seeing-each-other/">Seeing Each Other Clearly</a></li>
-    <li><a href="games/toadville/">Toadville</a></li>
     <li><a href="games/nukeshot/">Nukeshot</a></li>
   </ul>
 </div>
@@ -216,8 +214,6 @@ const GAMES = [
   {slug:'gutter-run',   title:'Gutter Run',   tag:'Skim a battle-station trench and land one torpedo in a tiny target.', c:['#0b0b10','#ff3b30','#9aa3b5'], art:'trench'},
   {slug:'load-out',     title:'Load Out',     tag:'Boxes, furniture, sports gear, one moving truck. Make it all fit.', c:['#17233b','#e8b36a','#6cc4ff'], art:'truck'},
   {slug:'slap-jake',    title:'Slap Jake',    tag:'A carnival strength tester: time your swing and ring the bell.', c:['#2a0b0b','#ffcc00','#ff3b3b'], art:'meter'},
-  {slug:'seeing-each-other', title:'Seeing Each Other Clearly', tag:'A two-player quiz for couples: how you see yourselves, and each other.', c:['#0f2f33','#ff8fb1','#7fd6ff'], art:'venn'},
-  {slug:'toadville',    title:'Toadville',    tag:'Wander a tiny planet town where the locals notice you, and give chase.', c:['#0e2a1a','#7bdc5a','#ffb347'], art:'toads'},
   {slug:'nukeshot',     title:'Nukeshot',     tag:'Planets take turns lobbing nukes while the sun bends every shot.', c:['#0b0922','#ffd23f','#ff4d5e'], art:'nuke'},
 ];
 // Snack bar card. menu rows: [label, text, optional link]
@@ -346,12 +342,6 @@ const ART = {
     x.shadowColor = c1; x.shadowBlur = 24; circ(x, cx, t - 24, 26, c1); x.shadowBlur = 0; circ(x, cx, H * .24, 16, '#fff');
     x.fillStyle = '#fff'; x.font = '13px "Press Start 2P"'; x.textAlign = 'left'; x.fillText('MIGHTY', cx + 50, t + 20); x.fillText('WIMPY', cx + 50, b - 4);
   },
-  venn(x, W, H, [c0, c1, c2]) {
-    stars(x, W, H, 30, 2); x.globalCompositeOperation = 'screen'; x.globalAlpha = .85;
-    circ(x, W * .41, H * .32, 110, c1); circ(x, W * .59, H * .32, 110, c2); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
-    const cx = W / 2, cy = H * .31; x.fillStyle = '#fff'; x.beginPath(); x.moveTo(cx, cy + 26); x.bezierCurveTo(cx - 44, cy - 6, cx - 22, cy - 40, cx, cy - 18); x.bezierCurveTo(cx + 22, cy - 40, cx + 44, cy - 6, cx, cy + 26); x.fill();
-    [[W * .3, '#3a1020'], [W * .7, '#0a2a40']].forEach(([a, f]) => { x.fillStyle = '#fff'; x.beginPath(); x.ellipse(a, H * .3, 22, 14, 0, 0, 7); x.fill(); circ(x, a + (a < cx ? 6 : -6), H * .3, 8, f); });
-  },
   nuke(x, W, H, [c0, c1, c2]) {
     stars(x, W, H, 90, 17); const cx = W / 2, cy = H * .3;
     x.strokeStyle = 'rgba(90,110,255,.22)'; x.lineWidth = 1.5; [70, 130, 200, 270].forEach(r => { x.beginPath(); x.ellipse(cx, cy, r, r * .34, 0, 0, 7); x.stroke(); });
@@ -364,14 +354,6 @@ const ART = {
     for (let i = 0; i < 14; i++) { const t = i / 14 * 6.283, r0 = 12, r1 = 30 + (i % 2) * 14; x.beginPath(); x.moveTo(ex + Math.cos(t) * r0, ey + Math.sin(t) * r0); x.lineTo(ex + Math.cos(t) * r1, ey + Math.sin(t) * r1); x.stroke(); }
     circ(x, ex, ey, 14, '#fff3c0'); x.shadowColor = c2; circ(x, ex, ey, 8, c2); x.shadowBlur = 0;
     x.save(); x.translate(W * .62, H * .1); x.rotate(.5); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(16, 0); x.lineTo(-8, -7); x.lineTo(-8, 7); x.fill(); x.restore();
-  },
-  toads(x, W, H, [c0, c1, c2]) {
-    stars(x, W, H, 70, 13); circ(x, W * .84, H * .12, 26, '#fff4cf');
-    const cx = W / 2, cy = H * 1.05, R = 330, g = x.createRadialGradient(cx, cy - R, 20, cx, cy, R); g.addColorStop(0, '#9be86f'); g.addColorStop(1, '#2f7a2a'); circ(x, cx, cy, R, g);
-    const at = (a, d, fn) => { x.save(); x.translate(cx + Math.sin(a) * (R + d), cy - Math.cos(a) * (R + d)); x.rotate(a); fn(); x.restore(); };
-    [-.55, -.2, .32, .62].forEach((a, i) => at(a, 0, () => { x.fillStyle = ['#f4e3c1', '#ffd0a8', '#e8f0ff', '#ffe2ef'][i]; x.fillRect(-22, -38, 44, 38); x.fillStyle = c2; x.beginPath(); x.moveTo(-28, -36); x.lineTo(0, -62); x.lineTo(28, -36); x.fill(); x.fillStyle = '#2a3a5a'; x.fillRect(-6, -20, 12, 20); }));
-    [-.38, .05, .15, .48].forEach((a, i) => at(a, 0, () => { circ(x, 0, -14, 16, '#4caf50'); circ(x, -8, -28, 7, '#fff'); circ(x, 8, -28, 7, '#fff'); circ(x, -8, -28, 3, '#000'); circ(x, 8, -28, 3, '#000');
-      if (i === 1) { x.fillStyle = c2; x.font = '18px "Press Start 2P"'; x.textAlign = 'center'; x.fillText('!', 0, -46); } }));
   },
 };
 
