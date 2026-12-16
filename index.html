@@ -124,7 +124,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offse
 <div class="scrim" id="booth" hidden role="dialog" aria-modal="true" aria-labelledby="bTitle">
   <div class="cab" id="cab">
     <div class="marq"><h2 id="bTitle"></h2></div>
-    <div class="bezel"><canvas id="bCard" width="640" height="480"></canvas></div>
+    <div class="bezel"><canvas id="bCard" width="960" height="720"></canvas></div>
     <p class="blurb" id="bBlurb"></p>
     <div class="cp">
       <button class="nav" id="bPrev" aria-label="Previous game">◀</button>
@@ -182,9 +182,6 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offse
 
 <style>
 #game{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column}
-#game .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;background:#0b0614;border-bottom:2px solid var(--c1,#ff3d9a)}
-#game .bar b{font:400 18px/1.1 Bungee,sans-serif;color:var(--c1,#fff)}
-#game .bar button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid #4a3a66;background:#1a0f2c}
 #game iframe{flex:1;border:0;width:100%;background:#000}
 #preview{flex:1;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--c0,#200) 80%,#fff 4%),#000 75%);overflow:auto}
 #preview .in{width:min(720px,100%);text-align:center}
@@ -192,16 +189,17 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offse
 #preview p{color:#d8cff0;margin:16px auto 10px;max-width:52ch}
 #preview a{display:inline-block;color:#140a22;background:var(--c1,#fff);padding:12px 22px;border-radius:999px;font-weight:600;text-decoration:none}
 #preview code{color:var(--c1,#fff)}
+#preview .back{display:block;margin:14px auto 0;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid #4a3a66;background:#1a0f2c;color:#d8cff0}
 </style>
 <div id="game" hidden>
-  <div class="bar"><b id="gTitle"></b><button id="gExit">Exit game</button></div>
   <div id="gBody"></div>
 </div>
 
 <script type="module">
 {
 /* ================= CONFIG ================= */
-// Games: slug -> /games/<slug>/ . c = [ground, primary, accent]. Optional img: thumbnail URL used in place of the drawn art.
+// Games: slug -> /games/<slug>/ . c = [ground, primary, accent]. art = drawn placeholder card.
+// The cabinet screen and booth show the game's title card from games/<slug>/arcade.jpg (960x720) once it loads; set img: '' to keep the drawn card.
 const GAMES = [
   {slug:'cat-burglar',  title:'Cat Burglar',  tag:'Sneak through a museum after dark while guards sweep their flashlights.', c:['#1b1230','#ffd84a','#8a5cff'], art:'cat'},
   {slug:'tiny-orbits',  title:'Tiny Orbits',  tag:'Fly through a pocket solar system, or race laps using planetary gravity.', c:['#0b1440','#ff9a3c','#5ad1ff'], art:'orbits'},
@@ -359,13 +357,26 @@ const ART = {
 
 function fitFont(x, text, family, max, width) { let s = max; do { x.font = `${s}px ${family}`; s -= 2; } while (x.measureText(text).width > width && s > 10); return s + 2; }
 
+GAMES.forEach(g => { if (g.img === undefined) g.img = 'games/' + g.slug + '/arcade.jpg'; });
 const imgCache = {};
+// Load each title image once; when it arrives, redraw whatever is showing that game's card.
+const onCardImage = [];
+function loadCardImages() {
+  GAMES.forEach(g => { if (!g.img || imgCache[g.img]) return; const im = new Image(); im.decoding = 'async';
+    im.onload = () => onCardImage.forEach(fn => fn(g)); im.onerror = () => { g.img = ''; }; im.src = g.img; imgCache[g.img] = im; });
+}
+// Cards are laid out at 640x480 and scaled to the canvas, so a bigger canvas (the booth) stays sharp.
 function drawCard(x, g, W = 640, H = 480) {
-  const [c0, c1] = g.c;
-  x.save(); x.clearRect(0, 0, W, H);
+  const [c0, c1] = g.c, im = g.img && imgCache[g.img], k = x.canvas.width / W;
+  x.save(); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, H);
+  if (im?.complete && im.naturalWidth) { // the game's own title art: just add CRT scanlines and a soft vignette
+    x.drawImage(im, 0, 0, W, H);
+    x.fillStyle = 'rgba(0,0,0,.1)'; for (let y = 0; y < H; y += 3) x.fillRect(0, y, W, 1);
+    const v = x.createRadialGradient(W / 2, H / 2, H * .45, W / 2, H / 2, H * .9); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
+    x.restore(); return;
+  }
   const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, c0); bg.addColorStop(1, '#000'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
-  if (g.img && imgCache[g.img]?.complete) x.drawImage(imgCache[g.img], 0, 0, W, H);
-  else { x.save(); ART[g.art]?.(x, W, H, g.c); x.restore(); }
+  x.save(); ART[g.art]?.(x, W, H, g.c); x.restore();
   const band = x.createLinearGradient(0, H * .55, 0, H); band.addColorStop(0, 'rgba(0,0,0,0)'); band.addColorStop(.45, 'rgba(0,0,0,.82)'); band.addColorStop(1, 'rgba(0,0,0,.95)'); x.fillStyle = band; x.fillRect(0, H * .55, W, H * .45);
   x.textAlign = 'center'; x.textBaseline = 'alphabetic';
   fitFont(x, g.title, 'Bungee', 64, W - 60);
@@ -469,6 +480,7 @@ function makeWorld() {
   world.glowTex = new THREE.CanvasTexture(gc);
 
   layoutCabinets();
+  onCardImage.push(g => cabs.find(c => c.g === g)?.redraw());
   makeBar();
   makeAvatar();
 
@@ -500,20 +512,36 @@ function makeCabinet(g, i, px, pz, rot) {
   const sideM = new THREE.MeshStandardMaterial({ map: T.side, emissive: '#ffffff', emissiveMap: T.side, emissiveIntensity: .35, roughness: .6 });
   const trim = new THREE.MeshStandardMaterial({ color: c1, emissive: c1, emissiveIntensity: .6, roughness: .4 });
   const add = (geo, mat, x, y, z, rx = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; m.userData.cab = i; grp.add(m); pickables.push(m); return m; };
-  add(new THREE.BoxGeometry(1.4, 2.3, 1.0), [sideM, sideM, body, body, body, body], 0, 1.15, -.1);
+  // Classic upright, built from side profiles (z = toward the player, y = up), extruded across the width.
+  // The marquee overhang and the side panels stay shallow so they never hide the screen from the iso camera.
+  const prism = (pts, w, mats, x) => { const sh = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y)));
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false }); geo.rotateY(-Math.PI / 2); geo.translate(x + w / 2, 0, 0); return add(geo, mats, 0, 0, 0); };
+  // inner body: lower cabinet, control panel lip, screen slope, marquee box
+  prism([[-.6, 0], [.4, 0], [.4, 1.1], [.68, 1.24], [.68, 1.32], [.22, 1.44], [.02, 2.24], [.09, 2.3], [.09, 2.76], [-.6, 2.76]], 1.28, body, 0);
+  // side panels carry the side art; their edges are lit T-molding
+  T.side.repeat.set(1 / 1.3, 1 / 2.8); T.side.offset.set(.62 / 1.3, 0);
+  const sidePts = [[-.62, 0], [.43, 0], [.43, 1.16], [.3, 1.44], [.1, 2.3], [.13, 2.3], [.13, 2.8], [-.62, 2.8]];
+  [-.67, .67].forEach(x => prism(sidePts, .06, [sideM, trim], x));
+  // screen, tilted back along the slope
   const scrMat = new THREE.MeshBasicMaterial({ map: T.card, toneMapped: false });
-  add(new THREE.PlaneGeometry(1.12, .84), scrMat, 0, 1.6, .405);
-  add(new THREE.BoxGeometry(1.42, .07, .3), trim, 0, 2.06, .5);
-  add(new THREE.BoxGeometry(1.4, .42, .56), body, 0, 2.51, .12);
+  const tilt = Math.atan2(.2, .8);
+  add(new THREE.PlaneGeometry(1.0, .75), scrMat, 0, 1.84, .12 + .006, -tilt);
+  add(new THREE.BoxGeometry(1.28, .05, .04), trim, 0, 2.29, .08); // lit strip under the marquee
   const marqMat = new THREE.MeshBasicMaterial({ map: T.marq, toneMapped: false });
-  add(new THREE.PlaneGeometry(1.36, .36), marqMat, 0, 2.51, .405);
-  add(new THREE.BoxGeometry(1.4, .14, .5), new THREE.MeshStandardMaterial({ color: '#241a33', roughness: .5 }), 0, 1.08, .62, .28);
-  add(new THREE.BoxGeometry(1.4, .04, .52), trim, 0, 1.0, .64, .28);
-  [[-.38, '#ff2d55'], [.12, c1], [.3, c2], [.48, c1]].forEach(([bx, bc], k) => {
-    if (!k) { add(new THREE.CylinderGeometry(.025, .025, .18), body, bx, 1.24, .6); add(new THREE.SphereGeometry(.06), new THREE.MeshStandardMaterial({ color: bc, roughness: .3 }), bx, 1.34, .6); }
-    else add(new THREE.CylinderGeometry(.05, .05, .04), new THREE.MeshStandardMaterial({ color: bc, emissive: bc, emissiveIntensity: .8 }), bx, 1.17 - (k % 2) * .02, .6 + (k % 2) * .06, .28);
+  add(new THREE.PlaneGeometry(1.24, .42), marqMat, 0, 2.53, .095);
+  // control panel: joystick and buttons sit on the sloped deck
+  const deck = Math.atan2(.12, .46), deckY = z => 1.32 + (.68 - z) * (.12 / .46);
+  add(new THREE.BoxGeometry(1.3, .03, .5), new THREE.MeshStandardMaterial({ color: '#241a33', roughness: .5 }), 0, deckY(.45) + .005, .45, deck);
+  add(new THREE.BoxGeometry(1.32, .1, .03), trim, 0, 1.28, .69);
+  [[-.38, '#ff2d55'], [.1, c1], [.26, c2], [.42, c1]].forEach(([bx, bc], k) => {
+    if (!k) { add(new THREE.CylinderGeometry(.025, .025, .16), body, bx, deckY(.48) + .08, .48); add(new THREE.SphereGeometry(.06), new THREE.MeshStandardMaterial({ color: bc, roughness: .3 }), bx, deckY(.48) + .17, .48); }
+    else { const z = .5 - (k % 2) * .08; add(new THREE.CylinderGeometry(.045, .045, .04), new THREE.MeshStandardMaterial({ color: bc, emissive: bc, emissiveIntensity: .8 }), bx, deckY(z) + .02, z, deck); }
   });
-  add(new THREE.BoxGeometry(1.42, .06, 1.02), trim, 0, .03, -.1);
+  // coin door
+  add(new THREE.BoxGeometry(.3, .4, .03), new THREE.MeshStandardMaterial({ color: '#0b0710', metalness: .6, roughness: .35 }), 0, .62, .415);
+  const coin = new THREE.MeshBasicMaterial({ color: '#ff4a3d', toneMapped: false });
+  [-.06, .06].forEach(cx => add(new THREE.BoxGeometry(.06, .08, .02), coin, cx, .72, .43));
+  add(new THREE.BoxGeometry(1.42, .06, 1.08), trim, 0, .03, -.09);
 
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), new THREE.MeshBasicMaterial({ map: world.glowTex, color: c1, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   glow.rotation.x = -Math.PI / 2; glow.position.set(0, .02, 1.1); grp.add(glow);
@@ -522,7 +550,7 @@ function makeCabinet(g, i, px, pz, rot) {
 
   const face = new THREE.Vector3(Math.sin(rot), 0, Math.cos(rot));
   const pos = new THREE.Vector3(px, 0, pz), stand = pos.clone().addScaledVector(face, 1.75);
-  const center = pos.clone().addScaledVector(face, .13), hx = .74, hz = hx;
+  const center = pos.clone().addScaledVector(face, .03), hx = .72, hz = hx;
   cabs.push({ g, i, grp, pos, face, stand, box: { x0: center.x - hx, x1: center.x + hx, z0: center.z - hz, z1: center.z + hz }, glow, marqMat, scrMat, card, redraw, light });
 }
 
@@ -942,28 +970,33 @@ $('lBar').onclick = () => { list.hidden = true; openBar(); };
 /* ================= GAME LAYER ================= */
 const gameEl = $('game');
 function startGame(i) {
-  const g = GAMES[i]; state.playing = i; setVars(gameEl, g); $('gTitle').textContent = g.title;
+  const g = GAMES[i]; state.playing = i; setVars(gameEl, g);
   const body = $('gBody'); body.innerHTML = ''; body.style.cssText = 'flex:1;display:flex;min-height:0';
   if (EMBED) {
     const f = document.createElement('iframe'); f.src = gameUrl(g); f.title = g.title; f.allow = 'fullscreen; autoplay; gamepad; pointer-lock'; f.allowFullscreen = true;
-    // A game's own "All games" link navigates the frame back here: close the game instead of nesting the arcade.
-    f.onload = () => { try { if (f.contentWindow.location.pathname === '/') { exitGame(); closeBooth(); } } catch (e) {} };
+    // There is no arcade bar over a game: each game's own menu has an "Exit to arcade" link back to "/".
+    // Catch that click and close the game layer, so the frame never loads a second arcade inside itself.
+    f.onload = () => { try {
+      const w = f.contentWindow; if (w.location.pathname === '/') { exitGame(); return; }
+      w.document.addEventListener('click', e => {
+        const a = e.target.closest?.('a[href]'); if (!a || a.target === '_blank') return;
+        if (new URL(a.href, w.location.href).pathname === '/') { e.preventDefault(); exitGame(); }
+      }, true);
+    } catch (e) {} };
     body.append(f); setTimeout(() => f.focus(), 50);
   } else {
-    body.innerHTML = '<div id="preview"><div class="in"><canvas width="640" height="480"></canvas><p>Preview mode. On arcade.reidsoftware.com this layer loads <code></code> right here, full screen.</p><a target="_blank" rel="noopener">Play it now in a new tab</a></div></div>';
-    drawCard(body.querySelector('canvas').getContext('2d'), g); body.querySelector('code').textContent = '/games/' + g.slug + '/'; body.querySelector('a').href = gameUrl(g);
+    body.innerHTML = '<div id="preview"><div class="in"><canvas width="640" height="480"></canvas><p>Preview mode. On arcade.reidsoftware.com this layer loads <code></code> right here, full screen.</p><a target="_blank" rel="noopener">Play it now in a new tab</a><button class="back">Back to the arcade</button></div></div>';
+    drawCard(body.querySelector('canvas').getContext('2d'), g); body.querySelector('code').textContent = '/games/' + g.slug + '/'; body.querySelector('a').href = gameUrl(g); body.querySelector('.back').onclick = exitGame;
   }
   booth.hidden = true; gameEl.hidden = false;
-  try { const p = gameEl.requestFullscreen?.({ navigationUI: 'hide' }); p?.catch?.(() => {}); } catch (e) {}
 }
 function exitGame() {
   if (state.playing < 0) return; const i = state.playing; state.playing = -1; gameEl.hidden = true; $('gBody').innerHTML = '';
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   openBooth(i);
 }
-$('gExit').onclick = exitGame;
-// Leaving browser fullscreen (Esc) keeps the game running in the page: several games use Esc to pause,
-// so only the Exit game button closes the game layer.
+// The game layer fills the page but doesn't enter browser fullscreen. Several games use Esc to pause,
+// so a game's own "Exit to arcade" link is what closes the game layer.
 
 /* ================= LIST ================= */
 const list = $('list');
@@ -1058,7 +1091,9 @@ function start() {
     if (state.open >= 0) drawCard($('bCard').getContext('2d'), GAMES[state.open]);
   }).catch(() => {});
 }
+onCardImage.push(g => { if (state.open >= 0 && GAMES[state.open] === g) drawCard($('bCard').getContext('2d'), g); });
 start();
+loadCardImages();
 }
 </script>
 </body>

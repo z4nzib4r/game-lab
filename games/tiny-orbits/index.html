@@ -35,6 +35,7 @@ h1,h2,.disp{font-family:"Baloo 2",Nunito,system-ui,sans-serif;letter-spacing:-.0
 kbd{font:800 12px Nunito,system-ui,sans-serif;background:rgba(255,255,255,.12);border:1px solid var(--edge);border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:var(--ink);white-space:nowrap}
 .card{background:var(--glass);border:1px solid var(--edge);border-radius:16px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.arcx{display:inline-block;margin-top:14px;padding:8px 4px;color:inherit;opacity:.72;font-size:14px;font-weight:600;text-decoration:none}.arcx:hover,.arcx:focus-visible{opacity:1;text-decoration:underline}.cupin .arcx{margin-left:16px}
 </style>
 </head>
 <body>
@@ -231,6 +232,7 @@ kbd{font:800 12px Nunito,system-ui,sans-serif;background:rgba(255,255,255,.12);b
     </ul>
     <div class="btns"><button class="go" id="cupBtn" disabled>Slingshot Cup</button><button class="ghostbtn" id="goBtn" disabled>Building planets…</button></div>
     <div id="loading">Loading three.js…</div>
+    <a class="arcx" href="../../">← Exit to arcade</a>
   </div>
 </div>
 <div id="cup" hidden><div class="cupin">
@@ -238,6 +240,7 @@ kbd{font:800 12px Nunito,system-ui,sans-serif;background:rgba(255,255,255,.12);b
   <p>Every race starts on a line that gravity alone will carry you along. Sling off each world in order, then reach the finish beacon. Rings along the way are optional and take 0.5 s off your time. Coasting ties Vesper, your rival ghost. To beat her, coast through the zones and burn W after your last slingshot. Line assist (B) eases you back toward her line while you coast.</p>
   <div id="courses"></div>
   <button class="ghostbtn" id="cupFree">Free flight</button>
+  <a class="arcx" href="../../">← Exit to arcade</a>
 </div></div>
 <div id="results" hidden><div class="card"><h2 id="resTitle">Finish</h2><p id="resText"></p><ul id="resList"></ul><div class="btns"><button class="go" id="resRetry">Retry</button><button class="ghostbtn" id="resNext">Next course</button><button class="ghostbtn" id="resCup">All courses</button><button class="ghostbtn" id="resFree">Free flight</button></div></div></div>
 <div id="win" hidden><div class="card"><h2>All shards!</h2><p id="winText"></p><button class="go" id="winBtn">Keep flying</button></div></div>
