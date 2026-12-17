@@ -1219,14 +1219,22 @@ const mkG=new THREE.OctahedronGeometry(.22,0);
 const tracer=new THREE.Mesh(new THREE.BoxGeometry(1,.05,.05),new THREE.MeshBasicMaterial({color:0xffe08a}));tracer.visible=false;SC.add(tracer);
 const muzzle=new THREE.PointLight(0xffc870,0,8);SC.add(muzzle);
 const ringG=new THREE.RingGeometry(.55,.68,24);ringG.rotateX(-Math.PI/2);
+const smearG=new THREE.RingGeometry(.75,1.75,14,1,0,1.1),batTip=new THREE.Vector3();smearG.rotateX(-Math.PI/2);
+// baseball swing keyframes: [t, torso twist, torso lean, right arm, left arm, arms inward, bat tilt]; contact lands at t=.34
+const SW_T=.46,SW_HIT=.32,SWK=[[0,0,0,.9,.3,0,1.2],[.16,.95,.08,1,.95,-.45,1.1],[.34,0,-.12,1.4,1.35,-.4,-1.35],[.42,-.85,-.16,1.45,1.4,-.35,-1.57],[.68,-1.45,-.06,1.15,1.1,-.55,.55],[1,0,0,.9,.3,0,1.2]];
+const SWE=[t=>t*t*(3-2*t),t=>t*t,t=>t,t=>1-(1-t)**3,t=>t*t*(3-2*t)];
+function swingPose(k){let i=0;while(i<SWK.length-2&&k>SWK[i+1][0])i++;const a=SWK[i],b=SWK[i+1],t=SWE[i](cl((k-a[0])/(b[0]-a[0]),0,1));return a.map((v,j)=>v+(b[j]-v)*t)}
 let plr=null,scLand=false,scSx=0,scSy=0;const keys={};
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
 function mixHexN(c,t){const col=new THREE.Color(c);col.offsetHSL(0,0,t);return col.getHex()}
 function makePlayer(){const lead=humans()[0],look=lead?lead.look:{sk:'#e2b08a',hc:'#3b2414',h:'short',sh:'#4a5a3a',ac:[]};
  const f=person(look,false);const gun=G();bx(.6,.09,.09,0x222222,.3,0,0,gun);bx(.12,.16,.08,0x3a2a1a,.05,-.08,0,gun);gun.position.set(.12,-.62,0);gun.rotation.z=-Math.PI/2;f.aR.add(gun);
- const board=G();bx(.95,.1,.07,0x8a6a42,.45,0,0,board);[.7,.8,.9].forEach(x=>{bx(.03,.16,.03,0xb8bec4,x,.08,0,board)});board.position.set(0,-.62,0);board.rotation.z=-Math.PI/2;f.aR.add(board);
+ // bat: grip at the hand, barrel out along local +x; bat.rotation.z tilts it within the arm's swing plane
+ const bat=G();[[.05,.05,.04,0x2a2a2a,-.1],[.032,.032,.34,0x2a2a2a,.07],[.045,.032,.3,0xb08a58,.39],[.07,.045,.42,0xb08a58,.75],[.073,.073,.12,0x5a1a14,.84]].forEach(([rt,rb,h,c,x])=>{cy(rt,rb,h,7,c,x,0,0,bat).rotation.z=-Math.PI/2});
+ bat.position.set(0,-.63,0);f.aR.add(bat);
+ const smear=new THREE.Mesh(smearG,new THREE.MeshBasicMaterial({color:0xf4ead8,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));smear.position.y=1.15;smear.visible=false;f.g.add(smear);
  const ring=new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({color:0xe04a2f,transparent:true,opacity:.6,depthWrite:false}));ring.position.y=.03;f.g.add(ring);
- f.gun=gun;f.board=board;f.name=lead?lead.n:'You';f.a=0;return f}
+ f.gun=gun;f.bat=bat;f.smear=smear;f.name=lead?lead.n:'You';f.a=0;return f}
 function startScav(loc,rich,back,opt){
  Object.entries(LG).forEach(([k,g])=>g.visible=k===loc);const night=dark(),A=ARENA[loc];
  let bg=LBG[loc];if(loc==='road'){bg=night?0x0e100e:new THREE.Color(SKYH[biome()]).multiplyScalar(.5).getHex();roadGround.material.color.setHex(GROUND[biome()]).multiplyScalar(.75)}
@@ -1245,7 +1253,7 @@ function startScav(loc,rich,back,opt){
  q.sort(()=>Math.random()-.5);
  if(plr)SC.remove(plr.g);plr=makePlayer();plr.g.position.set(0,0,A.z1-1.5);SC.add(plr.g);
  sc={loc,A,rich,back,caches,q,zs:[],sp:1.2,el:0,grabs:0,kills:0,msg:'',clear:0,cleared:0,got:{food:0,ammo:0,scrap:0,meds:0,parts:0,fuel:0},night,fight:!!opt,
-  p:{x:0,z:A.z1-1.5},aim:[0,-1],aimT:0,cd:0,inv:0,swing:0,mv:null,trT:0,cx:0,cz:A.z1-1.5}}
+  p:{x:0,z:A.z1-1.5},aim:[0,-1],aimT:0,cd:0,inv:0,swing:0,hitDue:0,mv:null,trT:0,cx:0,cz:A.z1-1.5}}
 function clearScav(s){if(!s)return;s.zs.forEach(z=>SC.remove(z.g));s.caches.forEach(c=>SC.remove(c.g));if(plr){SC.remove(plr.g);plr=null}}
 function pushOut(o,r){for(const[x,z,rr]of sc.A.ob){const dx=o.x-x,dz=o.z-z,d=Math.hypot(dx,dz),m=rr+r;if(d<m&&d>0){o.x=x+dx/d*m;o.z=z+dz/d*m}}o.x=cl(o.x,-sc.A.x-1.5,sc.A.x+1.5);o.z=cl(o.z,sc.A.z0-2,sc.A.z1+2)}
 function spawnScZ(){const s=sc,A=s.A,it=s.q.shift(),z=zombie();z.ci=it.ci;z.big=it.big;z.hp=it.big?3:1;z.sp=it.big?R(.8,1):R(1.1,1.6)*(s.night?1.15:1);z.st='walk';z.t=0;z.stun=0;
@@ -1260,10 +1268,13 @@ function shoot(){const s=sc,[ax,az]=s.aim;S.ammo--;s.cd=.3;muzzle.intensity=3;mu
  let best=null,bt=16;for(const z of s.zs){if(z.st!=='walk')continue;const rx=z.x-s.p.x,rz=z.z-s.p.z,t=rx*ax+rz*az;if(t<0||t>bt)continue;const off=Math.abs(rx*az-rz*ax);if(off<(z.big?.62:.45)){best=z;bt=t}}
  tracer.visible=true;s.trT=.06;tracer.scale.x=bt;tracer.position.set(s.p.x+ax*bt/2,1.25,s.p.z+az*bt/2);tracer.rotation.y=Math.atan2(-az,ax);
  if(best){best.hp-=has('fighter')?2:1;best.x+=ax*.5;best.z+=az*.5;best.stun=Math.max(best.stun,.15);if(best.hp<=0)zDie(best);else s.msg='Hit'}else s.msg='Miss'}
-function melee(){const s=sc,[ax,az]=s.aim;s.cd=.5;s.swing=.34;let n=0;
- for(const z of s.zs){if(z.st!=='walk')continue;const rx=z.x-s.p.x,rz=z.z-s.p.z,d=Math.hypot(rx,rz);if(d>1.9||d<.01)continue;if((rx*ax+rz*az)/d<.42)continue;
-  z.hp-=1;z.x+=rx/d*1.3;z.z+=rz/d*1.3;z.stun=.5;n++;if(z.hp<=0)zDie(z)}
- s.msg=n?(S.ammo<=0?'Board to the head':'Melee'):'Whiff'}
+function melee(){const s=sc;s.cd=.5;s.swing=SW_T;s.hitDue=1}
+// the bat connects at the contact frame of the swing, sweeping a wide arc and batting the dead off to the side
+function batHit(){const s=sc,[ax,az]=s.aim;let n=0;
+ for(const z of s.zs){if(z.st!=='walk')continue;const rx=z.x-s.p.x,rz=z.z-s.p.z,d=Math.hypot(rx,rz);if(d>2||d<.01)continue;if((rx*ax+rz*az)/d<.3)continue;
+  z.hp-=1;z.x+=rx/d*1.1-az*.7;z.z+=rz/d*1.1+ax*.7;z.stun=.5;n++;if(z.hp<=0)zDie(z)}
+ if(n)shake=Math.max(shake,.22);
+ s.msg=n>2?'Triple play':n>1?'Double play':n?(S.ammo<=0?'Bat to the head':'Cracked one'):'Swing and a miss'}
 function zDie(z){z.st='dead';z.t=0;sc.kills++;sc.msg='Down';const d=new THREE.Mesh(new THREE.CircleGeometry(.5,10),new THREE.MeshBasicMaterial({color:0x3a0c08,transparent:true,opacity:.6,depthWrite:false}));d.rotation.x=-Math.PI/2;d.position.set(z.x,.02,z.z);SC.add(d);z.decal=d}
 function scavFrame(dt,now){const s=sc;if(!s)return;s.el+=dt;s.sp-=dt;s.cd-=dt;s.inv-=dt;s.aimT-=dt;s.swing-=dt;
  const A=s.A,walking=s.zs.filter(z=>z.st==='walk').length,maxC=3+Math.min(4,Math.floor(s.el/6));
@@ -1275,8 +1286,12 @@ function scavFrame(dt,now){const s=sc;if(!s)return;s.el+=dt;s.sp-=dt;s.cd-=dt;s.
  const P_=plr;P_.g.position.set(s.p.x,0,s.p.z);
  if(s.aimT>0||!moving)faceDir(P_.g,s.aim[0],s.aim[1]);else faceDir(P_.g,mx,mz);
  P_.a+=dt*(moving?9:0);const am=moving?1:0;P_.hipL.rotation.z=Math.sin(P_.a)*.55*am;P_.hipR.rotation.z=-Math.sin(P_.a)*.55*am;P_.kL.rotation.z=-Math.max(0,Math.sin(P_.a+1.2))*.75*am;P_.kR.rotation.z=-Math.max(0,-Math.sin(P_.a+1.2))*.75*am;P_.g.position.y=Math.abs(Math.cos(P_.a))*.05*am;
- const useBoard=S.ammo<=0||s.swing>0;P_.gun.visible=!useBoard;P_.board.visible=useBoard;
- P_.body.rotation.y=0;P_.body.rotation.z=0;if(s.swing>0){const k=1-s.swing/.34,up=k<.35,u=up?k/.35:(k-.35)/.65,ang=up?1+u*2.3:3.3-u*2.5;P_.aR.rotation.z=P_.aL.rotation.z=ang;P_.body.rotation.z=up?.12*u:-.3*u}else if(useBoard){P_.aR.rotation.z=.9;P_.aL.rotation.z=Math.sin(P_.a)*.4*am}else{P_.aR.rotation.z=1.5;P_.aL.rotation.z=1.35}
+ const useBat=S.ammo<=0||s.swing>0;P_.gun.visible=!useBat;P_.bat.visible=useBat;
+ P_.body.rotation.y=0;P_.body.rotation.z=0;P_.aR.rotation.y=P_.aL.rotation.y=0;P_.smear.visible=false;
+ if(s.swing>0){const k=1-s.swing/SW_T,[,by,bz,rR,rL,ry,bt]=swingPose(k);P_.body.rotation.y=by;P_.body.rotation.z=bz;P_.aR.rotation.z=rR;P_.aL.rotation.z=rL;P_.aR.rotation.y=ry;P_.aL.rotation.y=-ry;P_.bat.rotation.z=bt;
+  if(s.hitDue&&k>=SW_HIT){s.hitDue=0;batHit()}
+  if(k>.2&&k<.62){P_.g.updateMatrixWorld(true);P_.bat.localToWorld(batTip.set(.96,0,0));P_.g.worldToLocal(batTip);P_.smear.visible=true;P_.smear.rotation.y=Math.atan2(-batTip.z,batTip.x);P_.smear.material.opacity=.5*Math.sin(Math.PI*(k-.2)/.42)}}
+ else if(useBat){P_.aR.rotation.z=.9;P_.aL.rotation.z=Math.sin(P_.a)*.4*am;P_.bat.rotation.z=1.2}else{P_.aR.rotation.z=1.5;P_.aL.rotation.z=1.35}
  P_.g.children.forEach(c=>{if(c.geometry===ringG)c.material.opacity=s.inv>0?(Math.sin(now*.05)>0?.9:.1):.55});
  // zombies
  for(const z of s.zs){z.t+=dt;
@@ -1295,7 +1310,7 @@ function scavFrame(dt,now){const s=sc;if(!s)return;s.el+=dt;s.sp-=dt;s.cd-=dt;s.
  // camera follow
  const H=scLand?13:20,D=scLand?9:10;s.cx+=(s.p.x*.6-s.cx)*Math.min(1,dt*4);s.cz+=(s.p.z-s.cz)*Math.min(1,dt*4);
  scCam.position.set(s.cx+scSx,H+scSy,s.cz+D);scCam.lookAt(s.cx,0,s.cz-1.2);
- const sk=$('sk'),left=s.q.length+s.zs.filter(z=>z.st==='walk').length;if(sk)sk.innerHTML=`${left} left · ${S.ammo>0?`${S.ammo} rounds`:'<b>Nail board</b>'}${s.caches.length?` · ${s.caches.filter(c=>c.open).length}/${s.caches.length} stashes`:''}${s.grabs?` · <b>${s.grabs} hits taken</b>`:''}`}
+ const sk=$('sk'),left=s.q.length+s.zs.filter(z=>z.st==='walk').length;if(sk)sk.innerHTML=`${left} left · ${S.ammo>0?`${S.ammo} rounds`:'<b>Bat</b>'}${s.caches.length?` · ${s.caches.filter(c=>c.open).length}/${s.caches.length} stashes`:''}${s.grabs?` · <b>${s.grabs} hits taken</b>`:''}`}
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),hitM=new THREE.MeshBasicMaterial({visible:false}),gPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 let pd=null;
 cv.addEventListener('pointerdown',e=>{if(S.mode!=='scav'||!sc)return;e.preventDefault();const g=groundAt(e);if(!g)return;pd={id:e.pointerId,t:performance.now(),g,moved:0,hold:0};
