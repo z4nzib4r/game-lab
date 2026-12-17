@@ -579,7 +579,7 @@ function makeCabinet(g, i, px, pz, rot) {
 // Player avatars. Each build() returns a Group facing +z with userData.inner (bobs and sways), userData.feet
 // (two objects the walk cycle strides), userData.tip (a mesh whose colour cycles) and an optional
 // userData.update(t, moving) for its own extra motion, and an optional collision radius r.
-// The default is Gummy; pick another with ?avatar=<id>.
+// The default is Space Cadet; pick another with ?avatar=<id>.
 const AV = {
   std: (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .45, ...o }),
   glow: c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false }),
@@ -811,7 +811,7 @@ const AVATARS = {
     };
     return r; } },
 };
-const AVATAR_ID = (() => { try { const id = new URLSearchParams(location.search).get('avatar'); return AVATARS[id] ? id : 'gummy'; } catch (e) { return 'gummy'; } })();
+const AVATAR_ID = (() => { try { const id = new URLSearchParams(location.search).get('avatar'); return AVATARS[id] ? id : 'cadet'; } catch (e) { return 'cadet'; } })();
 /* AVATARS:END */
 
 function makeBar() {
