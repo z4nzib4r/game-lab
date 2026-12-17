@@ -1,5 +1,5 @@
 // Share cards (1200x630 og.jpg) for link previews.
-//   node render.js badge [slug ...]   stamp the "Reid Software Arcade" badge on games/<slug>/og.jpg (all games if none given)
+//   node render.js badge [slug ...]   stamp the "Jake's Arcade" badge on games/<slug>/og.jpg (all games if none given)
 //   node render.js arcade             shoot the arcade floor and write the root og.jpg
 // Run from this folder. Needs Playwright and Python with Pillow, like tools/title-cards.
 // The badge goes where each game's old "Code Lab" pill was (PILL in compose.html), so stamping twice is harmless.
