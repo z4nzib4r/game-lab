@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <script src="analytics.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Reid Software Arcade</title>
+<title>Jake's Arcade</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="Browser game prototypes from Reid Software, in a little 3D neon arcade. Walk up to a cabinet and press start.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Reid Software Arcade">
-<meta property="og:title" content="Reid Software Arcade">
+<meta property="og:site_name" content="Jake's Arcade">
+<meta property="og:title" content="Jake's Arcade">
 <meta property="og:description" content="Quick browser game prototypes from Reid Software. Walk the arcade floor, pick a cabinet and play, nothing to install.">
 <meta property="og:url" content="https://arcade.reidsoftware.com/">
-<meta property="og:image" content="https://arcade.reidsoftware.com/og.jpg?v=3">
+<meta property="og:image" content="https://arcade.reidsoftware.com/og.jpg?v=4">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Reid Software Arcade: an isometric neon arcade room with a row of game cabinets along each wall and Nukeshot on a stage in the middle">
+<meta property="og:image:alt" content="Jake's Arcade: an isometric neon arcade room with a row of game cabinets along each wall and Nukeshot on a stage in the middle">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,7 +39,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offse
 <noscript>
 <style>body{overflow:auto}#boot,#top,#hint,#zoom{display:none!important}.nojs{max-width:640px;margin:0 auto;padding:40px 20px}.nojs h1{font:400 34px/1.1 Bungee,sans-serif;text-shadow:0 0 14px var(--pink)}.nojs li{margin:10px 0}.nojs a{color:#9ff3ff}</style>
 <div class="nojs">
-  <h1>Reid Software Arcade</h1>
+  <h1>Jake's Arcade</h1>
   <p>The 3D arcade needs JavaScript. Here are the games:</p>
   <ul>
     <li><a href="games/cat-burglar/">Cat Burglar</a></li>
@@ -87,7 +87,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offse
 #tip{position:fixed;z-index:2;pointer-events:none;background:#000c;border-radius:6px;padding:4px 10px;font-size:13px;transform:translate(12px,12px)}
 </style>
 <header class="hud" id="top">
-  <div class="brand"><h1>Reid Software Arcade</h1><p>Browser game prototypes. Walk up to a cabinet to play, or say hi at the snack bar.</p></div>
+  <div class="brand"><h1>Jake's Arcade</h1><p>Browser game prototypes. Walk up to a cabinet to play, or say hi at the snack bar.</p></div>
   <button class="btn" id="listBtn" aria-haspopup="dialog">All games</button>
 </header>
 <div class="hud" id="hint"><p id="hintText"><kbd>←↑↓→</kbd> or click to walk · drag to pan · scroll to zoom · <kbd>Enter</kbd> at a cabinet to open it</p></div>
@@ -223,7 +223,7 @@ const GAMES = [
 ];
 // Snack bar card. menu rows: [label, text, optional link]
 const ABOUT = {
-  name: 'Reid Software Arcade',
+  name: "Jake's Arcade",
   blurb: 'A code, UI and gameplay experimentation lab for Jacob Reid.',
   menu: [
     ['Email', 'hello@reidsoftware.com', 'mailto:hello@reidsoftware.com'],
@@ -404,7 +404,7 @@ function drawCard(x, g, W = 640, H = 480) {
   x.textAlign = 'center'; x.textBaseline = 'alphabetic';
   fitFont(x, g.title, 'Bungee', 64, W - 60);
   x.fillStyle = c1; x.fillText(g.title, W / 2 + 4, H - 82 + 4); x.shadowColor = c1; x.shadowBlur = 22; x.fillStyle = '#fff'; x.fillText(g.title, W / 2, H - 82); x.shadowBlur = 0;
-  x.font = '13px "Press Start 2P"'; x.fillStyle = c1; x.fillText('REID SOFTWARE ARCADE', W / 2, H - 38);
+  x.font = '13px "Press Start 2P"'; x.fillStyle = c1; x.fillText("JAKE'S ARCADE", W / 2, H - 38);
   x.fillStyle = 'rgba(0,0,0,.16)'; for (let y = 0; y < H; y += 3) x.fillRect(0, y, W, 1);
   const v = x.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * .85); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
   x.restore();
@@ -492,7 +492,7 @@ function makeWorld() {
   box(ROOM.x * 2 + .4, .07, .07, neon('#ff3d9a'), -.2, -.01, ROOM.z + .02); box(.07, .07, ROOM.z * 2 + .4, neon('#33e6ff'), ROOM.x + .02, -.01, -.2);
   // neon sign
   const sc = canvasOf(1024, 256), s = sc.getContext('2d'); s.textAlign = 'center'; s.textBaseline = 'middle';
-  s.font = '110px Bungee'; s.shadowColor = '#ff3d9a'; s.shadowBlur = 30; s.fillStyle = '#ff7cc0'; s.fillText('REID SOFTWARE', 512, 100);
+  s.font = '110px Bungee'; s.shadowColor = '#ff3d9a'; s.shadowBlur = 30; s.fillStyle = '#ff7cc0'; s.fillText("JAKE'S", 512, 100);
   s.font = '54px "Press Start 2P"'; s.shadowColor = '#33e6ff'; s.fillStyle = '#9ff3ff'; s.fillText('ARCADE', 512, 206);
   const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace;
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(8, 2), new THREE.MeshBasicMaterial({ map: st, transparent: true, toneMapped: false, depthWrite: false }));
@@ -1065,7 +1065,7 @@ promptEl.onclick = () => state.near >= 0 && openAt(state.near);
 // (link previewers never see a #fragment, so /#<slug> would always show the arcade's card). Those pages are made by
 // tools/share-pages/build.js and send people back to /#<slug>. Off the real domain the arcade may not sit at the
 // site root, so there it keeps #<slug>. The snack bar keeps #about.
-// The tab title follows along: "<Game> · Reid Software Arcade" while a cabinet or its game is open.
+// The tab title follows along: "<Game> · Jake's Arcade" while a cabinet or its game is open.
 const HOME = location.pathname + location.search, TITLE = document.title;
 function setHash(s) {
   const g = GAMES.find(g => g.slug === s);
@@ -1128,7 +1128,7 @@ function start() {
   Promise.all(['48px Bungee', '16px "Press Start 2P"'].map(f => document.fonts.load(f))).then(() => {
     cabs.forEach(c => c.redraw()); bar.redraw?.();
     const s = world.sign.sc.getContext('2d'); s.clearRect(0, 0, 1024, 256); s.textAlign = 'center'; s.textBaseline = 'middle';
-    s.font = '110px Bungee'; s.shadowColor = '#ff3d9a'; s.shadowBlur = 30; s.fillStyle = '#ff7cc0'; s.fillText('REID SOFTWARE', 512, 100);
+    s.font = '110px Bungee'; s.shadowColor = '#ff3d9a'; s.shadowBlur = 30; s.fillStyle = '#ff7cc0'; s.fillText("JAKE'S", 512, 100);
     s.font = '54px "Press Start 2P"'; s.shadowColor = '#33e6ff'; s.fillStyle = '#9ff3ff'; s.fillText('ARCADE', 512, 206); world.sign.st.needsUpdate = true;
     if (state.open >= 0) drawCard($('bCard').getContext('2d'), GAMES[state.open]);
   }).catch(() => {});
