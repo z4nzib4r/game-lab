@@ -39,6 +39,12 @@ To see plays per game in GA, register `game` (and optionally `source`) as event-
 
 When you add a game, put `<script src="../../analytics.js"></script>` right after `<meta charset="utf-8">` in its `index.html`.
 
+## Favicon and tab titles
+
+`favicon.svg` at the root is the arcade's icon (a neon joystick), with `favicon.ico` and the 180×180 `apple-touch-icon.png` rendered from it for browsers and home screens that don't take SVG. Every page links all three right after its `<title>`; the `play/` pages get them from `tools/share-pages/build.js`. When you add a game, copy those three `<link>` tags from another game's `index.html`.
+
+The arcade's tab title follows what's open: `<Game> · Reid Software Arcade` while a cabinet or its game is up, `Snack bar · Reid Software Arcade` at the snack bar, and plain `Reid Software Arcade` on the floor. A game page opened on its own uses its own `<title>`.
+
 ## Run locally
 
 The games need a web server. Most of them use ES modules, which browsers block on `file://`. From the repo root, run:
@@ -61,7 +67,7 @@ Most games load three.js from a CDN (jsDelivr or cdnjs), pinned to an exact vers
 
 ## Adding a game
 
-1. Create `games/<new-game>/` with an `index.html`, a `README.md` and a 960×540 `cover.jpg`.
+1. Create `games/<new-game>/` with an `index.html` (with the favicon `<link>` tags, see above), a `README.md` and a 960×540 `cover.jpg`.
 2. Add a 1200×630 `og.jpg` share card (the game's title art over its scene, with the arcade badge from `node tools/share-cards/render.js badge <new-game>`, run from that folder) and the Open Graph tags in the `<head>`: copy the block from another game and change the title, description, URLs and alt text. Text messages, Slack and social sites use these for the link preview. Then run `node tools/share-pages/build.js` from the repo root to make its `play/<new-game>/` share page (after step 4, so the page knows the game has a cabinet).
 3. Add a 960×720 `arcade.jpg` title card for its arcade cabinet and booth: clean key art with the game's title in its own font, and no buttons or instructions (the booth shows the blurb under the screen). Cards are made with `tools/title-cards/`: put a 960×720 art plate in `tools/title-cards/art/<new-game>.jpg` (a screenshot of the game's scene with its UI hidden, or a clean crop of its cover), add an entry for the game to `compose.html`, then run `node render.js <new-game>` from that folder. Keep titles out of the top ~8% of the card, where the cabinet's marquee can hide them in the floor view.
 4. Add it to the `GAMES` list near the top of the script in the root `index.html` (slug, title, one-line tag, three colours and a drawn placeholder `art`), add it to the `<noscript>` list there, and add a row to the table above. The arcade has 14 cabinet spots in `layoutCabinets()`; a 15th game needs a new spot. Then refresh the root `og.jpg` (`node render.js arcade` in `tools/share-cards/`) so the new cabinet shows on the arcade's card.

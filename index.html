@@ -5,6 +5,9 @@
 <script src="analytics.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Reid Software Arcade</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="Browser game prototypes from Reid Software, in a little 3D neon arcade. Walk up to a cabinet and press start.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Reid Software Arcade">
@@ -1062,9 +1065,12 @@ promptEl.onclick = () => state.near >= 0 && openAt(state.near);
 // (link previewers never see a #fragment, so /#<slug> would always show the arcade's card). Those pages are made by
 // tools/share-pages/build.js and send people back to /#<slug>. Off the real domain the arcade may not sit at the
 // site root, so there it keeps #<slug>. The snack bar keeps #about.
-const HOME = location.pathname + location.search;
+// The tab title follows along: "<Game> · Reid Software Arcade" while a cabinet or its game is open.
+const HOME = location.pathname + location.search, TITLE = document.title;
 function setHash(s) {
-  const url = !s ? HOME : EMBED && GAMES.some(g => g.slug === s) ? '/play/' + s + '/' + location.search : HOME + '#' + s;
+  const g = GAMES.find(g => g.slug === s);
+  document.title = g ? g.title + ' · ' + TITLE : s === 'about' ? 'Snack bar · ' + TITLE : TITLE;
+  const url = !s ? HOME : EMBED && g ? '/play/' + s + '/' + location.search : HOME + '#' + s;
   try { if (location.pathname + location.search + location.hash !== url) history.replaceState(null, '', url); } catch (e) { try { location.hash = s; } catch (_) {} }
 }
 function fromHash() { const s = location.hash.slice(1); if (s === 'about') { if (!state.bar) openBar(); return; } const i = GAMES.findIndex(g => g.slug === s); if (i >= 0 && state.open !== i) openBooth(i); }
