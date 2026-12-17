@@ -28,6 +28,16 @@ The `play/` pages are generated from each game's own Open Graph tags by `node to
 
 The cards themselves are made with `tools/share-cards/`. From that folder, `node render.js badge <folder>` stamps the "Reid Software Arcade" badge in the bottom-right corner of a game's `og.jpg`, and `node render.js arcade` shoots the arcade floor for the root `og.jpg`. Link previewers cache images by URL, so after changing a card, bump the `?v=` on its `og:image` URL (and rerun `build.js`).
 
+## Analytics
+
+`analytics.js` at the root adds Google Analytics (GA4) to the arcade and every game; each page loads it with a `<script>` tag at the top of its `<head>`. The measurement ID (`G-4TNF9ZHWXS`) lives in `GA_ID` in that file. Anywhere but the live domain (localhost, previews), the script does nothing.
+
+Plays are counted with a `game_start` event. Its `game` parameter is the game's folder name and `source` says where the play started: `arcade` when someone presses start on a cabinet, `direct` when a game page is opened on its own. A game running inside the arcade's frame sends nothing, so a play is counted once. Opening a cabinet without pressing start shows up as a page view of `/play/<folder>/`, because the arcade swaps that into the address bar.
+
+To see plays per game in GA, register `game` (and optionally `source`) as event-scoped custom dimensions under Admin → Custom definitions, then look at Reports → Engagement → Events → `game_start`, or build an exploration with `game` as the dimension and Event count as the metric. Custom dimensions only fill in from the moment they are registered.
+
+When you add a game, put `<script src="../../analytics.js"></script>` right after `<meta charset="utf-8">` in its `index.html`.
+
 ## Run locally
 
 The games need a web server. Most of them use ES modules, which browsers block on `file://`. From the repo root, run:
