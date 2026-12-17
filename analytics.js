@@ -3,15 +3,15 @@
 //   - the arcade sends it when someone presses start on a cabinet (source: arcade);
 //   - a game page opened on its own, e.g. from a /games/<slug>/ link, sends it on load (source: direct).
 // A game running inside the arcade's iframe sends nothing, so a play is never counted twice.
-// Tracking only runs on the live site, never on localhost or in previews, and does nothing while GA_ID is empty.
+// Tracking only runs on the live site, never on localhost or in previews, and does nothing if GA_ID is blank.
 (function () {
-  var GA_ID = 'G-XXXXXXXXXX'; // the arcade's GA4 measurement ID
+  var GA_ID = 'G-4TNF9ZHWXS'; // the arcade's GA4 measurement ID
   var noop = function () {};
   window.track = noop;
 
   var live = /(^|\.)reidsoftware\.com$/.test(location.hostname);
   var framed; try { framed = window.top !== window; } catch (e) { framed = true; }
-  if (!live || framed || !/^G-[A-Z0-9]+$/.test(GA_ID) || GA_ID === 'G-XXXXXXXXXX') return;
+  if (!live || framed || !/^G-[A-Z0-9]+$/.test(GA_ID)) return;
 
   window.dataLayer = window.dataLayer || [];
   window.gtag = function () { dataLayer.push(arguments); };

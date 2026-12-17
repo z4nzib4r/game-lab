@@ -30,7 +30,7 @@ The cards themselves are made with `tools/share-cards/`. From that folder, `node
 
 ## Analytics
 
-`analytics.js` at the root adds Google Analytics (GA4) to the arcade and every game; each page loads it with a `<script>` tag at the top of its `<head>`. The measurement ID lives in `GA_ID` in that file. While it holds the `G-XXXXXXXXXX` placeholder, and anywhere but the live domain (localhost, previews), the script does nothing.
+`analytics.js` at the root adds Google Analytics (GA4) to the arcade and every game; each page loads it with a `<script>` tag at the top of its `<head>`. The measurement ID (`G-4TNF9ZHWXS`) lives in `GA_ID` in that file. Anywhere but the live domain (localhost, previews), the script does nothing.
 
 Plays are counted with a `game_start` event. Its `game` parameter is the game's folder name and `source` says where the play started: `arcade` when someone presses start on a cabinet, `direct` when a game page is opened on its own. A game running inside the arcade's frame sends nothing, so a play is counted once. Opening a cabinet without pressing start shows up as a page view of `/play/<folder>/`, because the arcade swaps that into the address bar.
 
