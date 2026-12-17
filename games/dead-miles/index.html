@@ -493,11 +493,12 @@ function playVA(c,done){if(reduced()){done();return}const t=VA[c.i]||'pop';vaBus
  setTimeout(()=>{vg.className='';vg.innerHTML='';sheet.classList.remove('leaving');vaBusy=0;done()},950)}
 const deathQ=[];let deathOn=0;
 const LAST={human:['"Keep going. Don\'t stop for me."','"Tell them I made it this far."','"I\'m not scared. Just tired."','"Don\'t let me come back."','"Get to the boats."','"It\'s okay. It\'s okay."'],put:['"Do it. Before I change."','"Make it quick."','"Thank you."'],dog:['Good dog. The best dog.','He never stopped protecting you.']};
+const causeOf=w=>/put down/i.test(w)?'put':/shot|raider/i.test(w)?'shot':/starv|exhaust|died of/i.test(w)?'sick':'dead';
 function queueDeath(p,turned){deathQ.push({p,turned,day:dayN(),mi:Math.round(S.mi)});if(!deathOn)setTimeout(showDeath,turned?200:450)}
 function showDeath(){const d=deathQ.shift();if(!d){deathOn=0;return}deathOn=1;const p=d.p,el=$('death');
  const q=p.r==='dog'?pick(LAST.dog):/put down/i.test(p.why)?pick(LAST.put):d.turned?'':pick(LAST.human);
- const ph=p.r!=='dog'&&/put down/i.test(p.why)?renderStill(p):null;
- el.className=(d.turned?'turn':'')+(ph?' put':'');el.innerHTML=`<div class="dw"><svg class="ecg" viewBox="0 0 300 60" aria-hidden="true"><path d="M0 30h40l6-14 8 30 7-36 6 20h36l6-14 8 30 7-36 6 20h30l5-8 6 14 5-6h120"/></svg>${ph?`<figure class="still"><div class="sf"><img src="${ph.src}" alt="${esc(p.n)}'s body, lying where it fell"></div><figcaption>${esc(ph.label)} · Day ${d.day}</figcaption></figure>`:`<div class="dp">${portrait(Object.assign({},p,{out:null,bt:d.turned?1:0,sk:null,md:20}))}</div>`}<div class="dn">${esc(p.n.toUpperCase())}</div><div class="dc">${esc(p.why)} · Day ${d.day} · mile ${d.mi.toLocaleString()}</div>${q?`<div class="dq">${esc(q)}</div>`:''}<div class="dtap">Tap to continue</div></div>`;
+ const ph=d.turned?null:renderStill(p,causeOf(p.why));
+ el.className=(d.turned?'turn':'')+(ph?' put':'');el.innerHTML=`<div class="dw"><svg class="ecg" viewBox="0 0 300 60" aria-hidden="true"><path d="M0 30h40l6-14 8 30 7-36 6 20h36l6-14 8 30 7-36 6 20h30l5-8 6 14 5-6h120"/></svg>${ph?`<figure class="still"><div class="sf"><img src="${ph.src}" alt="${esc(p.n)}${p.r==='dog'?'':"'s body"}, lying where ${p.r==='dog'?'they':'it'} fell"></div><figcaption>${esc(ph.label)} · Day ${d.day}</figcaption></figure>`:`<div class="dp">${portrait(Object.assign({},p,{out:null,bt:d.turned?1:0,sk:null,md:20}))}</div>`}<div class="dn">${esc(p.n.toUpperCase())}</div><div class="dc">${esc(p.why)} · Day ${d.day} · mile ${d.mi.toLocaleString()}</div>${q?`<div class="dq">${esc(q)}</div>`:''}<div class="dtap">Tap to continue</div></div>`;
  el.hidden=false;shake=.6;hurtFx();const t0=performance.now();
  el.onclick=()=>{if(performance.now()-t0<(reduced()?200:1500))return;el.hidden=true;el.onclick=null;deathOn=0;if(deathQ.length)setTimeout(showDeath,250)}}
 
@@ -513,6 +514,9 @@ function corpse(look,faceUp,root){const gl=Object.assign({},look,{sk:'#'+new THR
  f.aL.rotation.x=-R(.9,1.7);f.aL.rotation.z=R(-.4,.4);f.aR.rotation.x=R(.5,1.6);f.aR.rotation.z=R(-.5,.3);f.body.rotation.x=R(-.12,.12);
  w.rotation.y=R(-.5,.5)+(P(.5)?Math.PI:0);root.add(w);w.updateMatrixWorld(true);
  const head=new THREE.Vector3(faceUp?-.92:.92,0,0).applyMatrix4(w.matrixWorld),hand=new THREE.Vector3(faceUp?.2:-.2,0,faceUp?-.9:.9).applyMatrix4(w.matrixWorld);return{w,head,hand}}
+function dogCorpse(root){const d=dogModel(),w=G();d.g.rotation.x=Math.PI/2;d.g.position.set(0,.17,-.56);d.legs.forEach(l=>l.rotation.z=R(-.4,.4));d.tl.rotation.z=-.2;w.add(d.g);w.scale.setScalar(1.35);w.rotation.y=R(0,6);root.add(w);w.updateMatrixWorld(true);
+ const head=new THREE.Vector3(.5,.1,.22).applyMatrix4(w.matrixWorld),hand=new THREE.Vector3(.1,0,.5).applyMatrix4(w.matrixWorld);return{w,head,hand}}
+function shroud(C,faceUp){const s=G(),c=pick([0x5a5448,0x4a4e5a,0x6a5e48]);bx(1.3,.05,.74,c,0,.3,0,s);bx(1.3,.26,.04,c,0,.17,.37,s);bx(1.3,.26,.04,c,0,.17,-.37,s);s.position.set(faceUp?.42:-.42,0,0);s.rotation.y=R(-.06,.06);C.w.add(s)}
 function bloodPool(at,root,size=1){const n=RI(5,8);for(let i=0;i<n;i++){const a=R(0,6),d=R(0,.5)*size;disc(R(.22,.45)*size,0,at.x+Math.cos(a)*d,at.z+Math.sin(a)*d,.012+i*.0015,root,1)}
  const dir=R(0,6);for(let i=0;i<14;i++){const d=R(.5,1.7)*size,a=dir+R(-.5,.5);const m=disc(R(.02,.09),0,at.x+Math.cos(a)*d,at.z+Math.sin(a)*d,.011,root,1);m.material=P(.5)?bloodM:bloodM2}}
 function casings(at,root,n){for(let i=0;i<n;i++){const c=cy(.025,.025,.09,6,0xc8a040,at.x+R(-1,1),.03,at.z+R(-.8,.8),root);c.rotation.z=Math.PI/2;c.rotation.y=R(0,6)}}
@@ -521,29 +525,29 @@ function longShadow(at,root,ang,op=.42){const g=G(),c=0x000000;flatP(.28,1.6,c,-
  const arm=flatP(.13,1.3,c,.34,-.3,.021,g,op);arm.rotation.z=.18;flatP(.09,.4,c,.48,-1.05,.021,g,op);
  g.position.set(at.x,0,at.z);g.rotation.y=ang;root.add(g)}
 function boots(x,z,root,ang){const g=G();[-.16,.16].forEach(o=>{bx(.2,.7,.22,0x2a2a30,o,.35,0,g);bx(.3,.12,.24,0x1a1612,o+.05,.06,0,g)});g.position.set(x,0,z);g.rotation.y=ang;root.add(g)}
-function buildStill(kind,p){const S2=new THREE.Scene(),root=G();S2.add(root);let bg=0x1a1614,fogC=0x1a1614;
+function buildStill(kind,p,cause){const shot=cause==='put'||cause==='shot',sick=cause==='sick',gore=cause==='dead',blood=(at,root,sz=1)=>{if(sick)return;bloodPool(at,root,sz*(gore?1.25:1));if(gore)bloodPool(C.w.position,root,.7*sz)};const S2=new THREE.Scene(),root=G();S2.add(root);let bg=0x1a1614,fogC=0x1a1614;
  const hemiS=new THREE.HemisphereLight(0xd8d0c0,0x2a2018,.65),key=new THREE.DirectionalLight(0xfff0d8,.7);key.position.set(-4,10,3);S2.add(hemiS,key);
- const faceUp=kind==='grave'||kind==='lot'?P(.7):P(.4);const C=corpse(p.look,faceUp,root);let label='By the road';
+ const faceUp=sick||kind==='grave'||kind==='lot'?P(sick?.85:.7):P(.4);const C=p.r==='dog'?dogCorpse(root):corpse(p.look,faceUp,root);if(sick&&p.r!=='dog')shroud(C,faceUp);let label='By the road';
  if(kind==='shoulder'){label='Shoulder';flatP(30,20,0x5e5640,0,0,0,root);flatP(5,20,0x38383b,-3.4,0,.003,root);flatP(.12,20,0xb8b2a4,-1.0,0,.004,root);for(let z=-9;z<9;z+=3)flatP(.12,1.4,0xa8922a,-3.9,z,.004,root);flatP(1.8,20,0x6a6254,-.05,0,.0035,root);
   for(let i=0;i<40;i++){const t=tuft(pick([0x6a5e3a,0x5a5a36,0x7a6a40]));t.position.set(R(1,7),0,R(-5,5));t.scale.setScalar(R(.7,1.3));root.add(t)}
   for(let z=-6;z<7;z+=2.4){bx(.1,.7,.1,0x8a8a86,1.6,.35,z,root)}bx(.06,.22,14,0xa8aaa6,1.56,.6,0,root);
-  bloodPool(C.head,root);casings(C.head,root,RI(1,3));longShadow(new THREE.Vector3(C.head.x+.2,0,C.head.z+1.4),root,R(-.4,.4));key.color.set(0xffd8a8);key.intensity=.85;bg=0x5e5640}
+  blood(C.head,root);if(shot)casings(C.head,root,RI(1,3));longShadow(new THREE.Vector3(C.head.x+.2,0,C.head.z+1.4),root,R(-.4,.4));key.color.set(0xffd8a8);key.intensity=.85;bg=0x5e5640}
  else if(kind==='field'){label='Tall grass';hemiS.color.set(0xffc890);key.color.set(0xff9a50);key.intensity=.9;key.position.set(-8,5,1);flatP(30,20,0x6a5a34,0,0,0,root);
   for(let i=0;i<120;i++){const x=R(-5,5),z=R(-4,4);if(Math.hypot(x-C.w.position.x,z)<1.4&&P(.8))continue;const t=tuft(pick([0x8a7440,0x7a6a3a,0x9a8448,0x5a5030]));t.position.set(x,0,z);t.scale.setScalar(R(.8,1.6));t.rotation.y=R(0,6);root.add(t)}
-  bloodPool(C.head,root,.8);const b=G();bx(.95,.1,.07,0x8a6a42,.45,0,0,b);[.7,.8,.9].forEach(x=>bx(.03,.16,.03,0xb8bec4,x,.08,0,b));b.position.set(C.hand.x,.05,C.hand.z);b.rotation.y=R(0,6);root.add(b);
+  blood(C.head,root,.8);if(cause==='put'||gore){const b=G();bx(.95,.1,.07,0x8a6a42,.45,0,0,b);[.7,.8,.9].forEach(x=>bx(.03,.16,.03,0xb8bec4,x,.08,0,b));b.position.set(C.hand.x,.05,C.hand.z);b.rotation.y=R(0,6);root.add(b)}
   longShadow(new THREE.Vector3(C.head.x-1.5,0,C.head.z+.3),root,-Math.PI/2+R(-.2,.2),.4);bg=0x6a5a34}
  else if(kind==='grave'){label='Shallow grave';hemiS.color.set(0xb8c4cc);hemiS.intensity=.75;key.color.set(0xc8d4e0);key.intensity=.5;flatP(30,20,0x4a3e2c,0,0,0,root);
   const hx=R(-.3,.3),hz=-1.55;flatP(2.4,1.1,0x120d09,hx,hz,.006,root);bx(2.5,.08,.12,0x3a2e20,hx,.04,hz-.58,root);bx(2.5,.08,.12,0x3a2e20,hx,.04,hz+.58,root);
   const m=dode(.9,0x5a4a34,hx+2.2,0,hz-.6,root);m.scale.set(1.3,.45,1);const sh=G();bx(.07,1.3,.07,0x6a5038,0,.65,0,sh);bx(.32,.42,.04,0x6a6e72,0,-.05,0,sh);bx(.3,.06,.06,0x6a5038,0,1.3,0,sh);sh.position.set(hx+2.1,.5,hz-.5);sh.rotation.set(.35,0,-.3);root.add(sh);
-  for(let i=0;i<10;i++)ico(R(.05,.14),0x5a4a34,hx+R(-1.5,2.8),.02,hz+R(-1.2,1),root);bloodPool(C.head,root,.7);boots(C.head.x+R(-.4,.4),1.75,root,Math.PI/2+R(-.3,.3));
+  for(let i=0;i<10;i++)ico(R(.05,.14),0x5a4a34,hx+R(-1.5,2.8),.02,hz+R(-1.2,1),root);blood(C.head,root,.7);boots(C.head.x+R(-.4,.4),1.75,root,Math.PI/2+R(-.3,.3));
   for(let i=0;i<8;i++){const t=tuft(0x4a4a30);t.position.set(R(-5,5),0,R(1.5,4));root.add(t)}bg=0x4a3e2c}
  else{label='Parking lot';hemiS.intensity=.18;key.intensity=.12;flatP(30,20,0x3e3c3a,0,0,0,root);for(let x=-6;x<7;x+=2.6)flatP(.1,2.6,0xb8b2a4,x,-2.4,.004,root);
   for(let i=0;i<6;i++)disc(R(.3,.8),0x26241f,R(-5,5),R(-3,3),.004,root);for(let i=0;i<5;i++){const c=flatP(R(.6,1.8),.03,0x1e1c1a,R(-4,4),R(-3,3),.005,root);c.rotation.z=R(0,3)}
-  const w=wreckCar();w.position.set(-3.4,0,-2.6);w.rotation.y=R(.2,.6);root.add(w);bloodPool(C.head,root,1.1);casings(C.head,root,RI(2,4));pistol(C.hand,root);
+  const w=wreckCar();w.position.set(-3.4,0,-2.6);w.rotation.y=R(.2,.6);root.add(w);blood(C.head,root,1.1);if(shot)casings(C.head,root,RI(2,4));if(cause==='put')pistol(C.hand,root);
   const sp=new THREE.SpotLight(0xfff4d8,1.6,22,.42,.55,1);sp.position.set(C.head.x+1,6,C.head.z+4);sp.target.position.copy(C.w.position);S2.add(sp,sp.target);bg=0x0c0b0a}
  S2.background=new THREE.Color(bg);return{scene:S2,root,label}}
-function renderStill(p){try{let kind=pick(STILLS);if(kind===lastStill)kind=pick(STILLS.filter(k=>k!==lastStill));lastStill=kind;
- const W2=600,H2=400,K=2,st=buildStill(kind,p),cm=new THREE.PerspectiveCamera(40,W2/H2,.1,60);cm.position.set(R(-.3,.3),4.3,1.9);cm.lookAt(0,0,.05);
+function renderStill(p,cause='put'){try{let kind=pick(STILLS);if(kind===lastStill)kind=pick(STILLS.filter(k=>k!==lastStill));lastStill=kind;
+ const W2=600,H2=400,K=2,st=buildStill(kind,p,cause),cm=new THREE.PerspectiveCamera(40,W2/H2,.1,60);cm.position.set(R(-.3,.3),4.3,1.9);cm.lookAt(0,0,.05);
  const rt=new THREE.WebGLRenderTarget(W2*K,H2*K);const prev=renderer.getRenderTarget();renderer.setRenderTarget(rt);renderer.clear();renderer.render(st.scene,cm);
  const buf=new Uint8Array(W2*K*H2*K*4);renderer.readRenderTargetPixels(rt,0,0,W2*K,H2*K,buf);renderer.setRenderTarget(prev);rt.dispose();
  st.root.traverse(o=>{if(o.geometry)o.geometry.dispose()});
