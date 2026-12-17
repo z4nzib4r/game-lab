@@ -19,7 +19,7 @@ Small browser game prototypes from [Reid Software](https://reidsoftware.com). Ea
 | Slap Jake | [`games/slap-jake`](games/slap-jake) | Carnival slap-o-meter with a rubber-necked 3D bust |
 | Dead Miles | [`games/dead-miles`](games/dead-miles) | Zombie apocalypse road trip: ration fuel, food and ammo across 3,150 miles before the last ship leaves |
 
-`index.html` at the root is the Reid Software Arcade: an isometric three.js arcade room where each game is a cabinet. Walk up to one (arrow keys, or click/tap) and press start to play it full screen in the page. The snack bar holds the about blurb, contact links and a tip jar. The player avatar is chosen from `AVATARS` in the script (Gummy, the jelly cube, by default); add `?avatar=<id>` to the URL to try another (`bolt`, `token`, `tube`, `cadet`, `cat`, `stick`). Without JavaScript the page shows a plain list of links.
+`index.html` at the root is the Reid Software Arcade: an isometric three.js arcade room where each game is a cabinet. Walk up to one (arrow keys, or click/tap) and press start to play it full screen in the page. The snack bar holds the about blurb, contact links and a tip jar; its bartender is a soda-jerk robot (`makeSnackBot()`) in front of a wall of prize shelves. The rest of the room's dressing (the claw machine in the back corner, token changer, plants, gumball machine, bin, wall posters, clock and floor litter) is built in `makeClutter()`; props that stand on the floor add a collision box with `block()`. The player avatar is chosen from `AVATARS` in the script (Gummy, the gummy-bear cube, by default); add `?avatar=<id>` to the URL to try another (`bolt`, `token`, `tube`, `cadet`, `cat`, `stick`). Without JavaScript the page shows a plain list of links.
 
 ## Sharing a game
 
