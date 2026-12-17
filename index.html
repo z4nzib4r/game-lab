@@ -5,13 +5,16 @@
 <script src="analytics.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Reid Software Arcade</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="Browser game prototypes from Reid Software, in a little 3D neon arcade. Walk up to a cabinet and press start.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Reid Software Arcade">
 <meta property="og:title" content="Reid Software Arcade">
 <meta property="og:description" content="Quick browser game prototypes from Reid Software. Walk the arcade floor, pick a cabinet and play, nothing to install.">
 <meta property="og:url" content="https://arcade.reidsoftware.com/">
-<meta property="og:image" content="https://arcade.reidsoftware.com/og.jpg?v=2">
+<meta property="og:image" content="https://arcade.reidsoftware.com/og.jpg?v=3">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -51,6 +54,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offse
     <li><a href="games/load-out/">Load Out</a></li>
     <li><a href="games/slap-jake/">Slap Jake</a></li>
     <li><a href="games/nukeshot/">Nukeshot</a></li>
+    <li><a href="games/dead-miles/">Dead Miles</a></li>
   </ul>
 </div>
 </noscript>
@@ -201,7 +205,6 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offse
 {
 /* ================= CONFIG ================= */
 // Games: slug -> /games/<slug>/ . c = [ground, primary, accent]. art = drawn placeholder card.
-// featured: true puts that one game on the showpiece stage in the middle of the floor (bigger cabinet, hologram, beacons).
 // The cabinet screen and booth show the game's title card from games/<slug>/arcade.jpg (960x720) once it loads; set img: '' to keep the drawn card.
 const GAMES = [
   {slug:'cat-burglar',  title:'Cat Burglar',  tag:'Sneak through a museum after dark while guards sweep their flashlights.', c:['#1b1230','#ffd84a','#8a5cff'], art:'cat'},
@@ -215,7 +218,8 @@ const GAMES = [
   {slug:'gutter-run',   title:'Gutter Run',   tag:'Skim a battle-station trench and land one torpedo in a tiny target.', c:['#0b0b10','#ff3b30','#9aa3b5'], art:'trench'},
   {slug:'load-out',     title:'Load Out',     tag:'Boxes, furniture, sports gear, one moving truck. Make it all fit.', c:['#17233b','#e8b36a','#6cc4ff'], art:'truck'},
   {slug:'slap-jake',    title:'Slap Jake',    tag:'A carnival strength tester: time your swing and ring the bell.', c:['#2a0b0b','#ffcc00','#ff3b3b'], art:'meter'},
-  {slug:'nukeshot',     title:'Nukeshot',     tag:'Interplanetary artillery game with gravity effects.', c:['#0b0922','#ffd23f','#ff4d5e'], art:'nuke', featured:true},
+  {slug:'nukeshot',     title:'Nukeshot',     tag:'Interplanetary artillery game with gravity effects.', c:['#0b0922','#ffd23f','#ff4d5e'], art:'nuke'},
+  {slug:'dead-miles',   title:'Dead Miles',   tag:'Drive a battered wagon across a zombie-ruined America before the last ship leaves.', c:['#1a0d0a','#e04a2f','#e8c46a'], art:'road'},
 ];
 // Snack bar card. menu rows: [label, text, optional link]
 const ABOUT = {
@@ -342,6 +346,21 @@ const ART = {
     x.fillStyle = 'rgba(0,0,0,.4)'; for (let k = 1; k < 10; k++) x.fillRect(cx - w / 2, t + k * (b - t) / 10, 14, 3);
     x.shadowColor = c1; x.shadowBlur = 24; circ(x, cx, t - 24, 26, c1); x.shadowBlur = 0; circ(x, cx, H * .24, 16, '#fff');
     x.fillStyle = '#fff'; x.font = '13px "Press Start 2P"'; x.textAlign = 'left'; x.fillText('MIGHTY', cx + 50, t + 20); x.fillText('WIMPY', cx + 50, b - 4);
+  },
+  road(x, W, H, [c0, c1, c2]) {
+    const hz = H * .42, g = x.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, '#2a1014'); g.addColorStop(1, '#b3361e'); x.fillStyle = g; x.fillRect(0, 0, W, hz);
+    circ(x, W * .74, H * .14, 22, 'rgba(255,214,160,.55)');
+    x.fillStyle = 'rgba(30,14,10,.55)'; [[W * .2, 40], [W * .88, 30]].forEach(([sx, r]) => { for (let i = 0; i < 6; i++) circ(x, sx + i * 6, hz - 20 - i * 26, r + i * 5, 'rgba(40,20,16,.45)'); });
+    x.fillStyle = '#1e1310'; x.fillRect(0, hz, W, H - hz);
+    x.strokeStyle = '#1e1310'; x.lineCap = 'round'; const r = rng(31);
+    for (let i = 0; i < 9; i++) { const tx = r() * W, th = 30 + r() * 50; x.lineWidth = 4; x.beginPath(); x.moveTo(tx, hz + 2); x.lineTo(tx, hz - th); x.moveTo(tx, hz - th * .6); x.lineTo(tx - 12, hz - th * .9); x.moveTo(tx, hz - th * .45); x.lineTo(tx + 14, hz - th * .75); x.lineWidth = 3; x.stroke(); }
+    const ry = H * .56; x.fillStyle = '#2b2624'; x.fillRect(0, ry, W, 46); x.fillStyle = c2; for (let i = 0; i < W; i += 60) x.fillRect(i, ry + 21, 30, 4);
+    const cx = W * .52, cy = ry + 6; x.fillStyle = '#7a3e22'; x.beginPath(); x.moveTo(cx - 70, cy + 26); x.lineTo(cx - 70, cy - 6); x.lineTo(cx - 40, cy - 30); x.lineTo(cx + 34, cy - 30); x.lineTo(cx + 54, cy - 6); x.lineTo(cx + 72, cy - 2); x.lineTo(cx + 72, cy + 26); x.fill();
+    x.fillStyle = '#1a1412'; x.fillRect(cx - 36, cy - 24, 26, 16); x.fillRect(cx - 4, cy - 24, 30, 16); x.fillStyle = c1; x.fillRect(cx - 50, cy - 40, 14, 10); x.fillStyle = '#4a5236'; x.fillRect(cx - 30, cy - 38, 40, 8);
+    circ(x, cx - 42, cy + 28, 14, '#141414'); circ(x, cx + 44, cy + 28, 14, '#141414'); circ(x, cx - 42, cy + 28, 5, '#6a6f73'); circ(x, cx + 44, cy + 28, 5, '#6a6f73');
+    x.fillStyle = '#c9c2b8'; for (let i = 0; i < 4; i++) x.fillRect(cx + 72, cy + 2 + i * 6, 12, 2);
+    [[W * .16, 1], [W * .27, .85], [W * .86, 1.1]].forEach(([zx, s]) => { const zy = ry + 50; x.fillStyle = '#3c4630'; x.fillRect(zx - 7 * s, zy - 52 * s, 14 * s, 30 * s); circ(x, zx, zy - 60 * s, 9 * s, '#7a8a5a');
+      x.fillRect(zx + 4 * s, zy - 48 * s, 22 * s, 5 * s); x.fillRect(zx - 6 * s, zy - 22 * s, 5 * s, 22 * s); x.fillRect(zx + 2 * s, zy - 22 * s, 5 * s, 22 * s); circ(x, zx + 3 * s, zy - 62 * s, 2 * s, '#e8d24a'); });
   },
   nuke(x, W, H, [c0, c1, c2]) {
     stars(x, W, H, 90, 17); const cx = W / 2, cy = H * .3;
@@ -495,21 +514,17 @@ function makeWorld() {
 }
 const world = {};
 
-// The featured game's stage in the middle of the floor: cabinet scale, stage radius and height
-const SHOW = { x: .4, z: .5, s: 1.45, r: 1.5, h: .24 };
 function layoutCabinets() {
-  // 6 on the back wall, 5 on the left wall, 3 on a center island, 1.8 apart, all facing into the room.
-  // A featured game skips the line and gets the showpiece stage in the middle instead.
+  // 6 on the back wall, 5 on the left wall, 3 on a center island, 1.8 apart, all facing into the room
   const spots = [];
   [-4.6, -2.8, -1, .8, 2.6, 4.4].forEach(x => spots.push([x, -ROOM.z + .75, 0]));
   [-4.2, -2.4, -.6, 1.2, 3].forEach(z => spots.push([-ROOM.x + .75, z, Math.PI / 2]));
   [.5, 2.3, 4.1].forEach(x => spots.push([x, 1.6, 0]));
-  let k = 0;
-  GAMES.forEach((g, i) => { if (g.featured && !world.show) makeShowpiece(g, i); else makeCabinet(g, i, ...spots[k++]); });
+  GAMES.forEach((g, i) => makeCabinet(g, i, ...spots[i]));
 }
 
-function makeCabinet(g, i, px, pz, rot, s = 1, lift = 0) {
-  const [c0, c1, c2] = g.c, grp = new THREE.Group(); grp.position.set(px, lift, pz); grp.rotation.y = rot; grp.scale.setScalar(s);
+function makeCabinet(g, i, px, pz, rot) {
+  const [c0, c1, c2] = g.c, grp = new THREE.Group(); grp.position.set(px, 0, pz); grp.rotation.y = rot;
   const tex = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const card = canvasOf(640, 480), marq = canvasOf(512, 128), side = canvasOf(256, 512);
   const T = { card: tex(card), marq: tex(marq), side: tex(side) };
@@ -552,103 +567,14 @@ function makeCabinet(g, i, px, pz, rot, s = 1, lift = 0) {
   add(new THREE.BoxGeometry(1.42, .06, 1.08), trim, 0, .03, -.09);
 
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), new THREE.MeshBasicMaterial({ map: world.glowTex, color: c1, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-  // the floor glow sits on the real floor even when the cabinet stands on a stage
-  glow.rotation.x = -Math.PI / 2; glow.position.set(0, (.02 - lift) / s, lift ? (SHOW.r + .7) / s : 1.1); grp.add(glow);
-  const light = new THREE.PointLight(c1, lift ? 14 : 6, lift ? 8 : 5, 1.6); light.position.set(0, 1.6, 1.2); grp.add(light);
+  glow.rotation.x = -Math.PI / 2; glow.position.set(0, .02, 1.1); grp.add(glow);
+  const light = new THREE.PointLight(c1, 6, 5, 1.6); light.position.set(0, 1.6, 1.2); grp.add(light);
   scene.add(grp);
 
   const face = new THREE.Vector3(Math.sin(rot), 0, Math.cos(rot));
-  const pos = new THREE.Vector3(px, 0, pz), stand = pos.clone().addScaledVector(face, lift ? SHOW.r + R + .35 : 1.75);
+  const pos = new THREE.Vector3(px, 0, pz), stand = pos.clone().addScaledVector(face, 1.75);
   const center = pos.clone().addScaledVector(face, .03), hx = .72, hz = hx;
-  const c = { g, i, grp, pos, face, stand, box: { x0: center.x - hx, x1: center.x + hx, z0: center.z - hz, z1: center.z + hz }, glow, marqMat, scrMat, card, redraw, light };
-  cabs[i] = c; return c;
-}
-
-// The featured cabinet: scaled up on a round hazard-striped stage with chaser bulbs, two spinning warning
-// beacons on its marquee, and a hologram above it where planets orbit a sun and lob nukes at each other.
-function makeShowpiece(g, i) {
-  const { x: px, z: pz, s, r: pr, h } = SHOW, [, c1, c2] = g.c;
-  const c = makeCabinet(g, i, px, pz, 0, s, h);
-  const top = h + 2.8 * s; // world height of the marquee roof
-  Object.assign(c, { ring: { x: px, z: pz + .05, r: pr }, chevY: top + 2.15, promptY: top + 2.55 });
-  const add = (o, parent = scene) => { parent.add(o); return o; };
-  const basic = (color, o = {}) => new THREE.MeshBasicMaterial({ color, toneMapped: false, ...o });
-  const glowy = (color, opacity) => basic(color, { transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
-
-  // stage: hazard-striped band, dark deck, neon foot ring, chaser bulbs round the top edge
-  const hz = canvasOf(512, 64), hx = hz.getContext('2d'); hx.fillStyle = '#16101c'; hx.fillRect(0, 0, 512, 64); hx.fillStyle = '#ffd23f';
-  for (let k = -1; k < 9; k++) { hx.beginPath(); hx.moveTo(k * 64, 64); hx.lineTo(k * 64 + 32, 64); hx.lineTo(k * 64 + 64, 0); hx.lineTo(k * 64 + 32, 0); hx.fill(); }
-  const ht = new THREE.CanvasTexture(hz); ht.colorSpace = THREE.SRGBColorSpace; ht.wrapS = THREE.RepeatWrapping; ht.repeat.x = 7;
-  const deck = new THREE.MeshStandardMaterial({ color: '#1c1428', roughness: .4, metalness: .5 });
-  const stage = add(new THREE.Mesh(new THREE.CylinderGeometry(pr, pr + .06, h, 48), [new THREE.MeshStandardMaterial({ map: ht, emissive: '#ffffff', emissiveMap: ht, emissiveIntensity: .25, roughness: .5 }), deck, deck]));
-  stage.position.set(px, h / 2, pz + .05); stage.userData.cab = i; pickables.push(stage);
-  const foot = add(new THREE.Mesh(new THREE.TorusGeometry(pr + .08, .03, 8, 64), basic(c2))); foot.rotation.x = Math.PI / 2; foot.position.set(px, .03, pz + .05);
-  const lip = add(new THREE.Mesh(new THREE.TorusGeometry(pr - .02, .025, 8, 64), basic(c1))); lip.rotation.x = Math.PI / 2; lip.position.set(px, h + .01, pz + .05);
-  const bulbs = [], bg = new THREE.SphereGeometry(.045, 10, 8);
-  for (let k = 0; k < 36; k++) { const a = k / 36 * Math.PI * 2, b = add(new THREE.Mesh(bg, basic(c1))); b.position.set(px + Math.cos(a) * (pr - .12), h + .04, pz + .05 + Math.sin(a) * (pr - .12)); bulbs.push(b); }
-
-  // warning beacons on the marquee's top corners: a red dome with a sweeping beam
-  const beacons = [-.5, .5].map((bx, k) => {
-    const base = add(new THREE.Group(), c.grp); base.position.set(bx, 2.76, -.25);
-    add(new THREE.Mesh(new THREE.CylinderGeometry(.09, .1, .06, 16), new THREE.MeshStandardMaterial({ color: '#2a2230', metalness: .6, roughness: .3 })), base).position.y = .03;
-    add(new THREE.Mesh(new THREE.SphereGeometry(.085, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), basic('#ff3b30')), base).position.y = .06;
-    const spin = add(new THREE.Group(), base); spin.position.y = .11; spin.rotation.y = k * Math.PI;
-    const beam = add(new THREE.Mesh(new THREE.ConeGeometry(.32, 1.4, 20, 1, true), glowy('#ff3b30', .22)), spin); beam.rotation.z = Math.PI / 2; beam.position.x = .7;
-    beam.material.side = THREE.DoubleSide;
-    return spin;
-  });
-  const alarm = add(new THREE.PointLight('#ff3b30', 0, 7, 1.5)); alarm.position.set(px, top + .4, pz);
-
-  // hologram: a projector on the roof throws a cone of light up to a tiny solar system
-  const hy = top + 1.05, holo = add(new THREE.Group()); holo.position.set(px, hy, pz - .1); holo.scale.setScalar(1.2);
-  const proj = add(new THREE.Mesh(new THREE.CylinderGeometry(.12, .16, .08, 20), new THREE.MeshStandardMaterial({ color: '#2a2230', metalness: .6, roughness: .3 })), c.grp); proj.position.set(0, 2.8, -.25);
-  add(new THREE.Mesh(new THREE.CircleGeometry(.09, 20), basic('#7fe9ff')), c.grp).position.set(0, 2.845, -.25); c.grp.children.at(-1).rotation.x = -Math.PI / 2;
-  const cone = add(new THREE.Mesh(new THREE.CylinderGeometry(1.2, .12, hy - top, 32, 1, true), glowy('#33e6ff', .07))); cone.material.side = THREE.DoubleSide; cone.position.set(px, (hy + top) / 2, pz - .1);
-  const disc = add(new THREE.Mesh(new THREE.CircleGeometry(1.0, 48), glowy('#33e6ff', .06)), holo); disc.rotation.x = -Math.PI / 2;
-  const sunGlow = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: world.glowTex, color: '#ffb020', transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })), holo); sunGlow.scale.setScalar(.8);
-  const sun = add(new THREE.Mesh(new THREE.SphereGeometry(.15, 20, 14), basic('#ffe27a')), holo);
-  const planets = [[.42, .06, '#5ad1ff', 1.3], [.66, .08, '#ff4d5e', .85], [.9, .07, '#7dff8a', .55]].map(([rad, size, col, sp], k) => {
-    const pts = []; for (let j = 0; j < 64; j++) { const a = j / 64 * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * rad, 0, Math.sin(a) * rad)); }
-    add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#7fe9ff', transparent: true, opacity: .35, toneMapped: false })), holo);
-    const m = add(new THREE.Mesh(new THREE.SphereGeometry(size, 16, 12), basic(col)), holo);
-    return { m, rad, sp, a0: k * 2.1 + .4, size };
-  });
-  const at = (p, t, v = new THREE.Vector3()) => v.set(Math.cos(p.a0 + t * p.sp) * p.rad, 0, Math.sin(p.a0 + t * p.sp) * p.rad);
-  planets.forEach(p => at(p, 0, p.m.position));
-  // the nuke: a hot dot with a short trail, then a flash on the target planet
-  const nuke = add(new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), basic('#fff1b0')), holo); nuke.visible = false;
-  const trail = Array.from({ length: 12 }, (_, k) => { const d = add(new THREE.Mesh(new THREE.SphereGeometry(.028 * (1 - k / 14), 8, 6), glowy(c2, .8 * (1 - k / 12))), holo); d.visible = false; return d; });
-  const flash = add(new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), glowy('#ffd23f', 0)), holo);
-  const hist = [], shot = { next: 1.2, from: null, to: null, t0: 0, dur: 1.1, a: new THREE.Vector3(), b: new THREE.Vector3(), ctl: new THREE.Vector3(), boom: -1, hit: null };
-  const tmp = new THREE.Vector3();
-
-  world.show = { update(t) {
-    bulbs.forEach((b, k) => b.material.color.set(REDUCE ? c1 : ((k + Math.floor(t * 8)) % 6 < 2 ? c2 : (k + Math.floor(t * 8)) % 6 < 3 ? '#ffffff' : c1)));
-    if (REDUCE) return;
-    beacons.forEach((b, k) => { b.rotation.y = t * 3.2 + k * Math.PI; });
-    alarm.intensity = 6 + Math.sin(t * 6.4) * 4;
-    holo.rotation.y = t * .12; sun.scale.setScalar(1 + Math.sin(t * 3) * .05); sunGlow.material.opacity = .75 + Math.sin(t * 3) * .15;
-    const flick = .9 + Math.sin(t * 47) * .05 + (Math.sin(t * 1.3) > .985 ? -.4 : 0); cone.material.opacity = .07 * flick; disc.material.opacity = .06 * flick;
-    planets.forEach(p => at(p, t, p.m.position));
-    // fire: pick a shooter and a target, aim at where the target will be, and let the sun's pull bend the arc
-    if (!shot.from && t > shot.next) {
-      const k = Math.floor(t * 7) % 3; shot.from = planets[k]; shot.to = planets[(k + 1 + (Math.floor(t * 3) % 2)) % 3];
-      shot.t0 = t; at(shot.from, t, shot.a); at(shot.to, t + shot.dur, shot.b);
-      shot.ctl.addVectors(shot.a, shot.b).multiplyScalar(.5); shot.ctl.addScaledVector(shot.ctl.clone().normalize(), -.35).setY(.35);
-      hist.length = 0;
-    }
-    if (shot.from) {
-      const u = Math.min(1, (t - shot.t0) / shot.dur), w = 1 - u;
-      tmp.set(0, 0, 0).addScaledVector(shot.a, w * w).addScaledVector(shot.ctl, 2 * w * u).addScaledVector(shot.b, u * u);
-      nuke.visible = true; nuke.position.copy(tmp); hist.unshift(tmp.clone()); if (hist.length > trail.length * 2) hist.pop();
-      if (u >= 1) { shot.boom = t; shot.hit = shot.to; shot.from = null; shot.next = t + 1.1 + (Math.sin(t * 13.7) * .5 + .5) * 1.2; nuke.visible = false; }
-    }
-    trail.forEach((d, k) => { const p = hist[k * 2 + 1]; d.visible = !!p && (nuke.visible || k * 2 + 1 < hist.length - (t - shot.boom) * 60); if (p) d.position.copy(p); });
-    if (!nuke.visible) hist.splice(0, 2);
-    const e = shot.boom < 0 ? 1 : (t - shot.boom) / .6;
-    if (e < 1) { flash.position.copy(shot.hit.m.position); flash.scale.setScalar(.05 + e * .3); flash.material.opacity = (1 - e) * .9; shot.hit.m.scale.setScalar(1 + (1 - e) * .5); }
-    else { flash.material.opacity = 0; planets.forEach(p => p.m.scale.setScalar(1)); }
-  } };
+  cabs.push({ g, i, grp, pos, face, stand, box: { x0: center.x - hx, x1: center.x + hx, z0: center.z - hz, z1: center.z + hz }, glow, marqMat, scrMat, card, redraw, light });
 }
 
 /* AVATARS:BEGIN */
@@ -916,8 +842,7 @@ function makeAvatar() {
 const R = AVATARS[AVATAR_ID].r ?? .38; // the avatar's collision radius
 function blocked(x, z) {
   if (x < -ROOM.x + R || x > ROOM.x - R || z < -ROOM.z + R || z > ROOM.z - R) return true;
-  for (const c of cabs) if (c.ring && Math.hypot(x - c.ring.x, z - c.ring.z) < c.ring.r + R) return true;
-  for (const b of [...cabs.filter(c => !c.ring).map(c => c.box), ...bar.boxes]) if (x > b.x0 - R && x < b.x1 + R && z > b.z0 - R && z < b.z1 + R) return true;
+  for (const b of [...cabs.map(c => c.box), ...bar.boxes]) if (x > b.x0 - R && x < b.x1 + R && z > b.z0 - R && z < b.z1 + R) return true;
   return false;
 }
 function step(dx, dz) {
@@ -994,7 +919,6 @@ function animate(dt) {
   a.userData.feet.forEach((f, k) => { f.position.z = .03 + (state.vel ? Math.sin(walk + k * Math.PI) * .14 : 0); f.position.y = .07 + (state.vel ? Math.max(0, Math.sin(walk + k * Math.PI)) * .06 : 0); });
   a.userData.tip.material.color.setHSL((t * .1) % 1, 1, .6);
   if (!REDUCE) a.userData.update?.(t, !!state.vel);
-  world.show?.update(t);
   if (marker.material.opacity > 0) { marker.material.opacity = Math.max(0, marker.material.opacity - dt * 1.2); marker.scale.setScalar(1 + (1 - marker.material.opacity) * .6); }
   // highlight
   const hi = state.open >= 0 ? state.open : state.near >= 0 ? state.near : state.hover;
@@ -1141,9 +1065,12 @@ promptEl.onclick = () => state.near >= 0 && openAt(state.near);
 // (link previewers never see a #fragment, so /#<slug> would always show the arcade's card). Those pages are made by
 // tools/share-pages/build.js and send people back to /#<slug>. Off the real domain the arcade may not sit at the
 // site root, so there it keeps #<slug>. The snack bar keeps #about.
-const HOME = location.pathname + location.search;
+// The tab title follows along: "<Game> · Reid Software Arcade" while a cabinet or its game is open.
+const HOME = location.pathname + location.search, TITLE = document.title;
 function setHash(s) {
-  const url = !s ? HOME : EMBED && GAMES.some(g => g.slug === s) ? '/play/' + s + '/' + location.search : HOME + '#' + s;
+  const g = GAMES.find(g => g.slug === s);
+  document.title = g ? g.title + ' · ' + TITLE : s === 'about' ? 'Snack bar · ' + TITLE : TITLE;
+  const url = !s ? HOME : EMBED && g ? '/play/' + s + '/' + location.search : HOME + '#' + s;
   try { if (location.pathname + location.search + location.hash !== url) history.replaceState(null, '', url); } catch (e) { try { location.hash = s; } catch (_) {} }
 }
 function fromHash() { const s = location.hash.slice(1); if (s === 'about') { if (!state.bar) openBar(); return; } const i = GAMES.findIndex(g => g.slug === s); if (i >= 0 && state.open !== i) openBooth(i); }
