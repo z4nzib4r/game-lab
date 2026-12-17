@@ -22,13 +22,13 @@ const q = new URLSearchParams(location.search), c = document.getElementById('c')
 // Where each game's old pill sat: vertical centre and height, in card pixels. New games get the default.
 const PILL = { 'backyard-boom': [581, 50], 'cat-burglar': [587, 48], 'load-out': [587, 48], 'mukbang-asmr': [584, 50], 'pack-rat': [587, 48],
   'slap-jake': [587, 48], 'slingshot': [587, 48], 'sushi-rush': [579, 52], 'tiny-orbits': [587, 48], 'unit-flip': [581, 56], 'x-ray-lane': [579, 52] };
-const badge = ([cy, h] = [587, 48]) => `<div class="badge" style="top:${cy - h / 2}px;height:${h}px"><i></i><span>Reid Software <b>Arcade</b></span></div>`;
+const badge = ([cy, h] = [587, 48]) => `<div class="badge" style="top:${cy - h / 2}px;height:${h}px"><i></i><span>Jake's <b>Arcade</b></span></div>`;
 if (q.has('badge')) {
   const g = q.get('badge');
   c.style.backgroundImage = `url(../../games/${g}/og.jpg)`; c.innerHTML = badge(PILL[g]);
 } else {
   c.style.backgroundImage = 'url(shot.png)';
-  c.innerHTML = `<div class="title"><div class="k">Reid Software</div><h1>Arcade</h1><p>Browser games in a little neon arcade.<br>Walk up to a cabinet and press start.</p></div>`;
+  c.innerHTML = `<div class="title"><div class="k">Jake's</div><h1>Arcade</h1><p>Browser games in a little neon arcade.<br>Walk up to a cabinet and press start.</p></div>`;
 }
 Promise.all([document.fonts.ready, new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = getComputedStyle(c).backgroundImage.slice(5, -2); })])
   .then(() => document.body.dataset.ready = 1);

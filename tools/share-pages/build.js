@@ -9,7 +9,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '../..');
 const SITE = 'https://arcade.reidsoftware.com';
-const SITE_NAME = 'Reid Software Arcade';
+const SITE_NAME = "Jake's Arcade";
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const unesc = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -37,7 +37,7 @@ for (const slug of slugs) {
   // JavaScript expression for where to send people; keeps ?query (e.g. ?avatar=) on the way.
   const go = inArcade ? `'../../' + location.search + '#${slug}'` : `'../../games/${slug}/' + location.search`;
   const note = inArcade
-    ? `Opening <a href="../../#${slug}">${esc(title)}</a> in the ${SITE_NAME}…<br>Or <a href="../../games/${slug}/">play it on its own</a>.`
+    ? `Opening <a href="../../#${slug}">${esc(title)}</a> in ${SITE_NAME}…<br>Or <a href="../../games/${slug}/">play it on its own</a>.`
     : `Opening <a href="../../games/${slug}/">${esc(title)}</a>…`;
   const page = `<!DOCTYPE html>
 <html lang="en">

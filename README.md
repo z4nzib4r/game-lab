@@ -19,7 +19,7 @@ Small browser game prototypes from [Reid Software](https://reidsoftware.com). Ea
 | Slap Jake | [`games/slap-jake`](games/slap-jake) | Carnival slap-o-meter with a rubber-necked 3D bust |
 | Dead Miles | [`games/dead-miles`](games/dead-miles) | Zombie apocalypse road trip: ration fuel, food and ammo across 3,150 miles before the last ship leaves |
 
-`index.html` at the root is the Reid Software Arcade: an isometric three.js arcade room where each game is a cabinet. Walk up to one (arrow keys, or click/tap) and press start to play it full screen in the page. The snack bar holds the about blurb, contact links and a tip jar; its bartender is a soda-jerk robot (`makeSnackBot()`) in front of a wall of prize shelves. The rest of the room's dressing (the claw machine in the back corner, token changer, plants, gumball machine, bin, wall posters, clock and floor litter) is built in `makeClutter()`; props that stand on the floor add a collision box with `block()`. The player avatar is chosen from `AVATARS` in the script (Space Cadet, the little astronaut, by default); add `?avatar=<id>` to the URL to try another (`bolt`, `token`, `tube`, `gummy`, `cat`, `stick`). Without JavaScript the page shows a plain list of links.
+`index.html` at the root is Jake's Arcade: an isometric three.js arcade room where each game is a cabinet. Walk up to one (arrow keys, or click/tap) and press start to play it full screen in the page. The snack bar holds the about blurb, contact links and a tip jar; its bartender is a soda-jerk robot (`makeSnackBot()`) in front of a wall of prize shelves. The rest of the room's dressing (the claw machine in the back corner, token changer, plants, gumball machine, bin, wall posters, clock and floor litter) is built in `makeClutter()`; props that stand on the floor add a collision box with `block()`. The player avatar is chosen from `AVATARS` in the script (Space Cadet, the little astronaut, by default); add `?avatar=<id>` to the URL to try another (`bolt`, `token`, `tube`, `gummy`, `cat`, `stick`). Without JavaScript the page shows a plain list of links.
 
 ## Sharing a game
 
@@ -27,7 +27,7 @@ Every game has a share link at `https://arcade.reidsoftware.com/play/<folder>/`.
 
 The `play/` pages are generated from each game's own Open Graph tags by `node tools/share-pages/build.js`. Don't edit them by hand: change the game's tags, then run the script again.
 
-The cards themselves are made with `tools/share-cards/`. From that folder, `node render.js badge <folder>` stamps the "Reid Software Arcade" badge in the bottom-right corner of a game's `og.jpg`, and `node render.js arcade` shoots the arcade floor for the root `og.jpg`. Link previewers cache images by URL, so after changing a card, bump the `?v=` on its `og:image` URL (and rerun `build.js`).
+The cards themselves are made with `tools/share-cards/`. From that folder, `node render.js badge <folder>` stamps the "Jake's Arcade" badge in the bottom-right corner of a game's `og.jpg`, and `node render.js arcade` shoots the arcade floor for the root `og.jpg`. Link previewers cache images by URL, so after changing a card, bump the `?v=` on its `og:image` URL (and rerun `build.js`).
 
 ## Analytics
 
@@ -43,7 +43,7 @@ When you add a game, put `<script src="../../analytics.js"></script>` right afte
 
 `favicon.svg` at the root is the arcade's icon (a neon joystick), with `favicon.ico` and the 180×180 `apple-touch-icon.png` rendered from it for browsers and home screens that don't take SVG. Every page links all three right after its `<title>`; the `play/` pages get them from `tools/share-pages/build.js`. When you add a game, copy those three `<link>` tags from another game's `index.html`.
 
-The arcade's tab title follows what's open: `<Game> · Reid Software Arcade` while a cabinet or its game is up, `Snack bar · Reid Software Arcade` at the snack bar, and plain `Reid Software Arcade` on the floor. A game page opened on its own uses its own `<title>`.
+The arcade's tab title follows what's open: `<Game> · Jake's Arcade` while a cabinet or its game is up, `Snack bar · Jake's Arcade` at the snack bar, and plain `Jake's Arcade` on the floor. A game page opened on its own uses its own `<title>`.
 
 ## Run locally
 
