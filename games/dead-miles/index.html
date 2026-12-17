@@ -227,6 +227,13 @@ p{margin:0 0 9px}
 .b:focus-visible,.step button:focus-visible,input:focus-visible{outline:3px solid #e8c46a;outline-offset:2px}
 .tick{background:#d9cdb2;color:var(--ink);border-radius:6px;padding:9px 12px 8px;font:400 15px/1.4 'Special Elite',monospace;margin-bottom:10px}
 .tick b{color:#8a1a14}
+.score{background:#0c0a08;border:2px solid var(--ln);border-radius:9px;padding:4px 12px;margin-bottom:10px}
+.score dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:0;padding:8px 0;align-items:baseline}
+.score dl+dl{border-top:1px dashed #4a3a2e}
+.score dt{font:600 12px/1.2 Rubik,sans-serif;text-transform:uppercase;letter-spacing:.09em;color:#a89a80}
+.score dd{margin:0;text-align:right;white-space:nowrap;font:400 18px/1.1 'Black Ops One',Rubik,sans-serif;color:var(--bone)}
+.score dd.good{color:var(--tox)}.score dd.bad{color:#ff6a50}.score dd.dim{opacity:.5}
+@media (orientation:landscape) and (min-width:640px){.score{padding:0 10px;margin-bottom:6px}.score dl{grid-template-columns:auto 1fr auto 1fr;gap:3px 10px;padding:6px 0}.score dd{font-size:15px}.score dd:nth-child(4n+2){padding-right:8px}.score dt{font-size:11px}}
 .fam{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding-top:16px;margin:4px 0}
 .fam .cd .pf{width:44px;height:44px;margin-top:-16px}
 .key{font-size:13px;opacity:.8;margin:2px 0}.key span{display:inline-block;width:12px;height:6px;border-radius:2px;margin:0 4px 1px 10px;vertical-align:middle}.key span:first-child{margin-left:0}
@@ -967,11 +974,17 @@ function scav(back,rich,loc,opt){loc=loc||pickLoc();S.mode='scav';startScav(loc,
 function endScav(fled){if(!sc)return;const s=sc;sc=null;tcSync();
  if(fled)s.zs.forEach(z=>{if(z.st==='walk'&&Math.hypot(z.x-s.p.x,z.z-s.p.z)<4.5&&P(.5))s.grabs++});
  clearScav(s);
- const g=s.got,got=[];['food','ammo','scrap','meds','parts','fuel'].forEach(k=>{if(g[k]){const a=add(k,g[k]);if(a)got.push(`${a} ${k==='fuel'?'gallons':k}`)}});S.kills+=s.kills;pass(1);
- let m=got.length?`You got out with ${got.join(', ')}.`:'You got out with nothing.';if(s.kills)m+=` Put down ${s.kills}.`;const ov=heavy();if(ov)m+=' It\'s more than you can carry.';
- const hurt=[];for(let i=0;i<s.grabs;i++){const v=anyH();if(!v)break;if(P(.55)){bite(v);hurt.push(`${N(v)} was <b>bitten</b>`)}else{wound(v);hurt.push(`${N(v)} was clawed`)}}
- if(hurt.length)m+=` ${hurt.join('. ')}.`;
- S.mode='event';ui(`<div class="art">${art(hurt.length?'bio':'pack')}<h2>${hurt.length?'Not everyone came back clean':s.cleared?'Area cleared':'You got out'}</h2></div><div class="tick">${m}</div>${famBox()}`,[{t:ov?'Sort your pack':'Go',k:'y',i:ov?'pack':V().ic,fn:ov?()=>inventory(s.back,'Too much to carry',m):s.back}])}
+ const g=s.got,got=[];['food','ammo','scrap','meds','parts','fuel'].forEach(k=>{if(g[k]){const a=add(k,g[k]);if(a)got.push([k,a])}});S.kills+=s.kills;pass(1);
+ const ov=heavy(),bit=[],claw=[];for(let i=0;i<s.grabs;i++){const v=anyH();if(!v)break;if(P(.55)){bite(v);bit.push(N(v))}else{wound(v);claw.push(N(v))}}
+ const hurt=bit.length+claw.length,t=Math.round(s.el),op=s.caches.filter(c=>c.open).length;
+ const r=(k,v,c)=>`<dt>${k}</dt><dd${c?` class="${c}"`:''}>${v}</dd>`;
+ let rows=r('Area',LNAME[s.loc]||'Unknown')+r('Time',`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`)+r('Kills',s.kills)+(s.shots?r('Shots',s.shots):'')+(s.caches.length?r('Stashes',`${op}/${s.caches.length}`):'')+r('Hits taken',s.grabs,s.grabs?'bad':'');
+ let loot=got.length?got.map(([k,a])=>r(k==='fuel'?'Fuel (gal)':k[0].toUpperCase()+k.slice(1),`+${a}`,'good')).join(''):r('Loot','None','dim');
+ if(ov)loot+=r('Pack','Overloaded','bad');
+ const hr=(bit.length?r('Bitten',bit.join(', '),'bad'):'')+(claw.length?r('Clawed',claw.join(', '),'bad'):'');
+ const score=`<div class="score"><dl>${rows}</dl><dl>${loot}</dl>${hr?`<dl>${hr}</dl>`:''}</div>`;
+ S.mode='event';ui(`<div class="art">${art(hurt?'bio':'pack')}<h2>${hurt?'Not everyone came back clean':s.cleared?'Area cleared':fled?'You ran for it':'You got out'}</h2></div>${score}${hurt?famBox():''}`,[{t:ov?'Sort your pack':'Go',k:'y',i:ov?'pack':V().ic,fn:ov?()=>inventory(s.back,'Too much to carry',scavMsg(got,s.kills)):s.back}])}
+function scavMsg(got,k){let m=got.length?`You got out with ${got.map(([n,a])=>`${a} ${n==='fuel'?'gallons':n}`).join(', ')}.`:'You got out with nothing.';if(k)m+=` Put down ${k}.`;return m+' It\'s more than you can carry.'}
 /* ================= 3D: shared ================= */
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
 const W=new THREE.Scene();W.fog=new THREE.Fog(0xffffff,60,400);
@@ -1261,7 +1274,7 @@ function startScav(loc,rich,back,opt){
  else caches.forEach((c,i)=>{const n=RI(2,rich?4:3)+(night&&P(.5)?1:0);for(let j=0;j<n;j++)q.push({ci:i,big:P(bigP)})});
  q.sort(()=>Math.random()-.5);
  if(plr)SC.remove(plr.g);plr=makePlayer();plr.g.position.set(0,0,A.z1-1.5);SC.add(plr.g);
- sc={loc,A,rich,back,caches,q,zs:[],sp:1.2,el:0,grabs:0,kills:0,msg:'',clear:0,cleared:0,got:{food:0,ammo:0,scrap:0,meds:0,parts:0,fuel:0},night,fight:!!opt,
+ sc={loc,A,rich,back,caches,q,zs:[],sp:1.2,el:0,grabs:0,kills:0,shots:0,msg:'',clear:0,cleared:0,got:{food:0,ammo:0,scrap:0,meds:0,parts:0,fuel:0},night,fight:!!opt,
   p:{x:0,z:A.z1-1.5},aim:[0,-1],aimT:0,cd:0,inv:0,swing:0,hitDue:0,mv:null,trT:0,cx:0,cz:A.z1-1.5}}
 function clearScav(s){if(!s)return;s.zs.forEach(z=>SC.remove(z.g));s.caches.forEach(c=>SC.remove(c.g));if(plr){SC.remove(plr.g);plr=null}}
 function pushOut(o,r){for(const[x,z,rr]of sc.A.ob){const dx=o.x-x,dz=o.z-z,d=Math.hypot(dx,dz),m=rr+r;if(d<m&&d>0){o.x=x+dx/d*m;o.z=z+dz/d*m}}o.x=cl(o.x,-sc.A.x-1.5,sc.A.x+1.5);o.z=cl(o.z,sc.A.z0-2,sc.A.z1+2)}
@@ -1273,7 +1286,7 @@ function faceDir(o,dx,dz){o.rotation.y=Math.atan2(-dz,dx)}
 function groundAt(e){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,scCam);const v=new THREE.Vector3();return ray.ray.intersectPlane(gPlane,v)?v:null}
 function attack(px,pz){const s=sc;if(!s||s.cd>0)return;const dx=px-s.p.x,dz=pz-s.p.z,d=Math.hypot(dx,dz)||1;s.aim=[dx/d,dz/d];s.aimT=.7;
  if(S.ammo<=0||d<2.4)melee();else shoot()}
-function shoot(){const s=sc,[ax,az]=s.aim;S.ammo--;s.cd=.3;muzzle.intensity=3;muzzle.position.set(s.p.x+ax*.9,1.3,s.p.z+az*.9);
+function shoot(){const s=sc,[ax,az]=s.aim;S.ammo--;s.shots++;s.cd=.3;muzzle.intensity=3;muzzle.position.set(s.p.x+ax*.9,1.3,s.p.z+az*.9);
  let best=null,bt=16;for(const z of s.zs){if(z.st!=='walk')continue;const rx=z.x-s.p.x,rz=z.z-s.p.z,t=rx*ax+rz*az;if(t<0||t>bt)continue;const off=Math.abs(rx*az-rz*ax);if(off<(z.big?.62:.45)){best=z;bt=t}}
  tracer.visible=true;s.trT=.06;tracer.scale.x=bt;tracer.position.set(s.p.x+ax*bt/2,1.25,s.p.z+az*bt/2);tracer.rotation.y=Math.atan2(-az,ax);
  if(best){best.hp-=has('fighter')?2:1;best.x+=ax*.5;best.z+=az*.5;best.stun=Math.max(best.stun,.15);if(best.hp<=0)zDie(best);else s.msg='Hit'}else s.msg='Miss'}
