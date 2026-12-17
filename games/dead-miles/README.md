@@ -10,7 +10,7 @@ Made for phones first. It plays in portrait or landscape.
 - **On the road:** the wagon drives itself, an hour of game time every second and a half. The HUD tracks the day, the time, fuel, food, ammo, meds and scrap, and the strip at the bottom shows each survivor's health and sanity and how far you are along the route.
 - **Pull over:** tap **Stop** to set the pace (faster burns fuel and nerves), set rations, scavenge, tend to the group, repair the car, sort your pack, or make camp.
 - **Stops:** outposts trade, recruit survivors and sometimes offer a car; ruins are worth scavenging; blocked cities and the Denver wall have to be fought or driven around; raiders want a toll.
-- **Scavenging:** a tap mini-game in a ruined store or street. Grab supplies and get out before the dead close in.
+- **Scavenging:** a fight in a ruined store or street. Grab supplies and get out before the dead close in. On a phone, steer with the joystick at bottom left and hold the attack button at bottom right (it aims at the nearest walker); tapping the ground to attack and holding to walk still work. On a computer, use WASD or the arrow keys and click to attack.
 - **Nights:** barricade a building (costs scrap), sleep in the car, or drive through the dark for time at the cost of crashes and sanity.
 - **Bites:** there is no cure. A bitten survivor has a day, maybe less, before they turn. End it, leave them by the road, or wait and risk it. Survivors can also hide a bite.
 - **Losing the car:** run out of fuel or wreck the wagon and you go on by bicycle or on foot, slower and only with what you can carry.
