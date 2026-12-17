@@ -35,6 +35,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0b09;color:var(--bo
 #xh::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#eadfc8}
 #xh.on{animation:xh .4s ease-out}#xh.hit{border-color:#e04a2f}
 @keyframes xh{0%{opacity:1;transform:scale(.6)}100%{opacity:0;transform:scale(1.4)}}
+#tc{position:fixed;z-index:5;inset:0;pointer-events:none;display:none}
+#tc.on{display:block}
+#joy{position:absolute;left:calc(env(safe-area-inset-left) + var(--jl,18px));bottom:calc(env(safe-area-inset-bottom) + var(--jb,24px));width:140px;height:140px;border-radius:50%;background:radial-gradient(#00000040,#0000008a);border:2px solid #eadfc84d;pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:#eadfc8bb;box-shadow:0 3px 10px #000a,inset 0 -4px 0 #0003}
+#atk{position:absolute;right:calc(env(safe-area-inset-right) + 22px);bottom:calc(env(safe-area-inset-bottom) + var(--ab,34px));width:104px;height:104px;border-radius:50%;border:3px solid #f4c2b2;background:radial-gradient(circle at 50% 38%,#e04a2f,#8a1a12);color:#fff;font:400 15px/1 'Black Ops One',Rubik,sans-serif;letter-spacing:.04em;box-shadow:0 5px 0 #4a0c08,0 8px 18px #000a;pointer-events:auto;touch-action:none;display:grid;place-items:center;text-shadow:0 2px 0 #0008}
+#atk.dn{transform:translateY(4px);box-shadow:0 1px 0 #4a0c08,0 4px 10px #000a}
 h2{font:400 22px/1.1 'Black Ops One',Rubik,sans-serif;margin:0;letter-spacing:.01em}
 p{margin:0 0 9px}
 .sm{font-size:14px;opacity:.85}
@@ -119,7 +125,7 @@ p{margin:0 0 9px}
 </style>
 </head>
 <body>
-<canvas id="c"></canvas><div id="vig"></div><div id="hurt"></div><div id="xh"></div>
+<canvas id="c"></canvas><div id="vig"></div><div id="hurt"></div><div id="xh"></div><div id="tc"><div id="joy"><div id="knob"></div></div><button id="atk" aria-label="Attack">FIRE</button></div>
 
 <style>
 #hud{position:fixed;z-index:3;top:calc(env(safe-area-inset-top) + 10px);left:calc(env(safe-area-inset-left) + 10px);right:calc(env(safe-area-inset-right) + 10px);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;text-shadow:0 2px 0 #000,0 0 10px #000c}
@@ -957,8 +963,8 @@ const EV=[
 const LNAME={building:'Abandoned store',street:'Dead street',forest:'The woods',road:'Dead on the road'},LICON={building:'house',street:'street',forest:'tree',road:'zombie'};
 function pickLoc(){return pick({ruins:['building','street','forest'],plains:['building','street','forest'],mountain:['forest','forest','building'],desert:['street','building'],coast:['street','building']}[biome()])}
 function scav(back,rich,loc,opt){loc=loc||pickLoc();S.mode='scav';startScav(loc,rich,back,opt);
- ui(`<div class="tick" id="sk" style="margin:0">&nbsp;</div>`,[{t:'Run for it',k:'y',fn:()=>endScav(1)}],1)}
-function endScav(fled){if(!sc)return;const s=sc;sc=null;
+ ui(`<div class="tick" id="sk" style="margin:0">&nbsp;</div>`,[{t:'Run for it',k:'y',fn:()=>endScav(1)}],1);tcSync()}
+function endScav(fled){if(!sc)return;const s=sc;sc=null;tcSync();
  if(fled)s.zs.forEach(z=>{if(z.st==='walk'&&Math.hypot(z.x-s.p.x,z.z-s.p.z)<4.5&&P(.5))s.grabs++});
  clearScav(s);
  const g=s.got,got=[];['food','ammo','scrap','meds','parts','fuel'].forEach(k=>{if(g[k]){const a=add(k,g[k]);if(a)got.push(`${a} ${k==='fuel'?'gallons':k}`)}});S.kills+=s.kills;pass(1);
@@ -1285,7 +1291,8 @@ function scavFrame(dt,now){const s=sc;if(!s)return;s.el+=dt;s.sp-=dt;s.cd-=dt;s.
  // player movement
  let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),mz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
  if(s.mv){const dx=s.mv.x-s.p.x,dz=s.mv.z-s.p.z,d=Math.hypot(dx,dz);if(d>.25){mx=dx/d;mz=dz/d}}
- const ml=Math.hypot(mx,mz),moving=ml>0;if(moving){mx/=ml;mz/=ml;s.p.x+=mx*2.7*dt;s.p.z+=mz*2.7*dt;pushOut(s.p,.4);s.p.x=cl(s.p.x,-A.x,A.x);s.p.z=cl(s.p.z,A.z0,A.z1)}
+ let spd=2.7;if(joy.on&&joy.m>.15){mx=joy.x;mz=joy.y;spd*=Math.min(1,joy.m*1.25)}
+ const ml=Math.hypot(mx,mz),moving=ml>0;if(moving){mx/=ml;mz/=ml;s.face=[mx,mz];s.p.x+=mx*spd*dt;s.p.z+=mz*spd*dt;pushOut(s.p,.4);s.p.x=cl(s.p.x,-A.x,A.x);s.p.z=cl(s.p.z,A.z0,A.z1)}
  const P_=plr;P_.g.position.set(s.p.x,0,s.p.z);
  if(s.aimT>0||!moving)faceDir(P_.g,s.aim[0],s.aim[1]);else faceDir(P_.g,mx,mz);
  P_.a+=dt*(moving?9:0);const am=moving?1:0;P_.hipL.rotation.z=Math.sin(P_.a)*.55*am;P_.hipR.rotation.z=-Math.sin(P_.a)*.55*am;P_.kL.rotation.z=-Math.max(0,Math.sin(P_.a+1.2))*.75*am;P_.kR.rotation.z=-Math.max(0,-Math.sin(P_.a+1.2))*.75*am;P_.g.position.y=Math.abs(Math.cos(P_.a))*.05*am;
@@ -1313,6 +1320,7 @@ function scavFrame(dt,now){const s=sc;if(!s)return;s.el+=dt;s.sp-=dt;s.cd-=dt;s.
  // camera follow
  const H=scLand?13:20,D=scLand?9:10;s.cx+=(s.p.x*.6-s.cx)*Math.min(1,dt*4);s.cz+=(s.p.z-s.cz)*Math.min(1,dt*4);
  scCam.position.set(s.cx+scSx,H+scSy,s.cz+D);scCam.lookAt(s.cx,0,s.cz-1.2);
+ if(atkHeld&&s.cd<=0)padAttack();const lb=S.ammo>0?'FIRE':'SWING';if(atkEl.textContent!==lb)atkEl.textContent=lb;
  const sk=$('sk'),left=s.q.length+s.zs.filter(z=>z.st==='walk').length;if(sk)sk.innerHTML=`${left} left · ${S.ammo>0?`${S.ammo} rounds`:'<b>Bat</b>'}${s.caches.length?` · ${s.caches.filter(c=>c.open).length}/${s.caches.length} stashes`:''}${s.grabs?` · <b>${s.grabs} hits taken</b>`:''}`}
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),hitM=new THREE.MeshBasicMaterial({visible:false}),gPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 let pd=null;
@@ -1321,10 +1329,30 @@ cv.addEventListener('pointerdown',e=>{if(S.mode!=='scav'||!sc)return;e.preventDe
 cv.addEventListener('pointermove',e=>{if(!pd||e.pointerId!==pd.id||!sc)return;const g=groundAt(e);if(!g)return;pd.g=g;if(pd.hold)sc.mv={x:g.x,z:g.z}});
 const pend=e=>{if(!pd||e.pointerId!==pd.id)return;clearTimeout(pd.tm);if(sc){if(!pd.hold){attack(pd.g.x,pd.g.z);xh.style.left=e.clientX+'px';xh.style.top=e.clientY+'px';xh.classList.remove('on','hit');void xh.offsetWidth;xh.classList.add('on')}sc.mv=null}pd=null};
 cv.addEventListener('pointerup',pend);cv.addEventListener('pointercancel',pend);
+/* touch controls: joystick bottom-left, attack button bottom-right */
+const tcEl=$('tc'),joyEl=$('joy'),knob=$('knob'),atkEl=$('atk'),joy={on:0,id:null,x:0,y:0,m:0};let atkHeld=0,touchUI=matchMedia('(hover:none) and (pointer:coarse)').matches;
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!touchUI){touchUI=true;tcSync()}},true);
+function tcSync(){const on=touchUI&&S.mode==='scav'&&!!sc;tcEl.classList.toggle('on',on);if(!on){joyEnd();atkHeld=0;atkEl.classList.remove('dn');return}
+ // stay in the bottom corners, clear of the status card: above it when it spans the screen (portrait), beside it when it sits bottom-left (landscape)
+ const r=sheet.hidden?null:sheet.getBoundingClientRect(),wide=r&&r.right>innerWidth-160,above=r?Math.max(12,innerHeight-r.top+14):24;
+ tcEl.style.setProperty('--jl',(r&&!wide?r.right+20:18)+'px');tcEl.style.setProperty('--jb',(wide?above:20)+'px');tcEl.style.setProperty('--ab',(wide?above+18:38)+'px');atkEl.textContent=S.ammo>0?'FIRE':'SWING'}
+function joyMove(e){const r=joyEl.getBoundingClientRect(),R0=r.width/2;let dx=e.clientX-(r.left+R0),dy=e.clientY-(r.top+R0);const d=Math.hypot(dx,dy),mx=R0-12;if(d>mx){dx*=mx/d;dy*=mx/d}
+ knob.style.transform=`translate(${dx}px,${dy}px)`;const m=Math.min(1,d/mx);joy.m=m;joy.x=d?dx/Math.hypot(dx,dy):0;joy.y=d?dy/Math.hypot(dx,dy):0}
+function joyEnd(){joy.on=0;joy.id=null;joy.m=0;knob.style.transform=''}
+joyEl.addEventListener('pointerdown',e=>{e.preventDefault();joy.on=1;joy.id=e.pointerId;try{joyEl.setPointerCapture(e.pointerId)}catch(_){}joyMove(e)});
+joyEl.addEventListener('pointermove',e=>{if(joy.on&&e.pointerId===joy.id)joyMove(e)});
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>joyEl.addEventListener(t,e=>{if(e.pointerId===joy.id)joyEnd()}));
+// aim at the nearest walker; with none in reach, swing or shoot the way you are facing
+function padAttack(){const s=sc;if(!s||s.cd>0)return;let best=null,bd=14;for(const z of s.zs){if(z.st!=='walk')continue;const d=Math.hypot(z.x-s.p.x,z.z-s.p.z);if(d<bd){bd=d;best=z}}
+ const f=s.face||s.aim,tx=best?best.x:s.p.x+f[0]*5,tz=best?best.z:s.p.z+f[1]*5;attack(tx,tz);
+ if(best){const v=new THREE.Vector3(tx,1,tz).project(scCam),r=cv.getBoundingClientRect();xh.style.left=(r.left+(v.x+1)/2*r.width)+'px';xh.style.top=(r.top+(1-v.y)/2*r.height)+'px';xh.classList.remove('on','hit');void xh.offsetWidth;xh.classList.add('on')}}
+atkEl.addEventListener('pointerdown',e=>{e.preventDefault();atkHeld=1;atkEl.classList.add('dn');try{atkEl.setPointerCapture(e.pointerId)}catch(_){}padAttack()});
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>atkEl.addEventListener(t,()=>{atkHeld=0;atkEl.classList.remove('dn')}));
+atkEl.addEventListener('contextmenu',e=>e.preventDefault());joyEl.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ================= camera & loop ================= */
 let pT=0,pCur=0,qT=0,qCur=0,qS=0,scK=.3,cxCur=0,inited=0;
-function measure(){const h=innerHeight,land=LAND(),mini=sheet.classList.contains('mini'),dl=sheet.classList.contains('dlg');let p=0,q=0;qS=land&&mini&&!sheet.hidden?sheet.offsetWidth+16:0;const sb=strip.hidden?0:strip.offsetHeight+16;document.documentElement.style.setProperty('--sb',(sb||8)+'px');if(sb)p=sb-4;if(!sheet.hidden){if(!land)p=Math.max(p,dl?sb+sheet.offsetHeight+6:sheet.offsetHeight);else if(!mini)q=sheet.offsetWidth+12}pT=Math.min(p,h*.8);qT=q}
+function measure(){const h=innerHeight,land=LAND(),mini=sheet.classList.contains('mini'),dl=sheet.classList.contains('dlg');let p=0,q=0;qS=land&&mini&&!sheet.hidden?sheet.offsetWidth+16:0;const sb=strip.hidden?0:strip.offsetHeight+16;document.documentElement.style.setProperty('--sb',(sb||8)+'px');if(sb)p=sb-4;if(!sheet.hidden){if(!land)p=Math.max(p,dl?sb+sheet.offsetHeight+6:sheet.offsetHeight);else if(!mini)q=sheet.offsetWidth+12}pT=Math.min(p,h*.8);qT=q;try{tcSync()}catch(_){}}
 const ro=new ResizeObserver(measure);ro.observe(strip);ro.observe(sheet);
 function resize(){renderer.setSize(innerWidth,innerHeight,false);chrome();measure()}
 addEventListener('resize',resize);
