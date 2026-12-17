@@ -1339,7 +1339,7 @@ function centreParts(out){
 // and interceptors share a small pool that is reused oldest-first
 const PARTS=shipParts(),SHARD_COL=[[.84,.8,.7],[.56,.57,.54],[.88,.52,.12],[.2,.2,.2]];
 const S_PARTS=shrikeParts(),S_SHARD_COL=[[.33,.34,.36],[.12,.12,.13],[.33,.34,.36],[.5,.16,.1]];
-const WRECK_FRIEND={drag:0.15,tb1:1,tb2:2.2,burnK:1,boom:1.3,core:1.4,scale:0.9},WRECK_FOE={drag:0.3,tb1:0.5,tb2:1.1,burnK:0.4,boom:1.2,core:1.1,scale:1,small:true};
+const WRECK_FRIEND={drag:0.15,tb1:1,tb2:2.2,burnK:1,boom:1.3,coreBoom:1.4,scale:0.9},WRECK_FOE={drag:0.3,tb1:0.5,tb2:1.1,burnK:0.4,boom:1.2,coreBoom:1.1,scale:1,small:true};
 function makeWreck(nShards,player,o=WRECK_FRIEND,parts=PARTS,cols=SHARD_COL){
   const w={pieces:[],on:false,t:0,b1:false,b2:false,fireAt:null,player,...o};if(player)w.drag=0.45;
   for(const pt of parts){const g=new THREE.Group();g.add(new THREE.Mesh(pt.geo,hullMat));if(pt.glow)g.add(new THREE.Mesh(pt.glow,glowMat));
@@ -1443,7 +1443,7 @@ function updWrecks(dt){
 }
 function coreBlast(w,struck){
   const core=w.core;if(w.b2)return;w.b2=true;const p=core.g.position;
-  explode(p,w.player?1.7:w.core,struck?null:core.v);spark(p,w.small?20:40,[1,.85,.5]);
+  explode(p,w.player?1.7:w.coreBoom,struck?null:core.v);spark(p,w.small?20:40,[1,.85,.5]);
   if(struck){w.fireAt=p.clone();w.fireAt.z+=1.5}
   if(w.player){G.shake=Math.max(G.shake,1.1);G.flash=Math.max(G.flash,0.25);if(struck)G.dead.focus.copy(p)}
   core.on=false;core.g.visible=false;
