@@ -474,8 +474,15 @@ function inventory(back,title,msg){const keep={};Object.keys(NAMEK).forEach(k=>k
  draw()}
 function autoDrop(keep){const order={foot:['fuel','parts','scrap','food','ammo','meds'],bike:['fuel','scrap','parts','food','ammo','meds'],car:['scrap','fuel','parts','food','ammo','meds']}[S.veh];for(const k of order){let g=0;while(keep[k]>0&&loadW(keep)>capW()+.01&&g++<500)keep[k]=Math.max(0,keep[k]-(k==='ammo'||k==='scrap'?5:1));if(loadW(keep)<=capW()+.01)break}}
 function switchVeh(v){S.veh=v;S.pace=1;S.low=0;if(v!=='car')S.night=0;if(S.fuel>fuelMax())S.fuel=fuelMax();buildParty();return heavy()?` It's more than ${V().s} can carry. You'll have to choose what stays.`:''}
-let toastT=0;
-function toast(s){toastEl.innerHTML=s;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),3400)}
+// Road messages queue up instead of replacing each other, and each stays up long enough to read (time scales with length).
+// Minor ones (walker hits) only show when nothing else is waiting; the queue drops the oldest if it backs up.
+let toastT=0;const toastQ=[];
+const readMs=s=>Math.min(7500,Math.max(3200,1600+s.replace(/<[^>]*>/g,'').length*60));
+function toast(s,minor){if(minor&&(toastT||toastQ.length))return;toastQ.push(s);if(toastQ.length>2)toastQ.shift();if(!toastT)nextToast()}
+function nextToast(){const s=toastQ.shift();if(s==null){toastT=0;toastEl.classList.remove('on');return}
+ if(toastEl.classList.contains('on')){toastEl.classList.remove('on');toastT=setTimeout(()=>showToast(s),400)}else showToast(s)}
+function showToast(s){toastEl.innerHTML=s;toastEl.classList.add('on');toastT=setTimeout(nextToast,readMs(s))}
+function clearToast(){clearTimeout(toastT);toastT=0;toastQ.length=0;toastEl.classList.remove('on')}
 let shake=0;
 function hurtFx(){hurtEl.classList.add('on');setTimeout(()=>hurtEl.classList.remove('on'),60);shake=.5}
 function log(s){S.log.unshift(s);if(S.log.length>50)S.log.length=50;if(S.mode==='drive')toast(s)}
@@ -606,7 +613,7 @@ const LAND=()=>innerWidth>innerHeight&&innerWidth>=640;
 function chrome(){const t=S.screen==='trip',dl=!sheet.hidden&&sheet.classList.contains('dlg');hudEl.hidden=!t;strip.hidden=!t||S.mode==='scav';nextEl.hidden=!t||S.mode==='scav'||(dl&&!LAND());$('mb').disabled=S.mode!=='drive'}
 function ui(html,ch=[],mini){ch=ch.filter(Boolean);acts=ch;stepper=null;
  sheet.innerHTML=html+(ch.length?`<div class="ch${ch.length>3?' g2':''}">${ch.map((c,i)=>`<button class="b${c.k?' '+c.k:''}" data-i="${i}"${c.off?' disabled':''}>${c.i?I(c.i):''}<span>${c.t}${c.s?`<small>${c.s}</small>`:''}</span></button>`).join('')}</div>`:'');
- toastEl.classList.remove('on');sheet.hidden=false;sheet.classList.toggle('mini',!!mini);sheet.classList.toggle('dlg',S.screen==='trip'&&!mini);scrim.hidden=!!mini;sheet.scrollTop=0;chrome();if(S.screen==='trip'&&!mini)refresh();measure()}
+ clearToast();sheet.hidden=false;sheet.classList.toggle('mini',!!mini);sheet.classList.toggle('dlg',S.screen==='trip'&&!mini);scrim.hidden=!!mini;sheet.scrollTop=0;chrome();if(S.screen==='trip'&&!mini)refresh();measure()}
 function closeSheet(){sheet.hidden=true;scrim.hidden=true;chrome()}
 sheet.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||vaBusy)return;if(b.dataset.i!=null){const c=acts[+b.dataset.i];if(!c)return;if(S.screen==='trip'&&c.i&&c.fn!==go&&(S.mode==='event'||c.va)&&!/^Back/.test(c.t))playVA(c,c.fn);else c.fn()}else if(stepper&&b.dataset.k)stepper(b.dataset.k,+b.dataset.v)});
 $('mb').addEventListener('click',()=>{if(S.mode==='drive')menu()});
@@ -1412,7 +1419,7 @@ function world(dt,now){
  for(const z of zfield){z.g.position.x+=-dz+z.dir*z.sp*dt;const lim=hw(z.zz);if(z.g.position.x<camX-lim-4){z.g.position.x=camX+lim+R(2,30)}else if(z.g.position.x>camX+lim+40)z.g.position.x=camX-lim;animZ(z,now,z.sp*1.4)}
  if(S.mode==='drive'&&rw.st===0){rwT-=dt;if(rwT<=0){rw.st=1;rw.g.visible=true;rw.g.position.set(camX+hw(0)+6,0,R(-.3,.3));rw.g.rotation.set(0,Math.PI,0);rw.vy=0;rw.vx=0}}
  const fx=frontX();
- if(rw.st===1){rw.g.position.x-=dz+.6*dt;animZ(rw,now,1.2);if(rw.g.position.x<fx){if(car_&&v>2){rw.st=2;rw.vx=v*.9;rw.vy=R(3,5);S.car=Math.max(0,S.car-.4);S.kills++;if(P(.35))toast(pick(['Hit a walker.','Another one under the ram bar.','Thump.']))}else if(!car_&&S.mode==='drive'){rw.st=2;rw.vx=v+.5;rw.vy=1.2;S.kills++;if(S.ammo>0&&P(.5))S.ammo--;const a=anyH();if(a&&P(.4))toast(`${N(a)} puts one down.`)}else rw.g.position.x=fx}}
+ if(rw.st===1){rw.g.position.x-=dz+.6*dt;animZ(rw,now,1.2);if(rw.g.position.x<fx){if(car_&&v>2){rw.st=2;rw.vx=v*.9;rw.vy=R(3,5);S.car=Math.max(0,S.car-.4);S.kills++;if(P(.35))toast(pick(['Hit a walker.','Another one under the ram bar.','Thump.']),1)}else if(!car_&&S.mode==='drive'){rw.st=2;rw.vx=v+.5;rw.vy=1.2;S.kills++;if(S.ammo>0&&P(.5))S.ammo--;const a=anyH();if(a&&P(.4))toast(`${N(a)} puts one down.`,1)}else rw.g.position.x=fx}}
  if(rw.st===2){rw.g.position.x+=(-v+rw.vx)*dt;rw.g.position.y+=rw.vy*dt;rw.vy-=12*dt;rw.vx*=.97;rw.g.rotation.z-=dt*(car_?6:3);if(rw.g.position.y<=0){rw.g.position.y=0;rw.g.rotation.z=-Math.PI/2;rw.st=3}}
  if(rw.st===3){rw.g.position.x-=dz;if(rw.g.position.x<camX-hw(0)-4||(S.mode!=='drive'&&v<.1&&P(dt*.02))){rw.st=0;rw.g.visible=false;rw.g.rotation.z=0;rwT=R(car_?14:18,car_?30:36)}}
  sign.position.x-=dz;if(sign.position.x<camX-hw(-6.2)-5){sign.position.x=camX+hw(-6.2)+R(40,110);updSign()}
