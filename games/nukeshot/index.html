@@ -197,8 +197,8 @@ kbd{font:600 13px Rubik,sans-serif;background:var(--p2);border:1px solid var(--l
       <li>Set the <b>angle</b> and <b>power</b> with the controls at the bottom, then <b>Fire</b>. Drag the map to pan, scroll or pinch to zoom, double-tap to reset the view.</li>
       <li>Everything pulls: the sun, gas giants, moons, even your own planet. The sun swallows anything that touches it.</li>
       <li>Your last shot stays on the board as a <b>dashed trail</b>, and a callout where it ended says what it hit, or how close it came. Nudge from there to walk your shots onto the target.</li>
-      <li>The <b>aim guide</b> previews the start of your shot, bending with gravity. It gets shorter each round. A red <b>✕</b> marks where it would hit something in the way.</li>
-      <li>Direct hits do full damage, and warheads fuse on a close pass. Near misses still splash. Asteroids block shots, and blasts clear them away.</li>
+      <li>The <b>aim guide</b> previews the start of your shot, bending with gravity. It always reaches the same distance. A red <b>✕</b> marks where it would hit something in the way.</li>
+      <li>Direct hits do full damage, and warheads fuse on a close pass. Near misses still splash. Asteroids block shots, and blasts clear them away. Moons break up after two direct hits.</li>
       <li><b>Practice</b> (on the title screen) puts you against a target dummy that never shoots back.</li>
       <li><b>Nuke</b>: unlimited. <b>MIRV</b>: splits into three warheads mid-flight (2 per game). <b>Tsar</b>: the big one (1 per game).</li>
       <li>Keys: <kbd>←</kbd><kbd>→</kbd> angle, <kbd>↑</kbd><kbd>↓</kbd> power, <kbd>Shift</kbd> for fine steps, <kbd>1</kbd>–<kbd>3</kbd> weapon, <kbd>Space</kbd> fire.</li>
@@ -474,16 +474,23 @@ function stepM(m){
 function detonate(x,z,wk,owner,h){
   const w=W[wk];let nx=0,nz=0;const src=h.b||h.r;if(src){const dx=x-src.x,dz=z-src.z,l=Math.hypot(dx,dz);if(l>1e-3){nx=dx/l;nz=dz/l}}
   boom(x,z,w.blast,{nx,nz,tsar:wk==='tsar'});
-  if(h.k==='rock')missTag(x,z,'Asteroid');else if(h.b.owner<0)missTag(x,z,h.b.name);
+  // moons break up on their second direct hit
+  const moonGone=!!(h.b&&h.b.kind==='moon'&&(h.b.hits=(h.b.hits||0)+1)>=2);
+  if(h.k==='rock')missTag(x,z,'Asteroid');else if(h.b.owner<0)missTag(x,z,moonGone?'Moon destroyed':h.b.name);
   for(const b of bodies)if(b.alive&&b.owner>=0){let d=Math.max(0,Math.hypot(b.x-x,b.z-z)-b.r);if(h.b===b)d=0;
     if(d<w.blast){const dmg=Math.max(1,Math.round(w.dmg*Math.pow(1-d/w.blast,1.15)));if(mode!=='practice')b.hp=Math.max(0,b.hp-dmg);
       (log.dmg[b.name]=log.dmg[b.name]||{v:0,self:b.owner===owner,direct:false}).v+=dmg;if(h.b===b)log.dmg[b.name].direct=true;
       floatDmg(b,dmg);if(b.hp<=0)destroyPlanet(b);else if(h.b===b){hitFlash(b,nx,nz,w.blast);hstop=Math.max(hstop,wk==='tsar'?.18:.1)}}}
+  if(moonGone)killMoon(h.b);
   if(h.b&&h.b.alive&&h.b.kind!=='giant'){v3.set(x-h.b.x,0,z-h.b.z).normalize();v3.y=(Math.random()-.5)*.3;v3.normalize();
     const c=[+v3.x.toFixed(3),+v3.y.toFixed(3),+v3.z.toFixed(3),+Math.min(.6,.16+.008*w.dmg).toFixed(3),+(.35+w.blast*.2).toFixed(3)];h.b.craters.push(c);addCrater(h.b,c)}
   rocks.forEach((r,i)=>{if(r.alive&&Math.hypot(r.x-x,r.z-z)<w.blast*.85+r.r){r.alive=false;rockVis[i].visible=false;puff(r.x,r.z,0xa9a1e4,1);shards(r.x,r.z,0x8a82bd,5,r.r*.5)}});
   roster();
 }
+function killMoon(m){
+  m.alive=false;const V=vis[m.id];
+  if(V){V.g.visible=false;debris(m.x,m.z,m.r,V.mesh.material.map,12,bodyCol(m))}
+  gridTarget(true);gridRipple(m.x,m.z,.9)}
 function destroyPlanet(b){
   b.alive=false;players[b.owner].alive=false;log.kills.push(b.name);
   const moons=bodies.filter(m=>m.kind==='moon'&&m.parent===b.id);moons.forEach(m=>m.alive=false);
@@ -666,9 +673,8 @@ function proj(x,z){v4.set(x,0,z).project(cam);return{x:(v4.x+1)/2*innerWidth,y:(
 
 /* ---------- aim visuals ---------- */
 let aimLine=null,aimTip=null,guideLine=null,guideX=null,guideKey='';
-// how much of the flight the guide shows, in sim seconds: long in round 1, shorter each round; practice keeps it long
-const G_MAX=3.4,G_MIN=1.6,G_STEP=.45;
-const guideT=()=>mode==='practice'?G_MAX:Math.max(G_MIN,G_MAX-(round-1)*G_STEP);
+// how far along the flight path the guide reaches, in world units: the same at any power (a typical hit flies ~30)
+const G_LEN=12;
 function syncAim(){
   const P=players[cur];if(!P)return;const me=myPlanet(cur);
   $('ang').value=P.angle;$('pow').value=P.power;$('angV').textContent=P.angle.toFixed(1)+'°';$('powV').textContent=P.power.toFixed(1)+'%';
@@ -678,11 +684,11 @@ function syncAim(){
   aimLine.visible=aimTip.visible=show;aimLine.material.color.set(P.color);aimTip.material.color.set(P.color);
   const a=aimLine.geometry.attributes.position;a.setXYZ(0,me.x+dx*r0,0,me.z+dz*r0);a.setXYZ(1,me.x+dx*r1,0,me.z+dz*r1);a.needsUpdate=true;aimTip.position.set(me.x+dx*r1,0,me.z+dz*r1);
   const gs=show&&cfg.guide&&P.type==='human';guideLine.visible=gs;if(!gs)guideX.visible=false;
-  const key=P.angle+'|'+P.power+'|'+cur+'|'+round+'|'+me.x+'|'+me.z;
+  const key=P.angle+'|'+P.power+'|'+cur+'|'+me.x+'|'+me.z;
   if(gs&&key!==guideKey){guideKey=key;
     // the same integrator and step as a real missile, so where the guide stops (and the X) is exact
-    let {x,z,vx,vz}=launch(me,P.angle,P.power),hit=null;const v=[new THREE.Vector3(x,0,z)],N=Math.round(guideT()/DT);
-    fly:for(let k=1;k<=N;k++){acc(x,z);vx+=AX*DT;vz+=AZ*DT;x+=vx*DT;z+=vz*DT;if(k%8===0)v.push(new THREE.Vector3(x,0,z));
+    let {x,z,vx,vz}=launch(me,P.angle,P.power),hit=null,len=0;const v=[new THREE.Vector3(x,0,z)],N=Math.round(TMAX/DT);
+    fly:for(let k=1;k<=N&&len<G_LEN;k++){acc(x,z);vx+=AX*DT;vz+=AZ*DT;x+=vx*DT;z+=vz*DT;len+=Math.hypot(vx,vz)*DT;if(k%8===0)v.push(new THREE.Vector3(x,0,z));
       for(const b of bodies)if(b.alive&&b.owner>=0&&b.owner!==cur){const dx=x-b.x,dz=z-b.z,dc=Math.hypot(dx,dz);if(dc-b.r<FUSE&&dc-surfR(b,dx,dz,dc)<FUSE)break fly}
       const h=collide(x,z);if(h){if(h.k!=='lost'&&!(h.k==='body'&&h.b.owner>=0&&h.b.owner!==cur))hit=h;break}
       if(gone(x,z,vx,vz))break}
