@@ -1,22 +1,27 @@
 # Dead Miles
 
-A zombie apocalypse road trip in the spirit of the old wagon-trail games. Boston is gone, and a looping radio broadcast says the Coronado Safe Zone in San Diego is taking survivors until the evacuation ships leave at noon on Day 14. You have a plated-up station wagon, three strangers, a dog, and not nearly enough of anything. Drive 3,150 miles across a ruined America and get as many of them through the gates as you can.
+A zombie apocalypse road trip in the spirit of the old wagon-trail games. Boston is gone, and a looping radio broadcast says the Coronado Safe Zone in San Diego is taking survivors until the evacuation ships leave at noon on Day 14. You have a plated-up station wagon, a dog, room for three more, and not nearly enough of anything. Drive 3,150 miles across a ruined America and get as many of them through the gates as you can.
 
 Made for phones first. It plays in portrait or landscape.
 
 ## How to play
 
-- **Set up:** pick who you were before (ex-soldier, paramedic, mechanic or office worker). It sets your starting gear, your scrap and your score multiplier. Name the group, then spend your scrap at the Boston harbor black market.
-- **On the road:** the wagon drives itself, an hour of game time every second and a half. The HUD tracks the day, the time, fuel, food, ammo, meds and scrap, and the strip at the bottom shows each survivor's health and sanity and how far you are along the route.
-- **Pull over:** tap **Stop** to set the pace (faster burns fuel and nerves), set rations, scavenge, tend to the group, repair the car, sort your pack, or make camp.
-- **Stops:** outposts trade, recruit survivors and sometimes offer a car; ruins are worth scavenging; blocked cities and the Denver wall have to be fought or driven around; raiders want a toll.
-- **Scavenging:** a fight in a ruined store or street. Grab supplies and get out before the dead close in. On a phone, steer with the joystick at bottom left and hold the attack button at bottom right (it aims at the nearest walker); tapping the ground to attack and holding to walk still work. On a computer, use WASD or the arrow keys and click to attack.
+- **Set up:** pick who you were before (ex-soldier, paramedic, mechanic or office worker). It sets your starting gear, your scrap and your score multiplier. Then pick up to three companions from eight survivors (two each of medic, mechanic, scavenger and shooter); the dog always comes. Name the group, then spend your scrap at the Boston harbor black market.
+- **On the road:** the wagon drives itself, an hour of game time every second and a half. The HUD tracks the day, the time, fuel, food, ammo, meds, parts, scrap and the car's condition, and the strip at the bottom shows each survivor's health and sanity and how far you are along the route. The two chips under the HUD show the pace and rations; tap them to change either without stopping.
+- **Pace:** fuel and time pull against each other. Creep (30 mph, 28 mpg) stretches the fuel but won't reach Coronado before the ships leave on its own; Steady (36 mph, 22 mpg) makes it with a couple of days to spare; Floor it (52 mph, 15 mpg) buys days but needs far more fuel than the road gives you. Fuel comes from outpost markets, siphoning wrecks, hand-pumping gas station tanks and scavenging, and most of it costs hours.
+- **Pull over:** tap **Stop** to set the pace and rations, scavenge, tend to the group, repair the car, sort your pack, or make camp. The Stop menu also has **Exit to arcade** and **Reset run**, both with a confirmation.
+- **Stops:** outposts trade, recruit survivors and sometimes offer a car; Fort Albany and Omaha check everyone for bites at the gate, hidden ones included, and the bitten don't get in; ruins are worth scavenging; blocked cities and the Denver wall have to be fought or driven around; raiders want a toll.
+- **Scavenging:** first pick who goes in. Every bite, claw and scare in the fight lands on that person alone, and their role counts: a shooter's shots hit twice as hard, a scavenger finds an extra stash, and someone badly hurt moves slower. Then it's a fight in a ruined store or street: open the stashes, pick rounds off the dead, and clear the whole area to search it properly, or run for it. On a phone, steer with the joystick at bottom left and hold the attack button at bottom right (it aims at the nearest walker); tapping the ground to attack and holding to walk still work. On a computer, use WASD or the arrow keys and click to attack.
 - **Nights:** barricade a building (costs scrap), sleep in the car, or drive through the dark for time at the cost of crashes and sanity.
 - **Bites:** there is no cure. A bitten survivor has a day, maybe less, before they turn. End it, leave them by the road, or wait and risk it. Survivors can also hide a bite.
 - **Losing the car:** run out of fuel or wreck the wagon and you go on by bicycle or on foot, slower and only with what you can carry.
 - **Sanity:** people who break once are shaken; break again and they walk off with some of your supplies.
 
-Reach the safe zone before the last ship sails. Your score counts the survivors, the supplies left, the days to spare, and your background's multiplier.
+Reach the safe zone before the last ship sails. Your score counts the miles you covered and the dead you put down; making it adds the survivors, the supplies left and the days to spare. Your background's multiplier applies to the lot, and the game keeps your personal best.
+
+## Saving
+
+The run is saved to the browser's local storage at calm moments (while driving and in the Stop menu). After a reload the title screen offers **Continue the run**, which picks up at the Stop menu from the last save. Finishing a run, or **Reset run**, clears it. The personal best is kept separately.
 
 ## Tech
 
