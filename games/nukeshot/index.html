@@ -260,8 +260,6 @@ const boomL=new THREE.PointLight(0xffa040,0,26,2);scene.add(boomL);
 const worldG=new THREE.Group();scene.add(worldG);
 
 const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.22,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
-// a hard-edged dot for the aim guide (no soft halo)
-const dotTex=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');g.fillStyle='#fff';g.beginPath();g.arc(16,16,12,0,TAU);g.fill();return new THREE.CanvasTexture(c)})();
 const xTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.lineCap='round';
   for(const [w,col] of [[17,'rgba(20,0,8,.7)'],[10,'#ff3b4e'],[3.5,'#ffd6da']]){g.lineWidth=w;g.strokeStyle=col;g.beginPath();g.moveTo(17,17);g.lineTo(47,47);g.moveTo(47,17);g.lineTo(17,47);g.stroke()}return new THREE.CanvasTexture(c)})();
 function glow(col,s,o=1){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:col,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false}));m.scale.set(s,s,1);return m}
@@ -353,7 +351,7 @@ function placeAll(){for(const b of bodies)if(b.kind!=='moon')place(b);for(const 
   for(const r of rocks){r.x=Math.cos(r.ang)*r.orbit;r.z=Math.sin(r.ang)*r.orbit}
   for(const b of bodies)vis[b.id]&&vis[b.id].g.position.set(b.x,0,b.z);rocks.forEach((r,i)=>rockVis[i]&&rockVis[i].position.set(r.x,0,r.z))}
 const bodyCol=b=>b.owner>=0?players[b.owner].color:b.kind==='giant'?'#a98bff':b.kind==='moon'?'#c7c1e8':'#8fa3c9';
-function clearWorld(){for(const c of [...worldG.children]){worldG.remove(c);c.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&(o.material.map&&o.material.map!==glowTex&&o.material.map!==xTex&&o.material.map!==dotTex&&o.material.map.dispose(),o.material.dispose())})}
+function clearWorld(){for(const c of [...worldG.children]){worldG.remove(c);c.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&(o.material.map&&o.material.map!==glowTex&&o.material.map!==xTex&&o.material.map.dispose(),o.material.dispose())})}
   vis={};rockVis=[];trailObj=[];$('labs').innerHTML='';fx=[];missiles=[];hstop=0;camHold=null;ripples.length=0;$('flash').style.opacity=0}
 function build(){
   clearWorld();
@@ -364,7 +362,7 @@ function build(){
   const rg=new THREE.DodecahedronGeometry(1,0);
   rocks.forEach((r,i)=>{const m=new THREE.Mesh(rg,new THREE.MeshStandardMaterial({color:0x8a82bd,roughness:1,flatShading:true}));m.scale.set(r.r,r.r*(.7+Math.random()*.4),r.r*(.8+Math.random()*.4));m.rotation.set(Math.random()*3,Math.random()*3,0);m.position.set(r.x,0,r.z);m.visible=r.alive;worldG.add(m);rockVis[i]=m});
   aimLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.9}));
-  aimTip=glow(0xffffff,.9,.9);guideLine=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({size:4.5*R3.getPixelRatio(),sizeAttenuation:false,map:dotTex,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+  aimTip=glow(0xffffff,.9,.9);guideLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineDashedMaterial({color:0xffffff,dashSize:.25,gapSize:.3,transparent:true,opacity:.5}));
   guideX=new THREE.Sprite(new THREE.SpriteMaterial({map:xTex,transparent:true,depthTest:false,depthWrite:false}));guideX.renderOrder=5;guideX.visible=false;
   guideLine.visible=false;guideKey='';worldG.add(aimLine,aimTip,guideLine,guideX);
   players.forEach((p,i)=>{trailObj[i]=[];p.trails.forEach(t=>addTrail(i,t))});
@@ -683,15 +681,13 @@ function syncAim(){
   const key=P.angle+'|'+P.power+'|'+cur+'|'+round+'|'+me.x+'|'+me.z;
   if(gs&&key!==guideKey){guideKey=key;
     // the same integrator and step as a real missile, so where the guide stops (and the X) is exact
-    let {x,z,vx,vz}=launch(me,P.angle,P.power),hit=null,run=0;const v=[new THREE.Vector3(x,0,z)],N=Math.round(guideT()/DT);
-    fly:for(let k=1;k<=N;k++){acc(x,z);vx+=AX*DT;vz+=AZ*DT;x+=vx*DT;z+=vz*DT;run+=Math.hypot(vx,vz)*DT;if(run>=1){run-=1;v.push(new THREE.Vector3(x,0,z))}
+    let {x,z,vx,vz}=launch(me,P.angle,P.power),hit=null;const v=[new THREE.Vector3(x,0,z)],N=Math.round(guideT()/DT);
+    fly:for(let k=1;k<=N;k++){acc(x,z);vx+=AX*DT;vz+=AZ*DT;x+=vx*DT;z+=vz*DT;if(k%8===0)v.push(new THREE.Vector3(x,0,z));
       for(const b of bodies)if(b.alive&&b.owner>=0&&b.owner!==cur){const dx=x-b.x,dz=z-b.z,dc=Math.hypot(dx,dz);if(dc-b.r<FUSE&&dc-surfR(b,dx,dz,dc)<FUSE)break fly}
       const h=collide(x,z);if(h){if(h.k!=='lost'&&!(h.k==='body'&&h.b.owner>=0&&h.b.owner!==cur))hit=h;break}
       if(gone(x,z,vx,vz))break}
-    if(hit)v.push(new THREE.Vector3(x,0,z));
-    const n=v.length,cA=new Float32Array(n*3),base=new THREE.Color(P.color),c=new THREE.Color();
-    for(let i=0;i<n;i++){const f=n>1?i/(n-1):0;c.copy(base).lerp(new THREE.Color(0xffffff),.25).multiplyScalar(hit?.95-.45*f:.95*(1-f*f*.85));cA[i*3]=c.r;cA[i*3+1]=c.g;cA[i*3+2]=c.b}
-    guideLine.geometry.dispose();guideLine.geometry=new THREE.BufferGeometry().setFromPoints(v);guideLine.geometry.setAttribute('color',new THREE.BufferAttribute(cA,3));
+    v.push(new THREE.Vector3(x,0,z));
+    guideLine.geometry.dispose();guideLine.geometry=new THREE.BufferGeometry().setFromPoints(v);guideLine.computeLineDistances();guideLine.material.color.set(P.color);
     guideX.visible=!!hit;if(hit)guideX.position.set(x,.3,z)}
 }
 
