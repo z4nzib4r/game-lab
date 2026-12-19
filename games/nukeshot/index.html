@@ -71,6 +71,10 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 #toast{position:absolute;left:50%;bottom:calc(var(--dh) + 22px);transform:translateX(-50%);background:rgba(23,18,63,.92);border:2px solid var(--ln);padding:8px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;width:max-content;max-width:calc(100% - 24px);text-align:center}
 #toast.show{opacity:1}
 #toast b{color:var(--y);font-weight:700}
+#toast .mu{color:var(--mu)}
+.miss{position:absolute;left:0;top:0;font-family:Bungee;font-size:15px;color:#ff6b78;white-space:nowrap;text-shadow:0 2px 0 #000,0 0 8px #000;pointer-events:none}
+#turn .rec{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--r);margin-right:7px;vertical-align:1px;animation:rec 1s steps(2) infinite}
+@keyframes rec{50%{opacity:.25}}
 </style>
 <div id="app">
 <canvas id="c" aria-label="The solar system. Drag to pan, scroll or pinch to zoom."></canvas>
@@ -180,7 +184,8 @@ kbd{font:600 13px Rubik,sans-serif;background:var(--p2);border:1px solid var(--l
       <label><input type="checkbox" id="optGuide"> Aim guide</label>
     </div>
     <button class="btn go" id="play">Play</button>
-    <div class="two"><button class="btn" id="howBtn">How to play</button><button class="btn" id="resumeBtn" hidden>Resume</button></div>
+    <div class="two"><button class="btn" id="practiceBtn">Practice</button><button class="btn" id="howBtn">How to play</button></div>
+    <button class="btn" id="resumeBtn" style="margin-top:10px" hidden>Resume</button>
     <a class="back" href="../../">← Exit to arcade</a>
   </div>
 </div>
@@ -191,8 +196,10 @@ kbd{font:600 13px Rubik,sans-serif;background:var(--p2);border:1px solid var(--l
       <li>Every commander holds a planet. Take turns firing until <b>one planet is left</b>.</li>
       <li>Set the <b>angle</b> and <b>power</b> with the controls at the bottom, then <b>Fire</b>. Drag the map to pan, scroll or pinch to zoom, double-tap to reset the view.</li>
       <li>Everything pulls: the sun, gas giants, moons, even your own planet. The sun swallows anything that touches it.</li>
-      <li>Your last shot stays on the board as a <b>dashed trail</b>. Nudge from it to walk your shots onto the target.</li>
+      <li>Your last shot stays on the board as a <b>dashed trail</b>, and a note after each shot says what it hit or how close it came. Nudge from there to walk your shots onto the target.</li>
+      <li>The <b>aim guide</b> previews the start of your shot, bending with gravity. It gets shorter each round. A red <b>✕</b> marks where it would hit something in the way.</li>
       <li>Direct hits do full damage, and warheads fuse on a close pass. Near misses still splash. Asteroids block shots, and blasts clear them away.</li>
+      <li><b>Practice</b> (on the title screen) puts you against a target dummy that never shoots back.</li>
       <li><b>Nuke</b>: unlimited. <b>MIRV</b>: splits into three warheads mid-flight (2 per game). <b>Tsar</b>: the big one (1 per game).</li>
       <li>Keys: <kbd>←</kbd><kbd>→</kbd> angle, <kbd>↑</kbd><kbd>↓</kbd> power, <kbd>Shift</kbd> for fine steps, <kbd>1</kbd>–<kbd>3</kbd> weapon, <kbd>Space</kbd> fire.</li>
     </ul>
@@ -216,6 +223,7 @@ kbd{font:600 13px Rubik,sans-serif;background:var(--p2);border:1px solid var(--l
     <h2 id="overName">Cinder wins</h2>
     <p id="overSub">Last planet standing.</p>
     <button class="btn go" id="rematch">Rematch</button>
+    <button class="btn" id="oReplay" style="margin-top:10px">Watch replay</button>
     <div class="two"><button class="btn" id="oTitle">Title</button><button class="btn" id="oLook">Look around</button></div>
   </div>
 </div>
@@ -234,8 +242,12 @@ const FUSE=.35,SUN_GM=60,SUN_R=2.6,BOUND=64,TMAX=32,DT=1/240,TS=2.2;
 const TYPES=['human','easy','normal','hard','off'],TLAB={human:'Human',easy:'CPU · Easy',normal:'CPU · Normal',hard:'CPU · Hard',off:'Empty'};
 const SUN={id:'sun',kind:'sun',x:0,z:0,r:SUN_R,gm:SUN_GM,alive:true,owner:-1};
 
-let cfg={slots:['human','normal','off','off'],drift:true,guide:true};
+let cfg={slots:['human','easy','off','off'],drift:true,guide:true};
 let bodies=[],rocks=[],beltR=0,players=[],cur=0,round=1,state='title',missiles=[],fx=[],log=null,fast=false,ai=null,drift=null,resolveT=0,simAcc=0,hstop=0,camHold=null,sound=true,vis={},rockVis=[],trailObj=[];
+// mode: 'match' or 'practice' (one human against a dummy that never fires)
+let mode='match',practice={shots:0,hits:0},shotSnap=null,endSnap=null,replay=null,zoomGoal=null,matchId=0,dockH=0;
+const clone=o=>JSON.parse(JSON.stringify(o));
+const newLog=()=>({close:{d:1e9,n:''},dmg:{},why:[],kills:[]});
 try{sound=localStorage.getItem('nukeshot-snd')!=='0'}catch(e){}
 
 /* ---------- three setup ---------- */
@@ -248,6 +260,8 @@ const boomL=new THREE.PointLight(0xffa040,0,26,2);scene.add(boomL);
 const worldG=new THREE.Group();scene.add(worldG);
 
 const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.22,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+const xTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.lineCap='round';
+  for(const [w,col] of [[17,'rgba(20,0,8,.7)'],[10,'#ff3b4e'],[3.5,'#ffd6da']]){g.lineWidth=w;g.strokeStyle=col;g.beginPath();g.moveTo(17,17);g.lineTo(47,47);g.moveTo(47,17);g.lineTo(17,47);g.stroke()}return new THREE.CanvasTexture(c)})();
 function glow(col,s,o=1){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:col,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false}));m.scale.set(s,s,1);return m}
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function shade(c,k){const o=c.clone();o.offsetHSL(0,0,k);return '#'+o.getHexString()}
@@ -337,7 +351,7 @@ function placeAll(){for(const b of bodies)if(b.kind!=='moon')place(b);for(const 
   for(const r of rocks){r.x=Math.cos(r.ang)*r.orbit;r.z=Math.sin(r.ang)*r.orbit}
   for(const b of bodies)vis[b.id]&&vis[b.id].g.position.set(b.x,0,b.z);rocks.forEach((r,i)=>rockVis[i]&&rockVis[i].position.set(r.x,0,r.z))}
 const bodyCol=b=>b.owner>=0?players[b.owner].color:b.kind==='giant'?'#a98bff':b.kind==='moon'?'#c7c1e8':'#8fa3c9';
-function clearWorld(){for(const c of [...worldG.children]){worldG.remove(c);c.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&(o.material.map&&o.material.map!==glowTex&&o.material.map.dispose(),o.material.dispose())})}
+function clearWorld(){for(const c of [...worldG.children]){worldG.remove(c);c.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&(o.material.map&&o.material.map!==glowTex&&o.material.map!==xTex&&o.material.map.dispose(),o.material.dispose())})}
   vis={};rockVis=[];trailObj=[];$('labs').innerHTML='';fx=[];missiles=[];hstop=0;camHold=null;ripples.length=0;$('flash').style.opacity=0}
 function build(){
   clearWorld();
@@ -348,8 +362,9 @@ function build(){
   const rg=new THREE.DodecahedronGeometry(1,0);
   rocks.forEach((r,i)=>{const m=new THREE.Mesh(rg,new THREE.MeshStandardMaterial({color:0x8a82bd,roughness:1,flatShading:true}));m.scale.set(r.r,r.r*(.7+Math.random()*.4),r.r*(.8+Math.random()*.4));m.rotation.set(Math.random()*3,Math.random()*3,0);m.position.set(r.x,0,r.z);m.visible=r.alive;worldG.add(m);rockVis[i]=m});
   aimLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.9}));
-  aimTip=glow(0xffffff,.9,.9);guideLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineDashedMaterial({color:0xffffff,dashSize:.25,gapSize:.3,transparent:true,opacity:.5}));
-  guideLine.visible=false;worldG.add(aimLine,aimTip,guideLine);
+  aimTip=glow(0xffffff,.9,.9);guideLine=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({size:7*R3.getPixelRatio(),sizeAttenuation:false,map:glowTex,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+  guideX=new THREE.Sprite(new THREE.SpriteMaterial({map:xTex,transparent:true,depthTest:false,depthWrite:false}));guideX.renderOrder=5;guideX.visible=false;
+  guideLine.visible=false;guideKey='';worldG.add(aimLine,aimTip,guideLine,guideX);
   players.forEach((p,i)=>{trailObj[i]=[];p.trails.forEach(t=>addTrail(i,t))});
   gridTarget();roster();
 }
@@ -448,20 +463,20 @@ function stepM(m){
   for(const b of bodies)if(b.alive&&b.owner>=0&&b.owner!==m.owner){const dx=m.x-b.x,dz=m.z-b.z,dc=Math.hypot(dx,dz),d=dc-b.r;if(d<log.close.d)log.close={d,n:b.name};if(d<FUSE&&dc-surfR(b,dx,dz,dc)<FUSE){endMissile(m);detonate(m.x,m.z,m.w,m.owner,{k:'body',b});return}}
   const h=collide(m.x,m.z);
   if(h){endMissile(m);
-    if(h.k==='sun'){log.why.push('swallowed by the sun');puff(m.x,m.z,0xffb040,2.2);sfxBoom(.4)}
-    else if(h.k==='lost'){log.why.push('lost in deep space')}
+    if(h.k==='sun'){log.why.push({k:'sun'});missTag(m.x,m.z,'Sun');puff(m.x,m.z,0xffb040,2.2);sfxBoom(.4)}
+    else if(h.k==='lost'){log.why.push({k:'lost'})}
     else detonate(m.x,m.z,m.w,m.owner,h);return}
-  if(gone(m.x,m.z,m.vx,m.vz)){endMissile(m);log.why.push('flew out of the system');return}
+  if(gone(m.x,m.z,m.vx,m.vz)){endMissile(m);log.why.push({k:'gone'});return}
   if(!m.split&&m.t>=2.2){m.split=true;endMissile(m);puff(m.x,m.z,0xffffff,1.4);sfxBlip(880);
     for(const k of [-1,0,1]){const a=k*7*D2R,c=Math.cos(a),s=Math.sin(a);spawn(m.x,m.z,m.vx*c-m.vz*s,m.vx*s+m.vz*c,'war',m.owner,m.t)}return}
-  if(m.t>TMAX){endMissile(m);log.why.push('ran out of fuel');puff(m.x,m.z,0xa9a1e4,1.2)}
+  if(m.t>TMAX){endMissile(m);log.why.push({k:'fuel'});missTag(m.x,m.z,'Out of fuel');puff(m.x,m.z,0xa9a1e4,1.2)}
 }
 function detonate(x,z,wk,owner,h){
   const w=W[wk];let nx=0,nz=0;const src=h.b||h.r;if(src){const dx=x-src.x,dz=z-src.z,l=Math.hypot(dx,dz);if(l>1e-3){nx=dx/l;nz=dz/l}}
   boom(x,z,w.blast,{nx,nz,tsar:wk==='tsar'});
-  if(h.k==='rock')log.why.push('hit an asteroid');else if(h.b.owner<0)log.why.push('hit the '+h.b.name.toLowerCase());
+  if(h.k==='rock'){log.why.push({k:'rock'});missTag(x,z,'Asteroid')}else if(h.b.owner<0){log.why.push({k:'body',b:h.b});missTag(x,z,h.b.name)}else if(h.b.owner===owner)log.why.push({k:'own'});
   for(const b of bodies)if(b.alive&&b.owner>=0){let d=Math.max(0,Math.hypot(b.x-x,b.z-z)-b.r);if(h.b===b)d=0;
-    if(d<w.blast){const dmg=Math.max(1,Math.round(w.dmg*Math.pow(1-d/w.blast,1.15)));b.hp=Math.max(0,b.hp-dmg);
+    if(d<w.blast){const dmg=Math.max(1,Math.round(w.dmg*Math.pow(1-d/w.blast,1.15)));if(mode!=='practice')b.hp=Math.max(0,b.hp-dmg);
       (log.dmg[b.name]=log.dmg[b.name]||{v:0,self:b.owner===owner,direct:false}).v+=dmg;if(h.b===b)log.dmg[b.name].direct=true;
       floatDmg(b,dmg);if(b.hp<=0)destroyPlanet(b);else if(h.b===b){hitFlash(b,nx,nz,w.blast);hstop=Math.max(hstop,wk==='tsar'?.18:.1)}}}
   if(h.b&&h.b.alive&&h.b.kind!=='giant'){v3.set(x-h.b.x,0,z-h.b.z).normalize();v3.y=(Math.random()-.5)*.3;v3.normalize();
@@ -593,6 +608,8 @@ function shards(x,z,col,n,sz){const g=new THREE.IcosahedronGeometry(1,0),mat=new
   for(let i=0;i<n;i++){const m=new THREE.Mesh(g,mat);const s=sz*(.4+Math.random()*.9);m.scale.setScalar(s);m.position.set(x,0,z);const a=Math.random()*TAU,sp=1.5+Math.random()*4;m.userData={vx:Math.cos(a)*sp,vy:(Math.random()-.5)*sp*.5,vz:Math.sin(a)*sp,rx:Math.random()*6,ry:Math.random()*6};worldG.add(m);L.push(m)}
   let t=0;fx.push({u(dt){t+=dt;for(const m of L){const u=m.userData,d=Math.exp(-dt*.8);u.vx*=d;u.vz*=d;u.vy*=d;m.position.x+=u.vx*dt;m.position.y+=u.vy*dt;m.position.z+=u.vz*dt;m.rotation.x+=u.rx*dt;m.rotation.y+=u.ry*dt}mat.opacity=Math.max(0,1-t/3);
     if(t>3){L.forEach(m=>worldG.remove(m));g.dispose();mat.dispose();return false}return true}})}
+function missTag(x,z,txt){const d=document.createElement('div');d.className='miss';d.textContent='✕ '+txt;$('labs').appendChild(d);let t=0;
+  fx.push({u(dt){t+=dt;const p=proj(x,z);d.style.transform=`translate(${p.x}px,${p.y-16-t*12}px) translate(-50%,-100%)`;d.style.opacity=Math.min(1,t*8,(2.8-t)/.6);if(t>2.8){d.remove();return false}return true}})}
 function floatDmg(b,v){const p=proj(b.x,b.z);const d=document.createElement('div');d.className='dmg';d.style.setProperty('--c',players[b.owner].color);d.textContent='−'+v;d.style.left=p.x+'px';d.style.top=p.y+'px';$('labs').appendChild(d);setTimeout(()=>d.remove(),1600)}
 
 /* ---------- sound ---------- */
@@ -615,17 +632,43 @@ const zd=()=>cam.aspect<.8?.6:.82;let zoom=.82,baseD=60,shake=0,shX=0,shZ=0,shVX
 function kick(x,z,p){let dx=camT.x-x,dz=camT.z-z,l=Math.hypot(dx,dz);if(l<.5){const a=Math.random()*TAU;dx=Math.cos(a);dz=Math.sin(a);l=1}shVX+=dx/l*p;shVZ+=dz/l*p}
 const wob=(t,a,b,c)=>Math.sin(t*a)*.55+Math.sin(t*b+1.7)*.3+Math.sin(t*c+4.1)*.15;const camFollow=new THREE.Vector3(0,1,0);const camT=new THREE.Vector3();
 function resize(){const w=innerWidth,h=innerHeight;R3.setSize(w,h,false);cam.aspect=w/h;
-  const dk=$('dock'),dh=dk.hidden?0:dk.offsetHeight+14,top=60;document.documentElement.style.setProperty('--dh',dh+'px');
+  const dk=$('dock'),dh=dk.hidden?0:dk.offsetHeight+14,top=60;dockH=dh;document.documentElement.style.setProperty('--dh',dh+'px');
   const avail=Math.max(120,h-top-dh),tv=Math.tan(cam.fov/2*D2R),E=31;
   baseD=Math.max(E/(tv*cam.aspect),E*Math.sin(EL)/(tv*avail/h))*1.04+E*Math.cos(EL)*.3;
   cam.setViewOffset(w,h,0,(dh-top)/2,w,h);cam.updateProjectionMatrix()}
 addEventListener('resize',resize);const dockRO=new ResizeObserver(()=>resize());dockRO.observe($('dock'));
 function applyCam(s=0,ox=0,oz=0){const D=baseD*zoom*(1-zk),sx=s*.5*wob(tAll,23,37,53)+ox,sz=s*.5*wob(tAll,29,41,47)+oz;cam.position.set(camT.x+sx,D*Math.sin(EL),camT.z+D*Math.cos(EL)+sz);cam.lookAt(camT.x+sx*.5,0,camT.z+sz*.5);cam.updateMatrixWorld()}
-function resetView(){zoom=zd();camT.set(0,0,0);camFollow.y=1}
+function resetView(){zoom=zd();zoomGoal=null;camT.set(0,0,0);camFollow.y=1}
+// phones and narrow screens: centring on your own planet cuts the others off, so frame every planet and the sun instead
+const narrow=()=>cam.aspect<1||innerWidth<720||matchMedia('(pointer:coarse)').matches;
+function frameTurn(){
+  const me=myPlanet(cur);if(!me){camFollow.y=1;return}
+  if(!narrow()){camFollow.set(me.x,0,me.z);return}
+  // players' planets with room for their labels, plus the sun and the big neutral bodies that bend shots
+  const f=fitView([[0,0,SUN_R+.4,0,0],...bodies.filter(b=>b.alive&&b.kind!=='moon').map(b=>{const l=vis[b.id]&&vis[b.id].lab;return[b.x,b.z,b.kind==='giant'?b.r*2.1:b.r+.4,l?l.offsetHeight+8:0,l?l.offsetWidth/2+4:0]})]);
+  camFollow.set(f.x,0,f.z);zoomGoal=f.zoom}
+// find the centre and the closest zoom that keeps every [x,z,radius,label height px,label half-width px] on screen, clear of the top bar and the dock
+function fitView(P){
+  const ox=camT.x,oz=camT.z,oZ=zoom,w=innerWidth,h=innerHeight,L=10,R=w-10,T=$('top').offsetHeight+4,B=h-dockH-6;
+  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const [x,z,r] of P){x0=Math.min(x0,x-r);x1=Math.max(x1,x+r);z0=Math.min(z0,z-r);z1=Math.max(z1,z+r)}
+  let cx=(x0+x1)/2,cz=(z0+z1)/2,best=1.4;
+  const box=(z)=>{zoom=z;camT.set(cx,0,cz);applyCam();let a=1e9,b=-1e9,c=1e9,d=-1e9;
+    for(const [x,z,r,lift,hw] of P){for(const [px,pz] of [[x-r,z],[x+r,z],[x,z+r]]){const p=proj(px,pz);a=Math.min(a,p.x);b=Math.max(b,p.x);d=Math.max(d,p.y)}
+      const p=proj(x,z-r);a=Math.min(a,p.x-hw);b=Math.max(b,p.x+hw);c=Math.min(c,p.y-lift)}return[a,b,c,d]};
+  const fits=z=>{const [a,b,c,d]=box(z);return a>=L&&b<=R&&c>=T&&d<=B};
+  for(let it=0;it<3;it++){let lo=.5,hi=1.4;for(let k=0;k<14;k++){const m=(lo+hi)/2;if(fits(m))hi=m;else lo=m}best=hi;
+    if(it===2)break;
+    // perspective squeezes the far side, so nudge the centre until the framed box sits in the middle of the free area
+    const [a,b,c,d]=box(best),s=worldAt((a+b)/2,(c+d)/2),t=worldAt((L+R)/2,(T+B)/2);if(!s||!t)break;cx+=s.x-t.x;cz+=s.z-t.z}
+  zoom=oZ;camT.set(ox,0,oz);applyCam();
+  return{x:cx,z:cz,zoom:best}}
 function proj(x,z){v4.set(x,0,z).project(cam);return{x:(v4.x+1)/2*innerWidth,y:(1-v4.y)/2*innerHeight,z:v4.z}}
 
 /* ---------- aim visuals ---------- */
-let aimLine=null,aimTip=null,guideLine=null,guideKey='';
+let aimLine=null,aimTip=null,guideLine=null,guideX=null,guideKey='';
+// how much of the flight the guide shows, in sim seconds: long in round 1, shorter each round; practice keeps it long
+const G_MAX=3.4,G_MIN=1.6,G_STEP=.45;
+const guideT=()=>mode==='practice'?G_MAX:Math.max(G_MIN,G_MAX-(round-1)*G_STEP);
 function syncAim(){
   const P=players[cur];if(!P)return;const me=myPlanet(cur);
   $('ang').value=P.angle;$('pow').value=P.power;$('angV').textContent=P.angle.toFixed(1)+'°';$('powV').textContent=P.power.toFixed(1)+'%';
@@ -634,59 +677,106 @@ function syncAim(){
   const show=state==='aim',dx=Math.sin(P.angle*D2R),dz=-Math.cos(P.angle*D2R),r0=me.r+.7,r1=r0+.8+P.power*.045;
   aimLine.visible=aimTip.visible=show;aimLine.material.color.set(P.color);aimTip.material.color.set(P.color);
   const a=aimLine.geometry.attributes.position;a.setXYZ(0,me.x+dx*r0,0,me.z+dz*r0);a.setXYZ(1,me.x+dx*r1,0,me.z+dz*r1);a.needsUpdate=true;aimTip.position.set(me.x+dx*r1,0,me.z+dz*r1);
-  const gs=show&&cfg.guide&&P.type==='human';guideLine.visible=gs;
-  const key=P.angle+'|'+P.power+'|'+cur;
-  if(gs&&key!==guideKey){guideKey=key;const L=launch(me,P.angle,P.power);let {x,z,vx,vz}=L;const v=[new THREE.Vector3(x,0,z)];
-    for(let t=0;t<1.7;t+=1/120){acc(x,z);vx+=AX/120;vz+=AZ/120;x+=vx/120;z+=vz/120;if(((t*120)|0)%4===0)v.push(new THREE.Vector3(x,0,z));if(collide(x,z))break}
-    guideLine.geometry.dispose();guideLine.geometry=new THREE.BufferGeometry().setFromPoints(v);guideLine.computeLineDistances();guideLine.material.color.set(P.color)}
+  const gs=show&&cfg.guide&&P.type==='human';guideLine.visible=gs;if(!gs)guideX.visible=false;
+  const key=P.angle+'|'+P.power+'|'+cur+'|'+round+'|'+me.x+'|'+me.z;
+  if(gs&&key!==guideKey){guideKey=key;
+    // the same integrator and step as a real missile, so where the guide stops (and the X) is exact
+    let {x,z,vx,vz}=launch(me,P.angle,P.power),hit=null,run=0;const v=[new THREE.Vector3(x,0,z)],N=Math.round(guideT()/DT);
+    fly:for(let k=1;k<=N;k++){acc(x,z);vx+=AX*DT;vz+=AZ*DT;x+=vx*DT;z+=vz*DT;run+=Math.hypot(vx,vz)*DT;if(run>=.85){run-=.85;v.push(new THREE.Vector3(x,0,z))}
+      for(const b of bodies)if(b.alive&&b.owner>=0&&b.owner!==cur){const dx=x-b.x,dz=z-b.z,dc=Math.hypot(dx,dz);if(dc-b.r<FUSE&&dc-surfR(b,dx,dz,dc)<FUSE)break fly}
+      const h=collide(x,z);if(h){if(h.k!=='lost'&&!(h.k==='body'&&h.b.owner>=0&&h.b.owner!==cur))hit=h;break}
+      if(gone(x,z,vx,vz))break}
+    if(hit)v.push(new THREE.Vector3(x,0,z));
+    const n=v.length,cA=new Float32Array(n*3),base=new THREE.Color(P.color),c=new THREE.Color();
+    for(let i=0;i<n;i++){const f=n>1?i/(n-1):0;c.copy(base).lerp(new THREE.Color(0xffffff),.25).multiplyScalar(hit?.95-.45*f:.95*(1-f*f*.85));cA[i*3]=c.r;cA[i*3+1]=c.g;cA[i*3+2]=c.b}
+    guideLine.geometry.dispose();guideLine.geometry=new THREE.BufferGeometry().setFromPoints(v);guideLine.geometry.setAttribute('color',new THREE.BufferAttribute(cA,3));
+    guideX.visible=!!hit;if(hit)guideX.position.set(x,.3,z)}
 }
 
 /* ---------- HUD ---------- */
 function roster(){
   $('roster').innerHTML=players.map((p,i)=>{const b=bodies.find(o=>o.owner===i);return `<div class="rr${i===cur&&state!=='over'?' on':''}${p.alive?'':' dead'}" style="--c:${p.color}"><i></i><span>${p.name}</span><div class="hb"><em style="width:${b?b.hp:0}%"></em></div></div>`}).join('');
-  for(const b of bodies)if(b.owner>=0&&vis[b.id]&&vis[b.id].lab){const p=players[b.owner];vis[b.id].lab.className='lab'+(b.owner===cur?' on':'');vis[b.id].lab.innerHTML=`<b>${p.name}</b><small>${p.type==='human'?'You':'CPU'} · ${b.hp}</small><span><em style="width:${b.hp}%"></em></span>`}
+  for(const b of bodies)if(b.owner>=0&&vis[b.id]&&vis[b.id].lab){const p=players[b.owner];vis[b.id].lab.className='lab'+(b.owner===cur?' on':'');const tag=p.type==='human'?'You':p.type==='dummy'?'Target':'CPU';vis[b.id].lab.innerHTML=`<b>${p.name}</b><small>${mode==='practice'?tag:tag+' · '+b.hp}</small><span><em style="width:${b.hp}%"></em></span>`}
 }
 function updDock(){
   const P=players[cur];if(!P)return;const human=P.type==='human',aim=state==='aim'&&human;
   document.documentElement.style.setProperty('--pc',P.color);
   $('dock').classList.toggle('off',!aim);
   $('weps').innerHTML=WEPS.map((k,i)=>{const n=k==='nuke'?'∞':'×'+P.ammo[k];return `<button data-w="${k}" class="${P.weapon===k?'sel':''}" ${k!=='nuke'&&!P.ammo[k]?'disabled':''} aria-pressed="${P.weapon===k}"><b>${W[k].n}</b><small>${n}</small></button>`}).join('');
-  const f=$('fire');f.classList.toggle('fast',state==='flight');
-  f.textContent=state==='flight'?(fast?'Slower':'Faster'):aim?'Fire':human?'Fire':'CPU…';
-  f.disabled=!(aim||state==='flight');
-  $('turn').innerHTML=`Round ${round}<b>${P.name}</b>`;
+  const f=$('fire');f.classList.toggle('fast',state==='flight'||!!replay);
+  f.textContent=replay?'Skip':state==='flight'?(fast?'Slower':'Faster'):aim?'Fire':human?'Fire':'CPU…';
+  f.disabled=!(aim||state==='flight'||replay);
+  $('turn').innerHTML=replay?`<span class="rec"></span>Replay<b>${P.name}</b>`:mode==='practice'?`Practice<b>Shot ${practice.shots+(state==='aim'?1:0)}</b>`:`Round ${round}<b>${P.name}</b>`;
   syncAim();
 }
-let toastT=0;function toast(h){const t=$('toast');t.innerHTML=h;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),3600)}
+let toastT=0;function toast(h,ms=3600){const t=$('toast');t.innerHTML=h;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms)}
+// what a missed shot ran into, from the point of view of whoever fired it
+function whyText(r,you){switch(r.k){
+  case'rock':return'hit an asteroid';case'sun':return'swallowed by the sun';case'gone':return'flew out of the system';case'lost':return'lost in deep space';case'fuel':return'ran out of fuel';
+  case'own':return you?'hit your own planet':'hit its own planet';
+  case'body':{const b=r.b;if(b.kind!=='moon')return'hit the '+b.name.toLowerCase();const o=bodies.find(p=>p.id===b.parent);
+    if(o&&o.owner===cur)return you?'hit your own moon':'hit its own moon';return o&&o.owner>=0?`hit ${players[o.owner].name}'s moon`:'hit a moon'}}return''}
+// after each shot: what it hit, or why it missed and how close it came
+function report(){
+  const P=players[cur],you=P.type==='human'&&players.filter(p=>p.type==='human').length===1,D=Object.entries(log.dmg),foe=D.filter(([,d])=>!d.self),self=D.find(([,d])=>d.self),out=[];
+  // in a one-human game, the CPU's report calls your planet "you"
+  const H=players.filter(p=>p.type==='human'),nm=n=>H.length===1&&n===H[0].name?'you':n;
+  const kills=log.kills.filter(n=>n!==P.name);
+  if(kills.length)out.push(`<b>${kills.join(' and ')} destroyed!</b>`);
+  if(foe.length)out.push((you?'':`<b>${P.name}</b>: `)+foe.map(([n,d])=>`${d.direct?'Direct hit on':'Splash on'} ${nm(n)} <b>−${d.v}</b>`).join(' · '));
+  else{const m=new Map();for(const r of log.why){const t=whyText(r,you);m.set(t,(m.get(t)||0)+1)}
+    const why=[...m].map(([t,n])=>n>1?t+' ×'+n:t).join(', ');
+    out.push((you?'Missed':`<b>${P.name}</b> missed`)+(why?': '+why:''));
+    if(log.close.d<1e8)out.push(`<span class="mu">Closest pass:</span> ${Math.max(0,log.close.d).toFixed(1)} units from ${nm(log.close.n)}`)}
+  if(self)out.push(you?`You took <b>−${self[1].v}</b> from your own blast`:`${P.name} took <b>−${self[1].v}</b> from its own blast`);
+  if(mode==='practice'){if(foe.length)practice.hits++;out.push(`<span class="mu">${practice.hits} hit${practice.hits===1?'':'s'} in ${practice.shots} shot${practice.shots===1?'':'s'}</span>`)}
+  toast(out.join('<br>'),P.type==='human'?6000:4800)}
 function banner(txt){const b=$('banner');b.textContent=txt;b.classList.remove('show');void b.offsetWidth;b.classList.add('show')}
 
 /* ---------- turn flow ---------- */
-function newMatch(){
-  players=[];cfg.slots.forEach((t,i)=>{if(t!=='off')players.push({name:PC[i].n,color:PC[i].c,type:t,alive:true,angle:0,power:55,weapon:'nuke',ammo:{mirv:2,tsar:1},shots:{},trails:[],tgt:null})});
+function newMatch(m){
+  if(m)mode=m;replay=null;shotSnap=endSnap=null;matchId++;practice={shots:0,hits:0};
+  const mk=(name,color,type)=>({name,color,type,alive:true,angle:0,power:55,weapon:'nuke',ammo:{mirv:2,tsar:1},shots:{},trails:[],tgt:null});
+  players=mode==='practice'?[mk(PC[0].n,PC[0].c,'human'),mk('Dummy','#ff5a7a','dummy')]:cfg.slots.map((t,i)=>t==='off'?null:mk(PC[i].n,PC[i].c,t)).filter(Boolean);
   genWorld(players.length);
   players.forEach((p,i)=>{const me=myPlanet(i);let best=null,bd=1e9;for(const b of bodies)if(b.owner>=0&&b.owner!==i){const d=Math.hypot(b.x-me.x,b.z-me.z);if(d<bd){bd=d;best=b}}
     p.angle=Math.round((Math.atan2(best.x-me.x,-(best.z-me.z))/D2R+360)%360)});
   cur=0;round=1;resetView();showModal(null);$('dock').hidden=false;build();resize();startTurn();
 }
 function startTurn(quiet){
-  {const me=myPlanet(cur);me?camFollow.set(me.x,0,me.z):camFollow.y=1}state='aim';fast=false;log={close:{d:1e9,n:''},dmg:{},why:[],kills:[]};
+  state='aim';fast=false;log=newLog();frameTurn();
   const P=players[cur];trailFocus();updDock();roster();
-  if(!quiet)banner(P.type==='human'&&players.filter(p=>p.type==='human').length===1?'Your turn':P.name+(P.type==='human'?"'s turn":' is aiming'));
+  if(!quiet&&!(mode==='practice'&&practice.shots))banner(P.type==='human'&&players.filter(p=>p.type==='human').length===1?'Your turn':P.name+(P.type==='human'?"'s turn":' is aiming'));
   if(P.type!=='human')ai={gen:plan(cur),phase:'think',t:0};
 }
 function fire(){
   if(state!=='aim')return;const P=players[cur],me=myPlanet(cur);
   if(P.weapon!=='nuke'){if(P.ammo[P.weapon]<=0)P.weapon='nuke';else P.ammo[P.weapon]--}
-  clearTrails(cur);const L=launch(me,P.angle,P.power);spawn(L.x,L.z,L.vx,L.vz,P.weapon,cur);puff(L.x,L.z,0xffffff,1.2);
-  camFollow.set(L.x,0,L.z);state='flight';simAcc=0;sfxLaunch();updDock();
+  const L=launch(me,P.angle,P.power);
+  // the world just before the shot: the physics is deterministic, so the game-ending shot can be replayed from this
+  shotSnap={...snapWorld(),cur,L,w:P.weapon};if(mode==='practice')practice.shots++;
+  shoot(L,P.weapon);updDock();
 }
+function shoot(L,w){clearTrails(cur);spawn(L.x,L.z,L.vx,L.vz,w,cur);puff(L.x,L.z,0xffffff,1.2);camFollow.set(L.x,0,L.z);state='flight';simAcc=0;sfxLaunch()}
+const snapWorld=()=>({bodies:clone(bodies),rocks:clone(rocks),alive:players.map(p=>p.alive),trails:players.map(p=>p.trails.slice())});
+function restoreWorld(s){bodies=clone(s.bodies);rocks=clone(s.rocks);players.forEach((p,i)=>{p.alive=s.alive[i];p.trails=s.trails[i].slice()});build()}
+/* instant replay of the shot that ended the game: rewind to just before it and fire it again, in slow motion near the kill */
+function startReplay(){
+  const s=shotSnap;if(!s)return;showModal(null);ai=null;drift=null;fast=false;hstop=0;
+  replay={rs:.7};cur=s.cur;restoreWorld(s);log=newLog();
+  zoomGoal=Math.min(zoom,zd()*.85);shoot(s.L,s.w);updDock();roster();banner('Instant replay');
+}
+function endReplay(){replay=null;state='over';updDock();showOver(players.find(p=>p.alive))}
+function skipReplay(){if(!replay)return;if(endSnap)restoreWorld(endSnap);endReplay()}
 function endTurn(){
   missiles=[];roster();
   const alive=players.filter(p=>p.alive);
-  if(alive.length<=1){state='over';ai=null;updDock();setTimeout(()=>showOver(alive[0]),1500);return}
-  let n=cur;do{n=(n+1)%players.length}while(!players[n].alive);
+  if(alive.length<=1){state='over';ai=null;updDock();endSnap=snapWorld();const id=matchId;
+    setTimeout(()=>{if(state!=='over'||matchId!==id)return;if(shotSnap&&!openModal)startReplay();else showOver(alive[0])},1400);return}
+  let n=cur;do{n=(n+1)%players.length}while(!players[n].alive||players[n].type==='dummy');
   const wrapped=n<=cur;cur=n;
-  if(wrapped){round++;if(cfg.drift){state='drift';drift={t:0,a:bodies.map(b=>b.ang),r:rocks.map(r=>r.ang)};updDock();return}}
+  // in practice every shot is a round; orbits drift every third shot there so you can walk shots in
+  if(wrapped){round++;if(cfg.drift&&(mode!=='practice'||(round-1)%3===0)){state='drift';drift={t:0,a:bodies.map(b=>b.ang),r:rocks.map(r=>r.ang)};updDock();return}}
   startTurn();
 }
 function driftTick(dt){
@@ -698,7 +788,7 @@ function driftTick(dt){
 function showOver(p){
   $('overName').textContent=p?p.name+' wins':'Mutual destruction';$('overName').style.color=p?p.color:'var(--y)';
   $('overSub').textContent=p?`Last planet standing after ${round} round${round>1?'s':''}.`:'Nobody survived. Nobody ever does.';
-  showModal('over');sfxBlip(523);setTimeout(()=>sfxBlip(784),140);
+  $('oReplay').hidden=!shotSnap;showModal('over');sfxBlip(523);setTimeout(()=>sfxBlip(784),140);
 }
 
 /* ---------- CPU ---------- */
@@ -716,9 +806,12 @@ function* plan(pi){
   for(let a=0;a<360;a+=5)for(let p=pmin;p<=100;p+=8){ev(a,p);if(++n%10===0)yield}
   for(const [da,dp,sa,sp] of [[5,8,1,2],[1,2,.25,.5]]){const b0=best;for(let a=b0.a-da;a<=b0.a+da;a+=sa)for(let p=Math.max(pmin,b0.p-dp);p<=Math.min(100,b0.p+dp);p+=sp){ev((a+360)%360,p);if(++n%10===0)yield}}
   const shots=P.shots[tg.id]||0;P.shots[tg.id]=shots+1;
-  const D={easy:[6,6],normal:[3,3],hard:[1.2,1.2]}[P.type],f=Math.pow(.55,shots);
-  const a=best.a+gauss()*D[0]*f,p=clamp(best.p+gauss()*D[1]*f,pmin,100);
-  let w='nuke';if(P.ammo.tsar>0&&shots>=2&&best.s<.6&&Math.random()<.6)w='tsar';else if(P.ammo.mirv>0&&shots>=1&&Math.random()<.35)w='mirv';
+  // e: aim error (degrees and power %), k: how much it shrinks per shot at the same target, min: the floor it never goes below,
+  // mirv/tsar: earliest round for each. With drifting orbits each shot counts as half, since the target keeps moving.
+  const A={easy:{e:7,k:.8,min:.45,mirv:3,tsar:4,pm:.25},normal:{e:4,k:.7,min:.35,mirv:2,tsar:3,pm:.35},hard:{e:1.2,k:.55,min:0,mirv:2,tsar:3,pm:.35}}[P.type];
+  const f=Math.max(A.min,Math.pow(A.k,cfg.drift?shots/2:shots));
+  const a=best.a+gauss()*A.e*f,p=clamp(best.p+gauss()*A.e*f,pmin,100);
+  let w='nuke';if(P.ammo.tsar>0&&round>=A.tsar&&shots>=2&&best.s<.6&&Math.random()<.6)w='tsar';else if(P.ammo.mirv>0&&round>=A.mirv&&shots>=1&&Math.random()<A.pm)w='mirv';
   return{a:Math.round(((a%360)+360)%360*10)/10,p:Math.round(p*10)/10,w};
 }
 function aiTick(dt){
@@ -742,10 +835,11 @@ function hold(id,fn){let iv=0,to=0;const el=$(id),stop=()=>{clearTimeout(to);cle
 hold('aL',s=>setAng(players[cur].angle-s));hold('aR',s=>setAng(players[cur].angle+s));
 hold('pL',s=>setPow(players[cur].power-s));hold('pR',s=>setPow(players[cur].power+s));
 $('weps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!canAim())return;players[cur].weapon=b.dataset.w;sfxBlip(740);updDock()});
-$('fire').addEventListener('click',()=>{ac();if(state==='flight'){fast=!fast;updDock()}else if(canAim())fire()});
+$('fire').addEventListener('click',()=>{ac();if(replay)skipReplay();else if(state==='flight'){fast=!fast;updDock()}else if(canAim())fire()});
 addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(openModal&&openModal!=='title'&&state!=='title')showModal(openModal==='help'&&prevModal?prevModal:null);else if(!openModal&&state!=='title')showModal('menu');return}
   if(openModal||e.target.type==='range'&&/Arrow/.test(e.key))return;
+  if(replay&&(e.key===' '||e.key==='Enter')){e.preventDefault();skipReplay();return}
   if(state==='flight'&&(e.key===' '||e.key==='Enter')){e.preventDefault();fast=!fast;updDock();return}
   if(!canAim())return;const s=e.shiftKey?.1:1;
   if(e.key==='ArrowLeft'){setAng(players[cur].angle-s);e.preventDefault()}else if(e.key==='ArrowRight'){setAng(players[cur].angle+s);e.preventDefault()}
@@ -760,12 +854,12 @@ function panTo(x,y,g){applyCam();const b=worldAt(x,y);if(b){camT.x+=g.x-b.x;camT
 function zoomAt(x,y,z){applyCam();const a=worldAt(x,y);zoom=clamp(z,.3,1.4);if(a)panTo(x,y,a);else applyCam()}
 const pts=()=>[...ptrs.values()],mid=()=>{const [a,b]=pts();return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)}};
 function grab(){applyCam();if(ptrs.size>=2){const m=mid();gesture={g:worldAt(m.x,m.y),d:m.d,z:zoom}}else if(ptrs.size===1){const p=pts()[0];gesture={g:worldAt(p.x,p.y)}}else gesture=null}
-cv.addEventListener('pointerdown',e=>{ac();if(state!=='flight'&&state!=='resolve')camFollow.y=1;try{cv.setPointerCapture(e.pointerId)}catch(x){}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.classList.add('drag');grab()});
+cv.addEventListener('pointerdown',e=>{ac();zoomGoal=null;if(state!=='flight'&&state!=='resolve')camFollow.y=1;try{cv.setPointerCapture(e.pointerId)}catch(x){}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.classList.add('drag');grab()});
 cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!gesture||!gesture.g)return;
   if(ptrs.size>=2){const m=mid();zoom=clamp(gesture.z*gesture.d/Math.max(1,m.d),.3,1.4);panTo(m.x,m.y,gesture.g)}else{const p=pts()[0];panTo(p.x,p.y,gesture.g)}});
 ['pointerup','pointercancel'].forEach(x=>cv.addEventListener(x,e=>{ptrs.delete(e.pointerId);if(!ptrs.size)cv.classList.remove('drag');grab()}));
-cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,zoom*(1+clamp(e.deltaY,-100,100)*.0015))},{passive:false});
-cv.addEventListener('dblclick',resetView);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomGoal=null;zoomAt(e.clientX,e.clientY,zoom*(1+clamp(e.deltaY,-100,100)*.0015))},{passive:false});
+cv.addEventListener('dblclick',()=>{if(state==='aim'&&narrow())frameTurn();else resetView()});
 function sndLabel(){$('snd').textContent='Sound: '+(sound?'On':'Off')}
 $('snd').addEventListener('click',()=>{sound=!sound;sndLabel();try{localStorage.setItem('nukeshot-snd',sound?'1':'0')}catch(e){}if(sound){ac();sfxBlip(660)}});
 sndLabel();
@@ -780,7 +874,9 @@ function renderSlots(){
 $('slots').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;let k=TYPES.indexOf(cfg.slots[i]);do{k=(k+1)%TYPES.length}while(i<2&&TYPES[k]==='off');cfg.slots[i]=TYPES[k];sfxBlip(600);renderSlots()});
 $('optDrift').addEventListener('change',e=>cfg.drift=e.target.checked);
 $('optGuide').addEventListener('change',e=>{cfg.guide=e.target.checked;guideKey='';syncAim()});
-$('play').addEventListener('click',()=>{ac();sfxBlip(660);newMatch()});
+$('play').addEventListener('click',()=>{ac();sfxBlip(660);newMatch('match')});
+$('practiceBtn').addEventListener('click',()=>{ac();sfxBlip(660);newMatch('practice')});
+$('oReplay').addEventListener('click',startReplay);
 $('howBtn').addEventListener('click',()=>showModal('help'));
 $('helpClose').addEventListener('click',()=>showModal(prevModal==='menu'?'menu':'title'));
 $('resumeBtn').addEventListener('click',()=>{showModal(null);$('dock').hidden=false;resize()});
@@ -792,7 +888,7 @@ $('mTitle').addEventListener('click',toTitle);
 $('oTitle').addEventListener('click',toTitle);
 $('oLook').addEventListener('click',()=>{showModal(null);toast('Press <b>Menu</b> for a rematch.')});
 $('rematch').addEventListener('click',()=>newMatch());
-function toTitle(){state='title';ai=null;drift=null;clearWorld();bodies=[];rocks=[];players=[];gridTarget();$('dock').hidden=true;$('roster').innerHTML='';$('turn').textContent='Pick your commanders';renderSlots();showModal('title');resize()}
+function toTitle(){state='title';ai=null;drift=null;replay=null;shotSnap=endSnap=null;matchId++;mode='match';clearWorld();bodies=[];rocks=[];players=[];gridTarget();$('dock').hidden=true;$('roster').innerHTML='';$('turn').textContent='Pick your commanders';renderSlots();showModal('title');resize()}
 
 /* ---------- loop ---------- */
 let last=performance.now(),tAll=0;
@@ -801,21 +897,25 @@ function loop(now){
   // hit stop: the sim nearly freezes and effects crawl for a beat after a big impact
   const sdt=hstop>0?dt*.1:dt,fdt=hstop>0?dt*.3:dt;hstop=Math.max(0,hstop-dt);
   if(!openModal||openModal==='over'){
-    if(state==='flight'){simAcc+=sdt*TS*(fast?3.5:1);let n=0;while(simAcc>=DT&&n<6000){simAcc-=DT;n++;for(const m of missiles.slice())if(m.alive)stepM(m)}
+    if(replay){let near=false;for(const m of missiles)if(m.alive)for(const b of bodies)if(b.alive&&b.owner>=0&&b.owner!==m.owner&&Math.hypot(m.x-b.x,m.z-b.z)-b.r<4.5)near=true;
+      const tg=near?.28:state==='flight'?.75:.55;replay.rs+=(tg-replay.rs)*Math.min(1,dt*5)}
+    if(state==='flight'){simAcc+=sdt*TS*(fast?3.5:1)*(replay?replay.rs:1);let n=0;while(simAcc>=DT&&n<6000){simAcc-=DT;n++;for(const m of missiles.slice())if(m.alive)stepM(m)}
       for(const m of missiles)if(m.alive){m.obj.position.set(m.x,0,m.z);v3.set(m.x+m.vx,0,m.z+m.vz);m.obj.lookAt(v3)}
-      if(missiles.every(m=>!m.alive)){state='resolve';resolveT=log.kills.length?DIE_T+3.3:1.5;updDock()}}
-    else if(state==='resolve'){resolveT-=dt;if(resolveT<=0)endTurn()}
+      if(missiles.every(m=>!m.alive)){state='resolve';resolveT=log.kills.length?DIE_T+3.3:1.5;if(!replay)report();updDock()}}
+    else if(state==='resolve'){resolveT-=dt*(replay?replay.rs:1);if(resolveT<=0)replay?endReplay():endTurn()}
     else if(state==='drift'&&drift)driftTick(dt);
     if(ai&&state==='aim')aiTick(dt);
   }
   // effects may spawn other effects while updating (a dying planet spawns its blast), so keep anything added mid-pass
-  {const run=fx;fx=[];const keep=run.filter(f=>f.u(fdt));fx=keep.concat(fx)}
+  const rdt=replay?fdt*replay.rs:fdt;
+  {const run=fx;fx=[];const keep=run.filter(f=>f.u(rdt));fx=keep.concat(fx)}
   sunM.rotation.y+=dt*.05;
   for(let i=0;i<rockVis.length;i++)rockVis[i].rotation.x+=dt*.3;
   boomL.intensity=Math.max(0,boomL.intensity-dt*4);
-  gridTick(fdt);
-  if(!ptrs.size){if(state==='flight'||state==='resolve'){const live=missiles.filter(m=>m.alive);if(camHold&&camHold.t>0){camHold.t-=dt;camFollow.set(camHold.x,0,camHold.z)}else if(live.length){let tx=0,tz=0;for(const m of live){tx+=m.x;tz+=m.z}tx/=live.length;tz/=live.length;camFollow.set(tx,0,tz)}}
-    if(camFollow.y===0){const k=1-Math.exp(-dt*(fast?7:4.5));camT.x+=(camFollow.x-camT.x)*k;camT.z+=(camFollow.z-camT.z)*k}}
+  gridTick(rdt);if(guideX&&guideX.visible)guideX.scale.setScalar((1.9+.25*Math.sin(tAll*7))*Math.max(.8,zoom/.82));
+  if(!ptrs.size){if(state==='flight'||state==='resolve'){const live=missiles.filter(m=>m.alive);if(camHold&&camHold.t>0){camHold.t-=dt*(replay?replay.rs:1);camFollow.set(camHold.x,0,camHold.z)}else if(live.length){let tx=0,tz=0;for(const m of live){tx+=m.x;tz+=m.z}tx/=live.length;tz/=live.length;camFollow.set(tx,0,tz)}}
+    if(camFollow.y===0){const k=1-Math.exp(-dt*(fast?7:4.5));camT.x+=(camFollow.x-camT.x)*k;camT.z+=(camFollow.z-camT.z)*k}
+    if(zoomGoal!==null){zoom+=(zoomGoal-zoom)*(1-Math.exp(-dt*3.5));if(Math.abs(zoomGoal-zoom)<.002){zoom=zoomGoal;zoomGoal=null}}}
   shake=Math.max(0,shake-dt*1.6);zk*=Math.exp(-dt*2.2);
   {const w=24,z=.22;shVX+=(-shX*w*w-2*z*w*shVX)*dt;shVZ+=(-shZ*w*w-2*z*w*shVZ)*dt;shX+=shVX*dt;shZ+=shVZ*dt}
   applyCam(shake,shX,shZ);
@@ -825,10 +925,10 @@ function loop(now){
 
 /* ---------- save / restore ---------- */
 const hot=window.claude&&window.claude.hot;
-hot&&hot.snapshot&&hot.snapshot(()=>({cfg,m:state==='title'||state==='over'||!players.length?null:{bodies,rocks,beltR,players,cur,round,zoom,cx:camT.x,cz:camT.z}}));
+hot&&hot.snapshot&&hot.snapshot(()=>({cfg,m:state==='title'||state==='over'||replay||!players.length?null:{bodies,rocks,beltR,players,cur,round,zoom,cx:camT.x,cz:camT.z,mode,practice}}));
 function start(d){
   d=d||{};if(d.cfg&&d.cfg.slots)cfg=d.cfg;renderSlots();gridTarget();resize();requestAnimationFrame(loop);
-  const m=d.m;if(m&&m.bodies&&m.players){bodies=m.bodies;rocks=m.rocks;beltR=m.beltR;players=m.players;cur=m.cur;round=m.round;zoom=m.zoom||zd();camT.set(m.cx||0,0,m.cz||0);
+  const m=d.m;if(m&&m.bodies&&m.players){bodies=m.bodies;rocks=m.rocks;beltR=m.beltR;players=m.players;cur=m.cur;round=m.round;mode=m.mode||'match';practice=m.practice||{shots:0,hits:0};zoom=m.zoom||zd();camT.set(m.cx||0,0,m.cz||0);
     showModal(null);$('dock').hidden=false;build();resize();startTurn(true)}
 }
 hot&&hot.ready?hot.ready(start):start(hot&&hot.data);

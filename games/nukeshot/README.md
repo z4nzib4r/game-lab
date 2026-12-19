@@ -4,14 +4,17 @@ Turn-based artillery across a solar system. Every commander holds a planet, and 
 
 ## How to play
 
-- **Set up:** the title screen has four commanders (Verdance, Cinder, Glacia and Dune). Tap each one to make it a human, a CPU (easy, normal or hard) or an empty slot. You need at least two. Two options sit underneath, both on by default: **Orbits drift each round** moves the planets along their orbits between rounds, and **Aim guide** shows a short dotted preview of a human player's shot.
+- **Set up:** the title screen has four commanders (Verdance, Cinder, Glacia and Dune). Tap each one to make it a human, a CPU (easy, normal or hard) or an empty slot. You need at least two. The default is you against an easy CPU. Two options sit underneath, both on by default: **Orbits drift each round** moves the planets along their orbits between rounds, and **Aim guide** previews the start of a human player's shot.
+- **Practice:** the Practice button on the title screen puts you against a target dummy that never fires back. Damage is shown but never applied, so nobody dies. Each shot counts as a round, and orbits (if drifting) move every third shot. The toast keeps a running count of hits.
 - **Aim:** set the angle and power with the sliders at the bottom (each has step buttons), then press **Fire**. While a shot is in the air the Fire button turns into Faster / Slower.
+- **Aim guide:** a dotted line that follows the real flight physics for the first part of the shot, fading out at its end. It covers about half of a typical shot in round 1 and gets shorter each round, down to about a quarter from round 5 (practice keeps it at full length). If the shot would hit an asteroid, a moon, a dead world, the gas giant, the sun or your own planet inside that stretch, a pulsing red ✕ marks the spot.
 - **Gravity:** everything pulls, your own planet included. The sun swallows anything that touches it. Shots that leave the system or run out of fuel are lost.
-- **Walk it in:** your last shot stays on the board as a dashed trail, and a toast after each turn tells you how close you got. Nudge from there.
+- **Walk it in:** your last shot stays on the board as a dashed trail. After every shot (yours and the CPU's) a toast says what happened: the damage done, or why it missed ("Missed: hit an asteroid", "swallowed by the sun", "flew out of the system"…) and its closest pass to an enemy planet. A red ✕ label also pops up where the shot ended if it hit something other than a planet. Nudge from there.
 - **Damage:** a direct hit does full damage, and warheads fuse on a close pass. Near misses still splash nearby planets, yours too. Hits blast jagged craters into the planet and throw debris. Asteroids in the belt block shots, and blasts clear them away.
 - **Weapons:** **Nuke** is unlimited. **MIRV** splits into three warheads mid-flight (2 per game). **Tsar** is the big one (1 per game).
-- **CPU players** search for a shot that reaches their target, then aim with some error that shrinks with each shot at the same target. Hard CPUs are very accurate.
-- **The view:** drag to pan, scroll or pinch to zoom, double-click to reset. The camera follows each shot in flight.
+- **CPU players** search for a shot that reaches their target, then aim with some error that shrinks with each shot at the same target. Easy starts at about ±7° and never gets better than about ±3°. Normal starts at ±4° and bottoms out at ±1.4°. Hard is very accurate. With drifting orbits the CPU improves at half the rate, since its target keeps moving. CPUs hold the MIRV until round 2 (round 3 on Easy) and the Tsar until round 3 (round 4 on Easy). The tuning lives in the `A` table in `plan()`.
+- **Instant replay:** when a shot ends the game, it plays again in slow motion, slowest as it reaches the planet, before the result screen. Fire (or Space) skips it, and **Watch replay** on the result screen plays it again. Each shot saves the world just before it fires. The physics is deterministic, so the replay re-fires that shot and the same thing happens.
+- **The view:** drag to pan, scroll or pinch to zoom, double-click to reset. The camera follows each shot in flight. On desktop each turn starts centred on the planet that's firing. On phones and other narrow or touch screens it starts framed on every planet, the sun and the big neutral bodies, labels included (`frameTurn()` / `fitView()`), and a double-tap reframes.
 
 Keyboard: ← → angle, ↑ ↓ power, Shift for fine steps, 1 to 3 picks a weapon, Space fires (and toggles fast-forward during a shot), Escape opens the menu.
 
@@ -21,7 +24,7 @@ Every match generates a new system. The generator tries to put a gravity body be
 
 - One self-contained `index.html`
 - three.js r128 from cdnjs, with a tilted perspective camera over the orbital plane
-- Fixed-step 2D gravity simulation with softened wells; the CPU and the aim guide run the same physics
+- Fixed-step 2D gravity simulation with softened wells; the CPU and the aim guide run the same physics (the guide uses the missile's own step, so its ✕ is exact)
 - The neon gravity grid is a line mesh that sags toward each body and eases into shape when the system changes
 - Planets, the sun and the gas giant use canvas-drawn textures; craters deform the sphere's vertices with a noisy outline
 - Blasts aim their sparks off the struck surface, age through a heat ramp into smoke, ripple the gravity grid and kick the camera on a spring; direct hits briefly freeze the action
