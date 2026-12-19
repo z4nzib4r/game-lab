@@ -71,7 +71,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 #toast{position:absolute;left:50%;bottom:calc(var(--dh) + 22px);transform:translateX(-50%);background:rgba(23,18,63,.92);border:2px solid var(--ln);padding:8px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;width:max-content;max-width:calc(100% - 24px);text-align:center}
 #toast.show{opacity:1}
 #toast b{color:var(--y);font-weight:700}
-#toast .mu{color:var(--mu)}
+.miss.near{color:var(--ink);font-family:Rubik;font-weight:700;font-size:14px}
 .miss{position:absolute;left:0;top:0;font-family:Bungee;font-size:15px;color:#ff6b78;white-space:nowrap;text-shadow:0 2px 0 #000,0 0 8px #000;pointer-events:none}
 #turn .rec{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--r);margin-right:7px;vertical-align:1px;animation:rec 1s steps(2) infinite}
 @keyframes rec{50%{opacity:.25}}
@@ -196,7 +196,7 @@ kbd{font:600 13px Rubik,sans-serif;background:var(--p2);border:1px solid var(--l
       <li>Every commander holds a planet. Take turns firing until <b>one planet is left</b>.</li>
       <li>Set the <b>angle</b> and <b>power</b> with the controls at the bottom, then <b>Fire</b>. Drag the map to pan, scroll or pinch to zoom, double-tap to reset the view.</li>
       <li>Everything pulls: the sun, gas giants, moons, even your own planet. The sun swallows anything that touches it.</li>
-      <li>Your last shot stays on the board as a <b>dashed trail</b>, and a note after each shot says what it hit or how close it came. Nudge from there to walk your shots onto the target.</li>
+      <li>Your last shot stays on the board as a <b>dashed trail</b>, and a callout where it ended says what it hit, or how close it came. Nudge from there to walk your shots onto the target.</li>
       <li>The <b>aim guide</b> previews the start of your shot, bending with gravity. It gets shorter each round. A red <b>✕</b> marks where it would hit something in the way.</li>
       <li>Direct hits do full damage, and warheads fuse on a close pass. Near misses still splash. Asteroids block shots, and blasts clear them away.</li>
       <li><b>Practice</b> (on the title screen) puts you against a target dummy that never shoots back.</li>
@@ -247,7 +247,7 @@ let bodies=[],rocks=[],beltR=0,players=[],cur=0,round=1,state='title',missiles=[
 // mode: 'match' or 'practice' (one human against a dummy that never fires)
 let mode='match',practice={shots:0,hits:0},shotSnap=null,endSnap=null,replay=null,zoomGoal=null,matchId=0,dockH=0;
 const clone=o=>JSON.parse(JSON.stringify(o));
-const newLog=()=>({close:{d:1e9,n:''},dmg:{},why:[],kills:[]});
+const newLog=()=>({close:{d:1e9,n:'',x:0,z:0},dmg:{},kills:[]});
 try{sound=localStorage.getItem('nukeshot-snd')!=='0'}catch(e){}
 
 /* ---------- three setup ---------- */
@@ -260,6 +260,8 @@ const boomL=new THREE.PointLight(0xffa040,0,26,2);scene.add(boomL);
 const worldG=new THREE.Group();scene.add(worldG);
 
 const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.22,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+// a hard-edged dot for the aim guide (no soft halo)
+const dotTex=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');g.fillStyle='#fff';g.beginPath();g.arc(16,16,12,0,TAU);g.fill();return new THREE.CanvasTexture(c)})();
 const xTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.lineCap='round';
   for(const [w,col] of [[17,'rgba(20,0,8,.7)'],[10,'#ff3b4e'],[3.5,'#ffd6da']]){g.lineWidth=w;g.strokeStyle=col;g.beginPath();g.moveTo(17,17);g.lineTo(47,47);g.moveTo(47,17);g.lineTo(17,47);g.stroke()}return new THREE.CanvasTexture(c)})();
 function glow(col,s,o=1){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:col,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false}));m.scale.set(s,s,1);return m}
@@ -351,7 +353,7 @@ function placeAll(){for(const b of bodies)if(b.kind!=='moon')place(b);for(const 
   for(const r of rocks){r.x=Math.cos(r.ang)*r.orbit;r.z=Math.sin(r.ang)*r.orbit}
   for(const b of bodies)vis[b.id]&&vis[b.id].g.position.set(b.x,0,b.z);rocks.forEach((r,i)=>rockVis[i]&&rockVis[i].position.set(r.x,0,r.z))}
 const bodyCol=b=>b.owner>=0?players[b.owner].color:b.kind==='giant'?'#a98bff':b.kind==='moon'?'#c7c1e8':'#8fa3c9';
-function clearWorld(){for(const c of [...worldG.children]){worldG.remove(c);c.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&(o.material.map&&o.material.map!==glowTex&&o.material.map!==xTex&&o.material.map.dispose(),o.material.dispose())})}
+function clearWorld(){for(const c of [...worldG.children]){worldG.remove(c);c.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&(o.material.map&&o.material.map!==glowTex&&o.material.map!==xTex&&o.material.map!==dotTex&&o.material.map.dispose(),o.material.dispose())})}
   vis={};rockVis=[];trailObj=[];$('labs').innerHTML='';fx=[];missiles=[];hstop=0;camHold=null;ripples.length=0;$('flash').style.opacity=0}
 function build(){
   clearWorld();
@@ -362,7 +364,7 @@ function build(){
   const rg=new THREE.DodecahedronGeometry(1,0);
   rocks.forEach((r,i)=>{const m=new THREE.Mesh(rg,new THREE.MeshStandardMaterial({color:0x8a82bd,roughness:1,flatShading:true}));m.scale.set(r.r,r.r*(.7+Math.random()*.4),r.r*(.8+Math.random()*.4));m.rotation.set(Math.random()*3,Math.random()*3,0);m.position.set(r.x,0,r.z);m.visible=r.alive;worldG.add(m);rockVis[i]=m});
   aimLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.9}));
-  aimTip=glow(0xffffff,.9,.9);guideLine=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({size:7*R3.getPixelRatio(),sizeAttenuation:false,map:glowTex,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+  aimTip=glow(0xffffff,.9,.9);guideLine=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({size:4.5*R3.getPixelRatio(),sizeAttenuation:false,map:dotTex,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
   guideX=new THREE.Sprite(new THREE.SpriteMaterial({map:xTex,transparent:true,depthTest:false,depthWrite:false}));guideX.renderOrder=5;guideX.visible=false;
   guideLine.visible=false;guideKey='';worldG.add(aimLine,aimTip,guideLine,guideX);
   players.forEach((p,i)=>{trailObj[i]=[];p.trails.forEach(t=>addTrail(i,t))});
@@ -460,21 +462,21 @@ function trailFocus(){trailObj.forEach((a,i)=>a&&a.forEach(l=>{l.material.opacit
 function stepM(m){
   acc(m.x,m.z);m.vx+=AX*DT;m.vz+=AZ*DT;m.x+=m.vx*DT;m.z+=m.vz*DT;m.t+=DT;
   if(++m.k%3===0)addPt(m);
-  for(const b of bodies)if(b.alive&&b.owner>=0&&b.owner!==m.owner){const dx=m.x-b.x,dz=m.z-b.z,dc=Math.hypot(dx,dz),d=dc-b.r;if(d<log.close.d)log.close={d,n:b.name};if(d<FUSE&&dc-surfR(b,dx,dz,dc)<FUSE){endMissile(m);detonate(m.x,m.z,m.w,m.owner,{k:'body',b});return}}
+  for(const b of bodies)if(b.alive&&b.owner>=0&&b.owner!==m.owner){const dx=m.x-b.x,dz=m.z-b.z,dc=Math.hypot(dx,dz),d=dc-b.r;if(d<log.close.d)log.close={d,n:b.name,x:m.x,z:m.z};if(d<FUSE&&dc-surfR(b,dx,dz,dc)<FUSE){endMissile(m);detonate(m.x,m.z,m.w,m.owner,{k:'body',b});return}}
   const h=collide(m.x,m.z);
   if(h){endMissile(m);
-    if(h.k==='sun'){log.why.push({k:'sun'});missTag(m.x,m.z,'Sun');puff(m.x,m.z,0xffb040,2.2);sfxBoom(.4)}
-    else if(h.k==='lost'){log.why.push({k:'lost'})}
+    if(h.k==='sun'){missTag(m.x,m.z,'Sun');puff(m.x,m.z,0xffb040,2.2);sfxBoom(.4)}
+    else if(h.k==='lost'){missTag(m.x,m.z,'Lost in space')}
     else detonate(m.x,m.z,m.w,m.owner,h);return}
-  if(gone(m.x,m.z,m.vx,m.vz)){endMissile(m);log.why.push({k:'gone'});return}
+  if(gone(m.x,m.z,m.vx,m.vz)){endMissile(m);missTag(m.x,m.z,'Left the system');return}
   if(!m.split&&m.t>=2.2){m.split=true;endMissile(m);puff(m.x,m.z,0xffffff,1.4);sfxBlip(880);
     for(const k of [-1,0,1]){const a=k*7*D2R,c=Math.cos(a),s=Math.sin(a);spawn(m.x,m.z,m.vx*c-m.vz*s,m.vx*s+m.vz*c,'war',m.owner,m.t)}return}
-  if(m.t>TMAX){endMissile(m);log.why.push({k:'fuel'});missTag(m.x,m.z,'Out of fuel');puff(m.x,m.z,0xa9a1e4,1.2)}
+  if(m.t>TMAX){endMissile(m);missTag(m.x,m.z,'Out of fuel');puff(m.x,m.z,0xa9a1e4,1.2)}
 }
 function detonate(x,z,wk,owner,h){
   const w=W[wk];let nx=0,nz=0;const src=h.b||h.r;if(src){const dx=x-src.x,dz=z-src.z,l=Math.hypot(dx,dz);if(l>1e-3){nx=dx/l;nz=dz/l}}
   boom(x,z,w.blast,{nx,nz,tsar:wk==='tsar'});
-  if(h.k==='rock'){log.why.push({k:'rock'});missTag(x,z,'Asteroid')}else if(h.b.owner<0){log.why.push({k:'body',b:h.b});missTag(x,z,h.b.name)}else if(h.b.owner===owner)log.why.push({k:'own'});
+  if(h.k==='rock')missTag(x,z,'Asteroid');else if(h.b.owner<0)missTag(x,z,h.b.name);
   for(const b of bodies)if(b.alive&&b.owner>=0){let d=Math.max(0,Math.hypot(b.x-x,b.z-z)-b.r);if(h.b===b)d=0;
     if(d<w.blast){const dmg=Math.max(1,Math.round(w.dmg*Math.pow(1-d/w.blast,1.15)));if(mode!=='practice')b.hp=Math.max(0,b.hp-dmg);
       (log.dmg[b.name]=log.dmg[b.name]||{v:0,self:b.owner===owner,direct:false}).v+=dmg;if(h.b===b)log.dmg[b.name].direct=true;
@@ -608,7 +610,7 @@ function shards(x,z,col,n,sz){const g=new THREE.IcosahedronGeometry(1,0),mat=new
   for(let i=0;i<n;i++){const m=new THREE.Mesh(g,mat);const s=sz*(.4+Math.random()*.9);m.scale.setScalar(s);m.position.set(x,0,z);const a=Math.random()*TAU,sp=1.5+Math.random()*4;m.userData={vx:Math.cos(a)*sp,vy:(Math.random()-.5)*sp*.5,vz:Math.sin(a)*sp,rx:Math.random()*6,ry:Math.random()*6};worldG.add(m);L.push(m)}
   let t=0;fx.push({u(dt){t+=dt;for(const m of L){const u=m.userData,d=Math.exp(-dt*.8);u.vx*=d;u.vz*=d;u.vy*=d;m.position.x+=u.vx*dt;m.position.y+=u.vy*dt;m.position.z+=u.vz*dt;m.rotation.x+=u.rx*dt;m.rotation.y+=u.ry*dt}mat.opacity=Math.max(0,1-t/3);
     if(t>3){L.forEach(m=>worldG.remove(m));g.dispose();mat.dispose();return false}return true}})}
-function missTag(x,z,txt){const d=document.createElement('div');d.className='miss';d.textContent='✕ '+txt;$('labs').appendChild(d);let t=0;
+function missTag(x,z,txt,near){const d=document.createElement('div');d.className='miss'+(near?' near':'');d.textContent=near?txt:'✕ '+txt;$('labs').appendChild(d);let t=0;
   fx.push({u(dt){t+=dt;const p=proj(x,z);d.style.transform=`translate(${p.x}px,${p.y-16-t*12}px) translate(-50%,-100%)`;d.style.opacity=Math.min(1,t*8,(2.8-t)/.6);if(t>2.8){d.remove();return false}return true}})}
 function floatDmg(b,v){const p=proj(b.x,b.z);const d=document.createElement('div');d.className='dmg';d.style.setProperty('--c',players[b.owner].color);d.textContent='−'+v;d.style.left=p.x+'px';d.style.top=p.y+'px';$('labs').appendChild(d);setTimeout(()=>d.remove(),1600)}
 
@@ -682,7 +684,7 @@ function syncAim(){
   if(gs&&key!==guideKey){guideKey=key;
     // the same integrator and step as a real missile, so where the guide stops (and the X) is exact
     let {x,z,vx,vz}=launch(me,P.angle,P.power),hit=null,run=0;const v=[new THREE.Vector3(x,0,z)],N=Math.round(guideT()/DT);
-    fly:for(let k=1;k<=N;k++){acc(x,z);vx+=AX*DT;vz+=AZ*DT;x+=vx*DT;z+=vz*DT;run+=Math.hypot(vx,vz)*DT;if(run>=.85){run-=.85;v.push(new THREE.Vector3(x,0,z))}
+    fly:for(let k=1;k<=N;k++){acc(x,z);vx+=AX*DT;vz+=AZ*DT;x+=vx*DT;z+=vz*DT;run+=Math.hypot(vx,vz)*DT;if(run>=1){run-=1;v.push(new THREE.Vector3(x,0,z))}
       for(const b of bodies)if(b.alive&&b.owner>=0&&b.owner!==cur){const dx=x-b.x,dz=z-b.z,dc=Math.hypot(dx,dz);if(dc-b.r<FUSE&&dc-surfR(b,dx,dz,dc)<FUSE)break fly}
       const h=collide(x,z);if(h){if(h.k!=='lost'&&!(h.k==='body'&&h.b.owner>=0&&h.b.owner!==cur))hit=h;break}
       if(gone(x,z,vx,vz))break}
@@ -706,31 +708,15 @@ function updDock(){
   const f=$('fire');f.classList.toggle('fast',state==='flight'||!!replay);
   f.textContent=replay?'Skip':state==='flight'?(fast?'Slower':'Faster'):aim?'Fire':human?'Fire':'CPU…';
   f.disabled=!(aim||state==='flight'||replay);
-  $('turn').innerHTML=replay?`<span class="rec"></span>Replay<b>${P.name}</b>`:mode==='practice'?`Practice<b>Shot ${practice.shots+(state==='aim'?1:0)}</b>`:`Round ${round}<b>${P.name}</b>`;
+  $('turn').innerHTML=replay?`<span class="rec"></span>Replay<b>${P.name}</b>`:mode==='practice'?`Practice · ${practice.hits} hit${practice.hits===1?'':'s'}<b>Shot ${practice.shots+(state==='aim'?1:0)}</b>`:`Round ${round}<b>${P.name}</b>`;
   syncAim();
 }
 let toastT=0;function toast(h,ms=3600){const t=$('toast');t.innerHTML=h;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms)}
-// what a missed shot ran into, from the point of view of whoever fired it
-function whyText(r,you){switch(r.k){
-  case'rock':return'hit an asteroid';case'sun':return'swallowed by the sun';case'gone':return'flew out of the system';case'lost':return'lost in deep space';case'fuel':return'ran out of fuel';
-  case'own':return you?'hit your own planet':'hit its own planet';
-  case'body':{const b=r.b;if(b.kind!=='moon')return'hit the '+b.name.toLowerCase();const o=bodies.find(p=>p.id===b.parent);
-    if(o&&o.owner===cur)return you?'hit your own moon':'hit its own moon';return o&&o.owner>=0?`hit ${players[o.owner].name}'s moon`:'hit a moon'}}return''}
-// after each shot: what it hit, or why it missed and how close it came
+// after each shot: count practice hits, and on a miss put a callout where it came closest to an enemy planet
 function report(){
-  const P=players[cur],you=P.type==='human'&&players.filter(p=>p.type==='human').length===1,D=Object.entries(log.dmg),foe=D.filter(([,d])=>!d.self),self=D.find(([,d])=>d.self),out=[];
-  // in a one-human game, the CPU's report calls your planet "you"
-  const H=players.filter(p=>p.type==='human'),nm=n=>H.length===1&&n===H[0].name?'you':n;
-  const kills=log.kills.filter(n=>n!==P.name);
-  if(kills.length)out.push(`<b>${kills.join(' and ')} destroyed!</b>`);
-  if(foe.length)out.push((you?'':`<b>${P.name}</b>: `)+foe.map(([n,d])=>`${d.direct?'Direct hit on':'Splash on'} ${nm(n)} <b>−${d.v}</b>`).join(' · '));
-  else{const m=new Map();for(const r of log.why){const t=whyText(r,you);m.set(t,(m.get(t)||0)+1)}
-    const why=[...m].map(([t,n])=>n>1?t+' ×'+n:t).join(', ');
-    out.push((you?'Missed':`<b>${P.name}</b> missed`)+(why?': '+why:''));
-    if(log.close.d<1e8)out.push(`<span class="mu">Closest pass:</span> ${Math.max(0,log.close.d).toFixed(1)} units from ${nm(log.close.n)}`)}
-  if(self)out.push(you?`You took <b>−${self[1].v}</b> from your own blast`:`${P.name} took <b>−${self[1].v}</b> from its own blast`);
-  if(mode==='practice'){if(foe.length)practice.hits++;out.push(`<span class="mu">${practice.hits} hit${practice.hits===1?'':'s'} in ${practice.shots} shot${practice.shots===1?'':'s'}</span>`)}
-  toast(out.join('<br>'),P.type==='human'?6000:4800)}
+  const hit=Object.values(log.dmg).some(d=>!d.self);
+  if(mode==='practice'&&hit)practice.hits++;
+  if(!hit&&log.close.d<6)missTag(log.close.x,log.close.z,'Missed by '+Math.max(0,log.close.d).toFixed(1),true)}
 function banner(txt){const b=$('banner');b.textContent=txt;b.classList.remove('show');void b.offsetWidth;b.classList.add('show')}
 
 /* ---------- turn flow ---------- */
