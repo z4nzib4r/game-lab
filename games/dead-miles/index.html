@@ -139,12 +139,18 @@ p{margin:0 0 9px}
 .st{display:flex;flex-direction:column;align-items:center;min-width:38px;font:700 13px/1.2 Rubik;white-space:nowrap}
 .st svg{width:27px;height:27px;filter:drop-shadow(0 2px 0 #000)}
 .st.lo{color:#ff7a5a}
+@media (max-width:420px){.st{min-width:34px}.st svg{width:24px;height:24px}.stats{gap:4px 6px}}
+#pace{position:fixed;z-index:3;left:calc(env(safe-area-inset-left) + 10px);top:calc(var(--hb,86px) + 8px);display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+#pace button{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 5px;border-radius:8px;border:2px solid var(--ln);background:#120f0cd8;color:var(--bone);font:500 13px/1.15 Rubik,sans-serif;text-align:left;cursor:pointer;touch-action:manipulation;box-shadow:0 2px 0 #0008}
+#pace button b{font-weight:800}#pace button small{display:block;font-size:12px;opacity:.75}#pace svg{width:24px;height:24px;flex:none}
+#pace button:focus-visible{outline:3px solid #e8c46a;outline-offset:2px}
+#pace.hint #pcb{border-color:#e8c46a;animation:hint 1.1s ease-in-out 6}@keyframes hint{50%{box-shadow:0 0 0 4px #e8c46a66,0 2px 0 #0008}}
 .gg{width:32px;height:6px;border-radius:3px;background:#000a;margin:3px 0 1px;overflow:hidden}.gg i{display:block;height:100%;background:#d9a03a}
-#next{position:fixed;z-index:3;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 96px);text-align:right;pointer-events:none;text-shadow:0 2px 0 #000,0 0 8px #000}
+#next{position:fixed;z-index:3;right:calc(env(safe-area-inset-right) + 12px);top:calc(var(--hb,86px) + 10px);text-align:right;pointer-events:none;text-shadow:0 2px 0 #000,0 0 8px #000}
 #next b{display:block;color:#e8c46a;font:400 18px/1.15 'Special Elite',monospace}
 #next span{font:700 14px Rubik}
 #next i{font:700 18px/1 Rubik;color:var(--a2);font-style:normal;letter-spacing:-1px;margin-left:6px}
-#toast{position:fixed;z-index:4;left:50%;top:calc(env(safe-area-inset-top) + 180px);transform:translate(-50%,-50%);width:max-content;max-width:min(90vw,520px);background:#0e0c0aee;border:2px solid var(--a);border-radius:4px;padding:9px 14px 8px;font:400 16px/1.35 'Special Elite',monospace;color:var(--bone);box-shadow:0 0 22px #b3261e44;pointer-events:none;opacity:0;transition:opacity .35s;text-align:center}
+#toast{position:fixed;z-index:4;left:50%;top:calc(var(--hb,86px) + 142px);transform:translate(-50%,-50%);width:max-content;max-width:min(90vw,520px);background:#0e0c0aee;border:2px solid var(--a);border-radius:4px;padding:9px 14px 8px;font:400 16px/1.35 'Special Elite',monospace;color:var(--bone);box-shadow:0 0 22px #b3261e44;pointer-events:none;opacity:0;transition:opacity .35s;text-align:center}
 #toast.on{opacity:1}#toast b{color:#e8c46a;font-weight:400}
 </style>
 <div id="hud" hidden>
@@ -154,9 +160,12 @@ p{margin:0 0 9px}
   <div class="st" id="sfood"><span id="ifood"></span><span id="hfood">0</span></div>
   <div class="st" id="sammo"><span id="iammo"></span><span id="hammo">0</span></div>
   <div class="st" id="smeds"><span id="imeds"></span><span id="hmeds">0</span></div>
+  <div class="st" id="sparts"><span id="iparts"></span><span id="hparts">0</span></div>
   <div class="st"><span id="iscrap"></span><span id="hscrap">0</span></div>
+  <div class="st" id="scar"><span id="icar"></span><span class="gg"><i id="hcarb"></i></span><span id="hcar">100%</span></div>
  </div>
 </div>
+<div id="pace" hidden><button id="pcb" aria-label="Change pace"></button><button id="rtb" aria-label="Change rations"></button></div>
 <div id="next" hidden><b id="nxn">Next stop</b><span id="nxm">0 miles</span><i>›››</i></div>
 <div id="toast"></div>
 
@@ -213,12 +222,15 @@ p{margin:0 0 9px}
 .art .ic{width:66px;height:66px;flex:none;border-radius:12px;display:grid;place-items:center;box-shadow:inset 0 -5px 0 #0005,0 0 0 2px #ffffff14}
 .art .ic svg{width:48px;height:48px}
 .ch{display:grid;gap:8px;margin-top:12px}
-.ch.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.ch.g2 .b.y{grid-column:1/-1}
+.ch.g2{grid-template-columns:repeat(2,minmax(0,1fr))}@media (max-width:560px){.ch.g2.pk{grid-template-columns:1fr}}.ch.g2 .b.y{grid-column:1/-1}
 .b{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:9px;border:2px solid var(--ln);background:var(--pan2);color:var(--bone);font:700 16px/1.2 Rubik;text-align:left;cursor:pointer;touch-action:manipulation;width:100%}
 .b>svg{width:34px;height:34px;flex:none}
 .b small{display:block;font-weight:500;font-size:13px;opacity:.78;margin-top:2px}
 .b.y{background:var(--a);border-color:#f08a6a;color:#fff}
 .b.y small{opacity:.85}
+.b>.pfi{width:42px;height:42px;flex:none;border-radius:8px;background:#120f0c;overflow:hidden}.b>.pfi svg{width:100%;height:100%;display:block}
+.b.on{border-color:var(--tox);background:#1f2a17;box-shadow:inset 0 0 0 1px #9be36b55}.b.on b.ck{color:var(--tox)}
+.b.x{border-style:dashed}
 .b:active{transform:translateY(1px)}
 .b:disabled{opacity:.35;cursor:default}
 #sheet.dlg{left:calc(env(safe-area-inset-left) + 8px);right:calc(env(safe-area-inset-right) + 8px);top:auto;bottom:var(--sb,8px);width:auto;transform:none;max-height:calc(100vh - var(--sb,8px) - env(safe-area-inset-top) - 76px);border:3px solid var(--a);border-radius:14px;padding:14px}
@@ -233,7 +245,7 @@ p{margin:0 0 9px}
 .score dt{font:600 12px/1.2 Rubik,sans-serif;text-transform:uppercase;letter-spacing:.09em;color:#a89a80}
 .score dd{margin:0;text-align:right;white-space:nowrap;font:400 18px/1.1 'Black Ops One',Rubik,sans-serif;color:var(--bone)}
 .score dd.good{color:var(--tox)}.score dd.bad{color:#ff6a50}.score dd.dim{opacity:.5}
-@media (orientation:landscape) and (min-width:640px){.score{padding:0 10px;margin-bottom:6px}.score dl{grid-template-columns:auto 1fr auto 1fr;gap:3px 10px;padding:6px 0}.score dd{font-size:15px}.score dd:nth-child(4n+2){padding-right:8px}.score dt{font-size:11px}}
+@media (orientation:landscape) and (min-width:640px){.score{padding:0 10px;margin-bottom:6px}.score dl{grid-template-columns:auto 1fr auto 1fr;gap:3px 10px;padding:6px 0}.score dd{font-size:15px}.score dd:nth-child(4n+2){padding-right:8px}.score dt{font-size:11px}.score dd.wide{grid-column:2/-1}}
 .fam{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding-top:16px;margin:4px 0}
 .fam .cd .pf{width:44px;height:44px;margin-top:-16px}
 .key{font-size:13px;opacity:.8;margin:2px 0}.key span{display:inline-block;width:12px;height:6px;border-radius:2px;margin:0 4px 1px 10px;vertical-align:middle}.key span:first-child{margin-left:0}
@@ -259,7 +271,7 @@ input[type=text]{display:block;margin-top:3px;font:700 16px Rubik;width:100%;pad
 .epi{background:#2a2622;border:2px solid #4a4440;border-radius:40px 40px 6px 6px;padding:14px 14px 10px;text-align:center;font:400 15px/1.5 'Special Elite',monospace;margin:8px 0 10px;color:#d6cfc4}
 .epi b{display:block;font:400 18px 'Black Ops One',sans-serif;color:#eadfc8;margin-bottom:4px}
 .tot{font-size:20px;font-weight:800;border-bottom:0}
-.arcx{display:block;margin-top:14px;text-align:center;font:500 14px Rubik;color:#c9b89a;text-decoration:none}.arcx:hover{color:var(--bone);text-decoration:underline}
+
 </style>
 <div id="scrim" hidden></div><div id="vg"></div><div id="death" hidden></div>
 <div id="sheet"><div class="logo">Dead<em>Miles</em></div><p class="sm" id="ld">Starting the engine…</p></div>
@@ -315,7 +327,8 @@ const IC={
  heart:`<path d="M24 41S6 30 6 17a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 13-18 24-18 24z" fill="#c8352b" ${O}/>`,
  sick:`<rect x="19" y="4" width="10" height="29" rx="5" fill="#e0dbd0" ${O}/><circle cx="24" cy="36" r="7.5" fill="#a8211a" ${O}/><rect x="22" y="14" width="4" height="19" fill="#a8211a"/>`,
  paw:`<ellipse cx="24" cy="31" rx="9.5" ry="8.5" fill="#8a6a42" ${O}/><circle cx="12" cy="20" r="4.2" fill="#8a6a42" ${O}/><circle cx="19.5" cy="12.5" r="4.2" fill="#8a6a42" ${O}/><circle cx="28.5" cy="12.5" r="4.2" fill="#8a6a42" ${O}/><circle cx="36" cy="20" r="4.2" fill="#8a6a42" ${O}/>`,
- bolt:`<path d="M27 3L10 27h11l-4 18 19-26H25z" fill="#e8d24a" ${O}/>`
+ bolt:`<path d="M27 3L10 27h11l-4 18 19-26H25z" fill="#e8d24a" ${O}/>`,
+ exit:`<rect x="7" y="5" width="22" height="38" rx="2" fill="#5a4a3a" ${O}/><circle cx="24" cy="25" r="1.8" fill="#0e0b08"/><path d="M33 24h12M39 18l6 6-6 6" fill="none" stroke="#0e0b08" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M33 24h12M39 18l6 6-6 6" fill="none" stroke="#e8c46a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`
 };
 const I=k=>`<svg viewBox="0 0 48 48" aria-hidden="true">${IC[k]||''}</svg>`;
 const ARTC={zombie:'#3a4a2a',bio:'#2a3a1a',skull:'#3a3530',raider:'#4a1a14',cross:'#4a1a14',drop:'#4a1210',fire:'#4a2a12',moon:'#161a2a',wreck:'#2a2a2a',fuel:'#4a1a12',storm:'#2a2a33',ash:'#2a2826',snow:'#22303a',radio:'#2a2416',crate:'#2e2a16',rat:'#2a2622',map:'#2e2818',people:'#26282c',tunnel:'#22252a',gate:'#2a2a22',barricade:'#2a2016',tower:'#2a2016',parts:'#22262a',eye:'#1a2030',sick:'#2a1a1a',meds:'#2a1a1a',paw:'#2e2416',grave:'#262422',trade:'#2e2816',scrap:'#2a2420',car:'#2e2016'};
@@ -376,18 +389,18 @@ IC.street=`<path d="M4 44l12-36h16l12 36z" fill="#3a3a3e" ${O}/><path d="M24 12v
 const $=i=>document.getElementById(i);
 const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(a+Math.random()*(b-a+1)),pick=a=>a[Math.floor(Math.random()*a.length)],P=p=>Math.random()<p,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const sheet=$('sheet'),scrim=$('scrim'),strip=$('strip'),hudEl=$('hud'),nextEl=$('next'),toastEl=$('toast'),cv=$('c'),hurtEl=$('hurt'),xh=$('xh');
-[['ifuel','fuel'],['ifood','food'],['iammo','ammo'],['imeds','meds'],['iscrap','scrap']].forEach(([id,k])=>$(id).innerHTML=I(k));
+const sheet=$('sheet'),scrim=$('scrim'),strip=$('strip'),hudEl=$('hud'),nextEl=$('next'),paceEl=$('pace'),toastEl=$('toast'),cv=$('c'),hurtEl=$('hurt'),xh=$('xh');
+[['ifuel','fuel'],['ifood','food'],['iammo','ammo'],['imeds','meds'],['iparts','parts'],['iscrap','scrap'],['icar','car']].forEach(([id,k])=>$(id).innerHTML=I(k));
 $('mb').innerHTML=I('stop')+'Stop';
 
 const TOTAL=3150,DEADLINE=13*24+12,HOUR=1500;
 const STOPS=[
- {mi:170,n:'Fort Albany',t:'post',pr:'outpost',d:'A survivor outpost behind sheet-metal walls. Guards check everyone for bites at the gate.'},
+ {mi:170,n:'Fort Albany',t:'post',pr:'outpost',chk:1,d:'A survivor outpost behind sheet-metal walls. Guards check everyone for bites at the gate.'},
  {mi:470,n:'Erie rest area',t:'ruin',pr:'reststop',loc:'building',d:'An overrun rest stop. A food court, vending machines, and whatever is still inside.'},
  {mi:640,n:'Cleveland',t:'block',pr:'deadcity',th:2,d:'The city burned weeks ago. The interstate is a wall of abandoned cars.'},
  {mi:980,n:'Chicago dead zone',t:'block',pr:'deadcity2',th:3,d:'Millions of people lived here. A lot of them still walk the expressway.'},
  {mi:1180,n:'The Corn Church',t:'post',pr:'church',d:'A congregation behind a palisade of sharpened fence posts. They trade, and they pray loudly.'},
- {mi:1460,n:'Omaha trading post',t:'post',pr:'outpost',d:'A truck-stop market run by an ex-cop named Bev. Steep prices. A bite means a bullet.'},
+ {mi:1460,n:'Omaha trading post',t:'post',pr:'outpost',chk:2,d:'A truck-stop market run by an ex-cop named Bev. Steep prices. A bite means a bullet.'},
  {mi:1760,n:'FEMA Camp 9',t:'ruin',pr:'fema',loc:'street',rich:1,d:'An overrun quarantine camp. Army trucks, supply tents, and the dead in hazmat suits.'},
  {mi:1990,n:'Denver quarantine wall',t:'block',pr:'wall',th:3,d:'The army walled off the city, then abandoned it. The dead pile up against the gates.'},
  {mi:2060,n:'Eisenhower Tunnel',t:'pass',pr:'tunnel',d:''},
@@ -410,8 +423,8 @@ const ITEMS=[
  {k:'meds',n:'Meds',u:'treats a wound or sickness',q:1,p:15},
  {k:'parts',n:'Parts',u:'repairs and flats',q:1,p:12}];
 const VEH={
- car:{n:'Station wagon',s:'the car',ic:'car',go:'Keep driving',en:1,cp:0,vs:.18,cap:{fuel:30},
-  pace:[{n:'Creep',mph:35,hrs:8,mpg:24,md:.7,en:.6,hd:0,d:'35 mph · quiet, saves fuel'},{n:'Steady',mph:50,hrs:9,mpg:20,md:1,en:1,hd:0,d:'50 mph · the usual risks'},{n:'Floor it',mph:65,hrs:11,mpg:15,md:1.4,en:1.15,hd:0,d:'65 mph · burns fuel, crashes'}]},
+ car:{n:'Station wagon',s:'the car',ic:'car',go:'Keep driving',en:1,cp:0,vs:.25,
+  pace:[{n:'Creep',mph:30,hrs:8,mpg:28,md:.7,en:.6,hd:0,d:'30 mph · 28 mpg · quiet, but slow'},{n:'Steady',mph:36,hrs:9,mpg:22,md:1,en:1,hd:0,d:'36 mph · 22 mpg · the usual risks'},{n:'Floor it',mph:52,hrs:11,mpg:15,md:1.4,en:1.15,hd:0,d:'52 mph · 15 mpg · crashes, nerves'}]},
  bike:{n:'Bicycles',s:'the bikes',ic:'bike',go:'Keep riding',en:1.25,cp:.4,vs:.42,cap:{fuel:5,food:40,ammo:120,meds:8,parts:4},
   pace:[{n:'Easy',mph:8,hrs:9,md:.85,en:.8,hd:.05,d:'8 mph · saves your legs'},{n:'Steady',mph:11,hrs:9,md:1,en:1,hd:.2,d:'11 mph'},{n:'Push hard',mph:14,hrs:10,md:1.3,en:1.1,hd:.6,d:'14 mph · exhausting'}]},
  foot:{n:'On foot',s:'your feet',ic:'boot',go:'Keep walking',en:1.45,cp:.8,vs:.75,cap:{fuel:5,food:25,ammo:80,meds:6,parts:2},
@@ -426,16 +439,26 @@ const SKINS=[['#f1c7a5','#d6a585'],['#e2b08a','#c48f6a'],['#c68a5e','#a56d45'],[
 const HAIRC=['#1a1414','#3b2414','#6b4226','#a87a4a','#8a8a8a','#c9c2b8','#7a2c22'];
 const SHIRTS=['#4a5a3a','#3b4a6b','#7a2c22','#5a4a3a','#3f6f6a','#2f2f2f','#6b5a3a','#5a3a5a'];
 const RATE={adult:.5,dog:.25};
+// Everyone you can bring. You (the lead) and the dog always come; pick up to three of these.
+const ROSTER=[
+ {n:'Nadia',role:'medic',b:'ER nurse. Steady hands.',look:{sk:'#a8693f',sd:'#8a5330',hc:'#1a1414',h:'bun',sh:'#3f6f6a',ac:['bandage']}},
+ {n:'Gus',role:'mech',b:'Ran a body shop in Quincy.',look:{sk:'#c68a5e',sd:'#a56d45',hc:'#8a8a8a',h:'bald',sh:'#3b4a6b',ac:['beard','glasses','cap']}},
+ {n:'Jun',role:'scav',b:'Bike courier. Knows every back door.',look:{sk:'#f1c7a5',sd:'#d6a585',hc:'#1a1414',h:'long',sh:'#7a2c22',ac:['beanie','bandana']}},
+ {n:'Dez',role:'fighter',b:'National Guard. Doesn\'t talk about it.',look:{sk:'#7a4a2a',sd:'#5e361e',hc:'#1a1414',h:'buzz',sh:'#2f2f2f',ac:['scar']}},
+ {n:'Priya',role:'medic',b:'Vet student. Good with the dog.',look:{sk:'#c68a5e',sd:'#a56d45',hc:'#1a1414',h:'long',sh:'#5a3a5a',ac:['glasses']}},
+ {n:'Hank',role:'mech',b:'Long-haul trucker. Fixes anything.',look:{sk:'#f1c7a5',sd:'#d6a585',hc:'#a87a4a',h:'short',sh:'#6b5a3a',ac:['beard','cap']}},
+ {n:'Wren',role:'scav',b:'Climbed buildings for fun. Still does.',look:{sk:'#e2b08a',sd:'#c48f6a',hc:'#7a2c22',h:'curly',sh:'#4a5a3a',ac:['hood']}},
+ {n:'Odell',role:'fighter',b:'Retired cop. Still a good shot.',look:{sk:'#5a3520',sd:'#45281a',hc:'#8a8a8a',h:'bald',sh:'#3b4a6b',ac:['beard']}}];
+const BASE={fuel:20,food:10,ammo:20,meds:1,parts:1};
 
 let S0={uid:1};
 function mk(n,r,role,look){return{id:S0.uid++,n,r,role,look,hp:100,md:75,sk:null,bt:0,bit:0,warned:0,hid:0,st:0,out:null,why:'',oi:''}}
+const fromRoster=i=>{const r=ROSTER[i],p=mk(r.n,'adult',r.role,JSON.parse(JSON.stringify(r.look)));p.ri=i;return p};
 function fresh(){S0={uid:1};const f=[
  mk('Ray','adult','lead',{sk:'#e2b08a',sd:'#c48f6a',hc:'#3b2414',h:'short',sh:'#4a5a3a',ac:['beard','scar']}),
- mk('Nadia','adult','medic',{sk:'#a8693f',sd:'#8a5330',hc:'#1a1414',h:'bun',sh:'#3f6f6a',ac:['bandage']}),
- mk('Gus','adult','mech',{sk:'#c68a5e',sd:'#a56d45',hc:'#8a8a8a',h:'bald',sh:'#3b4a6b',ac:['beard','glasses','cap']}),
- mk('Jun','adult','scav',{sk:'#f1c7a5',sd:'#d6a585',hc:'#1a1414',h:'long',sh:'#7a2c22',ac:['beanie','bandana']}),
+ fromRoster(0),fromRoster(1),fromRoster(2),
  mk('Ghost','dog','dog',null)];
- return{screen:'title',mode:'title',bg:0,veh:'car',mi:0,t:7,fuel:16,food:10,ammo:20,meds:1,parts:1,scrap:0,car:100,pace:1,meal:0,driven:0,night:0,wx:'clear',wxT:4,next:0,low:0,kills:0,log:[],fam:f,uid:6}}
+ return{screen:'title',mode:'title',bg:0,veh:'car',mi:0,t:7,...BASE,scrap:0,car:100,pace:1,meal:0,driven:0,night:0,wx:'clear',wxT:4,next:0,low:0,kills:0,log:[],fam:f,pick:[0,1,2],uid:S0.uid}}
 let S=fresh(),acc=0,vis=0,acts=[],stepper=null,sc=null,curB='ruins';
 function genSurv(){S0.uid=Math.max(S0.uid,S.uid);const sk=pick(SKINS),n=pick(NAMES.filter(x=>!S.fam.some(p=>p.n===x)))||'Stranger';const p=mk(n,'adult',pick(['medic','mech','scav','fighter']),{sk:sk[0],sd:sk[1],hc:pick(HAIRC),h:pick(['short','long','bun','curly','bald','buzz']),sh:pick(SHIRTS),ac:[pick(['beard','glasses','cap','beanie','bandana','hood','']),pick(['scar','bandage','',''])].filter(Boolean)});S.uid=S0.uid;p.md=55;p.hp=RI(55,90);return p}
 
@@ -460,7 +483,7 @@ const isCar=()=>S.veh==='car';
 const WT={food:1,ammo:.1,meds:.5,parts:2.5,fuel:1.5,scrap:.1},TANK=16,NAMEK={food:'Food',ammo:'Ammo',meds:'Meds',parts:'Parts',fuel:'Fuel',scrap:'Scrap'},UNITK={food:'rations',ammo:'rounds',meds:'',parts:'',fuel:'gal',scrap:''};
 const capW=()=>{const H=Math.max(1,humans().length);return isCar()?120:S.veh==='bike'?11*H:8*H};
 function loadW(o=S){let w=0;for(const k in WT){let v=o[k]||0;if(k==='fuel'&&isCar())v=Math.max(0,v-TANK);w+=v*WT[k]}return Math.round(w*10)/10}
-const fuelMax=()=>isCar()?30:99;
+const fuelMax=()=>isCar()?40:99;
 const add=(k,a)=>{if(k==='fuel'){const b=Math.max(0,Math.min(a,fuelMax()-S.fuel));S.fuel+=b;return b}S[k]+=a;return a};
 const addFuel=g=>add('fuel',g);
 const heavy=()=>loadW()>capW()+.01;
@@ -495,14 +518,20 @@ function clash(th,who){
  const H=humans();if(!H.length)return'';
  const need=Math.round(th*6*(has('fighter')?.7:1)),used=Math.min(S.ammo,need);S.ammo-=used;const cover=need?used/need:1;
  let hits=Math.max(0,Math.round(th*R(.45,1.35)-cover*th*.85-(has('fighter')?.7:0)-(has('dog')?.4:0)-(H.length-2)*.25+V().cp));
- const out=[];
+ // one line per person, however many times they were hit ("Ray was hurt three times."), never a long list of repeats
+ const hit=new Map(),note=(v,k)=>{const o=hit.get(v)||{};o[k]=(o[k]||0)+1;hit.set(v,o)};
  for(let i=0;i<hits;i++){const v=pick(alive().filter(p=>p.r!=='dog'||P(.3)));if(!v)break;const r=Math.random();
-  if(r<.1+th*.035){kill(v,who==='raiders'?'Shot by raiders':'Killed by the dead');out.push(`${N(v)} was killed.`)}
-  else if(r<.45&&who!=='raiders'){bite(v);out.push(v.out?`${N(v)} was killed.`:v.r==='dog'?`${N(v)} was hurt.`:`${N(v)} was <b>bitten</b>.`)}
-  else{wound(v);out.push(`${N(v)} was hurt.`)}}
+  if(r<.1+th*.035){kill(v,who==='raiders'?'Shot by raiders':'Killed by the dead');note(v,'dead')}
+  else if(r<.45&&who!=='raiders'){bite(v);note(v,v.out?'dead':v.r==='dog'?'hurt':'bitten')}
+  else{wound(v);note(v,'hurt')}}
  if(who!=='raiders')S.kills+=RI(th,th*3);
- if(out.length)hurtFx();
+ if(hit.size)hurtFx();
+ const out=[...hit].map(([v,o])=>o.dead?`${N(v)} was killed.`:`${N(v)} was ${[o.bitten&&'<b>bitten</b>',o.hurt&&'hurt'+times(o.hurt)].filter(Boolean).join(' and ')}.`);
  return `${used?`Used ${used} rounds${cover<1?', the last of it':''}.`:'No ammo. You fight with whatever is in reach.'} ${out.length?out.join(' '):'Nobody got hurt.'}`}
+const times=n=>n<2?'':n===2?' twice':` ${['','','','three','four','five','six','seven','eight','nine'][n]||n} times`;
+// "Ray, Ray, Gus" -> "Ray ×2, Gus"
+const tally=names=>{const c=new Map();names.forEach(n=>c.set(n,(c.get(n)||0)+1));return[...c].map(([n,k])=>k>1?`${n} ×${k}`:n).join(', ')};
+const lc1=s=>s?s[0].toLowerCase()+s.slice(1):s;
 
 /* ================= action vignettes & death screen ================= */
 const vg=$('vg');let vaBusy=0;
@@ -515,10 +544,11 @@ function playVA(c,done){if(reduced()){done();return}const t=VA[c.i]||'pop';vaBus
  if((t==='slide'||t==='hop')&&S.screen==='trip')vis=Math.max(vis,isCar()?10:S.veh==='bike'?5:2.5);
  setTimeout(()=>{vg.className='';vg.innerHTML='';sheet.classList.remove('leaving');vaBusy=0;done()},950)}
 const deathQ=[];let deathOn=0;
+function clearDeaths(){deathQ.length=0;deathOn=0;const el=$('death');el.hidden=true;el.onclick=null;el.innerHTML=''}
 const LAST={human:['"Keep going. Don\'t stop for me."','"Tell them I made it this far."','"I\'m not scared. Just tired."','"Don\'t let me come back."','"Get to the boats."','"It\'s okay. It\'s okay."'],put:['"Do it. Before I change."','"Make it quick."','"Thank you."'],dog:['Good dog. The best dog.','He never stopped protecting you.']};
 const causeOf=w=>/put down/i.test(w)?'put':/shot|raider/i.test(w)?'shot':/starv|exhaust|died of/i.test(w)?'sick':'dead';
 function queueDeath(p,turned){deathQ.push({p,turned,day:dayN(),mi:Math.round(S.mi)});if(!deathOn)setTimeout(showDeath,turned?200:450)}
-function showDeath(){const d=deathQ.shift();if(!d){deathOn=0;return}deathOn=1;const p=d.p,el=$('death');
+function showDeath(){if(S.screen==='title'){deathQ.length=0;deathOn=0;return}const d=deathQ.shift();if(!d){deathOn=0;return}deathOn=1;const p=d.p,el=$('death');
  const q=p.r==='dog'?pick(LAST.dog):/put down/i.test(p.why)?pick(LAST.put):d.turned?'':pick(LAST.human);
  const ph=d.turned?null:renderStill(p,causeOf(p.why));
  el.className=(d.turned?'turn':'')+(ph?' put':'');el.innerHTML=`<div class="dw"><svg class="ecg" viewBox="0 0 300 60" aria-hidden="true"><path d="M0 30h40l6-14 8 30 7-36 6 20h36l6-14 8 30 7-36 6 20h30l5-8 6 14 5-6h120"/></svg>${ph?`<figure class="still"><div class="sf"><img src="${ph.src}" alt="${esc(p.n)}${p.r==='dog'?'':"'s body"}, lying where ${p.r==='dog'?'they':'it'} fell"></div><figcaption>${esc(ph.label)} · Day ${d.day}</figcaption></figure>`:`<div class="dp">${portrait(Object.assign({},p,{out:null,bt:d.turned?1:0,sk:null,md:20}))}</div>`}<div class="dn">${esc(p.n.toUpperCase())}</div><div class="dc">${esc(p.why)} · Day ${d.day} · mile ${d.mi.toLocaleString()}</div>${q?`<div class="dq">${esc(q)}</div>`:''}<div class="dtap">Tap to continue</div></div>`;
@@ -610,13 +640,18 @@ const shown=()=>alive().concat(S.fam.filter(p=>p.out).reverse()).slice(0,5);
 const card=p=>`<div class="cd${p.out?' out':''}${p.bt&&!p.out?' bit':''}" data-id="${p.id}"${p.out?'':' role="button" tabindex="0"'}><div class="pf">${portrait(p)}<span class="rb">${I(ROLEI[p.role])}</span>${p.out?`<span class="badge">${I(p.oi||'skull')}</span>`:p.bt?`<span class="badge">${I('bio')}</span>`:p.sk?`<span class="badge">${I(p.sk.n==='a deep wound'?'drop':'sick')}</span>`:''}</div><div class="cb"><div class="nm">${esc(p.n)}</div>${p.out?`<div class="os">${esc(p.out)}</div>`:`<div class="br h${p.hp<30?' lo':''}"><i style="width:${p.hp}%"></i></div><div class="br m${p.md<25?' lo':''}"><i style="width:${p.md}%"></i></div>`}</div></div>`;
 const famBox=()=>S.screen==='trip'?'':`<div class="fam">${S.fam.slice().sort((a,b)=>(!!a.out)-(!!b.out)).slice(0,10).map(card).join('')}</div><div class="key"><span style="background:var(--hp)"></span>Health<span style="background:var(--sn)"></span>Sanity</div>`;
 const LAND=()=>innerWidth>innerHeight&&innerWidth>=640;
-function chrome(){const t=S.screen==='trip',dl=!sheet.hidden&&sheet.classList.contains('dlg');hudEl.hidden=!t;strip.hidden=!t||S.mode==='scav';nextEl.hidden=!t||S.mode==='scav'||(dl&&!LAND());$('mb').disabled=S.mode!=='drive'}
+function chrome(){const t=S.screen==='trip',dl=!sheet.hidden&&sheet.classList.contains('dlg');hudEl.hidden=!t;strip.hidden=!t||S.mode==='scav';nextEl.hidden=!t||S.mode==='scav'||(dl&&!LAND());paceEl.hidden=!t||S.mode!=='drive';$('mb').disabled=S.mode!=='drive';placeHud()}
+// the stop sign, pace chip and road messages sit just under the HUD, however many rows its stats wrap to
+function placeHud(){if(hudEl.hidden)return;const b=hudEl.getBoundingClientRect().bottom;if(b>0)document.documentElement.style.setProperty('--hb',Math.round(b)+'px')}
 function ui(html,ch=[],mini){ch=ch.filter(Boolean);acts=ch;stepper=null;
- sheet.innerHTML=html+(ch.length?`<div class="ch${ch.length>3?' g2':''}">${ch.map((c,i)=>`<button class="b${c.k?' '+c.k:''}" data-i="${i}"${c.off?' disabled':''}>${c.i?I(c.i):''}<span>${c.t}${c.s?`<small>${c.s}</small>`:''}</span></button>`).join('')}</div>`:'');
+ sheet.innerHTML=html+(ch.length?`<div class="ch${ch.length>3?' g2':''}${ch.some(c=>c.pf)?' pk':''}">${ch.map((c,i)=>`<button class="b${c.k?' '+c.k:''}" data-i="${i}"${c.off?' disabled':''}${c.on!=null?` aria-pressed="${!!c.on}"`:''}>${c.pf?`<span class="pfi">${portrait(c.pf)}</span>`:c.i?I(c.i):''}<span>${c.t}${c.on?' <b class="ck">✓</b>':''}${c.s?`<small>${c.s}</small>`:''}</span></button>`).join('')}</div>`:'');
  clearToast();sheet.hidden=false;sheet.classList.toggle('mini',!!mini);sheet.classList.toggle('dlg',S.screen==='trip'&&!mini);scrim.hidden=!!mini;sheet.scrollTop=0;chrome();if(S.screen==='trip'&&!mini)refresh();measure()}
 function closeSheet(){sheet.hidden=true;scrim.hidden=true;chrome()}
 sheet.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||vaBusy)return;if(b.dataset.i!=null){const c=acts[+b.dataset.i];if(!c)return;if(S.screen==='trip'&&c.i&&c.fn!==go&&(S.mode==='event'||c.va)&&!/^Back/.test(c.t))playVA(c,c.fn);else c.fn()}else if(stepper&&b.dataset.k)stepper(b.dataset.k,+b.dataset.v)});
 $('mb').addEventListener('click',()=>{if(S.mode==='drive')menu()});
+// pace and rations can be changed on the move from the chips under the HUD
+$('pcb').addEventListener('click',()=>{if(S.mode!=='drive')return;S.pace=(S.pace+1)%3;paceEl.classList.remove('hint');const pc=PC();hk='';hud();clearToast();toast(`Pace: <b>${pc.n}</b>. ${pc.d}.`);checkpoint()});
+$('rtb').addEventListener('click',()=>{if(S.mode!=='drive')return;S.meal=(S.meal+1)%3;hk='';hud();clearToast();toast(`<b>${MEAL[S.meal].n}</b>. ${MEAL[S.meal].d}.`);checkpoint()});
 const cardTap=e=>{const c=e.target.closest('.cd');if(!c||(e.type==='keydown'&&e.key!=='Enter'))return;if(S.mode!=='drive'&&S.mode!=='menu')return;const p=S.fam.find(q=>q.id==c.dataset.id);if(p&&!p.out)personSheet(p,()=>menu())};$('cards').addEventListener('click',cardTap);$('cards').addEventListener('keydown',cardTap);
 const ev=(title,html,ch,a)=>{S.mode='event';ui(`<div class="art">${a?art(a):''}<h2>${title}</h2></div>${html}`,ch)};
 const res=(html,back=go,label)=>{S.mode='event';ui(`<div class="tick">${html}</div>${famBox()}`,[{t:label||V().go,k:'y',i:V().ic,fn:back}])};
@@ -625,24 +660,63 @@ function refresh(){
  $('cards').innerHTML=shown().map(card).join('');
  const n=nextStop();$('nxn').textContent=n.n;$('nxm').textContent=`${Math.max(0,Math.round(n.mi-S.mi)).toLocaleString()} miles`;
  const left=DEADLINE-S.t;
+ updSign();
  $('route').innerHTML=`<div>Day ${dayN()} · ${Math.round(TOTAL-S.mi).toLocaleString()} mi to Coronado</div><div class="trk">${STOPS.map((s,i)=>`<i class="${i<S.next?'on':''}" style="left:${s.mi/TOTAL*100}%"></i>`).join('')}<span class="car" style="left:${S.mi/TOTAL*100}%">${I(V().ic)}</span><span class="home">${I('gate')}</span></div><div class="rs">${V().n}${isCar()?` ${Math.round(S.car)}%`:''} · pack ${Math.round(loadW())}/${capW()} · Last ship ${left>0?`in ${Math.floor(left/24)}d ${Math.floor(left%24)}h`:'has sailed'}</div>`;
  buildParty()}
 
 /* ================= screens ================= */
-const ARCX='<a class="arcx" href="../../">← Exit to arcade</a>';
-function titleScreen(){S.mode='title';
- ui(`<div class="logo">Dead<em>Miles</em></div><div class="tag">3,150 miles to the last safe zone</div><div class="fams">${S.fam.map(portrait).join('')}</div><p>Boston is gone. A looping radio broadcast says the <b>Coronado Safe Zone</b> in San Diego is taking survivors until the evacuation ships leave at <b>noon on Day 14</b>.</p><p>You have a plated-up station wagon, three strangers, a dog, and not nearly enough of anything. Lose the car and you'll be on bikes, or on foot.</p><p class="sm">Fuel, food and bullets are scarce. Bites are a death sentence. People will die.</p>`,[{t:'Get in the car',k:'y',i:'car',fn:bgPick}]);sheet.insertAdjacentHTML('beforeend',ARCX)}
-function bgPick(){S.mode='setup';ui(`<div class="art">${art('people')}<h2>Who were you before?</h2></div><p class="sm">Sets your starting gear and your score multiplier.</p>`,BG.map((b,i)=>({t:`${b.n} · ${b.scrap} scrap`,s:`${b.d} Score ×${b.mult}`,i:b.i,fn:()=>{S.bg=i;S.scrap=b.scrap;for(const k in b.give)S[k]+=b.give[k];names()}})))}
-function names(){ui(`<div class="art">${art('car')}<h2>Who's in the car?</h2></div>${S.fam.map((p,i)=>`<div class="nmr"><div class="pf">${portrait(p)}</div><label for="n${i}">${ROLEN[p.role]}${i===0&&BG[S.bg].role?' · '+ROLEN[BG[S.bg].role]:''} · <span style="font-weight:500">${ROLED[p.role]}</span><input type="text" id="n${i}" maxlength="10" value="${esc(p.n)}" autocomplete="off"></label></div>`).join('')}`,
- [{t:'Hit the black market',k:'y',i:'trade',fn:()=>{S.fam.forEach((p,i)=>{const v=$('n'+i).value.trim();if(v)p.n=v.slice(0,10)});shop('Boston harbor black market',1,{fuel:2,food:8,ammo:5,meds:3,parts:4},depart,1)}},{t:'Back',fn:bgPick}])}
-function depart(){S.screen='trip';log(`${dateStr()}, 7:00 AM. Boston burns in the mirror. ${TOTAL.toLocaleString()} miles to Coronado.`);go();toast(S.log[0])}
+/* ================= saving, best score, leaving ================= */
+// The run is checkpointed to browser storage at calm moments (driving, the Stop menu). A reload resumes from the
+// last checkpoint, at the Stop menu. Finishing or resetting the run clears it.
+const SAVE='deadmiles.run.v1',BESTK='deadmiles.best.v1',STOPK=['rec','stock','cs','passed'];
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+function checkpoint(){if(S.screen!=='trip')return;S.uid=Math.max(S.uid||0,S0.uid);S.stops=STOPS.map(st=>{const o={};STOPK.forEach(k=>{if(st[k]!==undefined)o[k]=st[k]});return o});store.set(SAVE,S)}
+const saved=()=>{const d=store.get(SAVE);return d&&d.screen==='trip'&&Array.isArray(d.fam)&&d.fam.length?d:null};
+function resetStops(){STOPS.forEach(st=>STOPK.forEach(k=>delete st[k]))}
+function resume(d,msg){killPack();clearProps();clearDeaths();resetStops();S=Object.assign(fresh(),d);
+ S0.uid=Math.max(S.uid||0,...S.fam.map(p=>p.id+1));S.uid=S0.uid;(d.stops||[]).forEach((o,i)=>{if(STOPS[i])Object.assign(STOPS[i],o)});
+ S.screen='trip';curB=biome();hk='';buildParty();menu(msg)}
+function exitArcade(){
+ // a real link click, so the arcade (which watches for clicks on links back to "/") can close the game layer;
+ // played on its own, the click just navigates to the arcade
+ const a=document.createElement('a');a.href='../../';a.hidden=true;document.body.append(a);a.click();a.remove();
+ setTimeout(()=>{try{location.href='../../'}catch(e){}},500)}
+const exitBtn=()=>({t:'Exit to arcade',s:S.screen==='trip'?'Your run is saved':'',i:'exit',k:'x',fn:S.screen==='trip'?confirmExit:exitArcade});
+function confirmExit(){S.mode='menu';ui(`<div class="art">${art('gate')}<h2>Leave for the arcade?</h2></div><p>Your run is saved at mile ${Math.round(S.mi).toLocaleString()}, ${dateStr()}. Come back to Dead Miles and pick it up from the title screen.</p>`,[
+ {t:'Exit to arcade',s:'Save and leave',k:'y',i:'exit',fn:()=>{checkpoint();exitArcade()}},{t:'Back',fn:()=>menu()}])}
+function confirmReset(back){S.mode=S.screen==='trip'?'menu':'title';ui(`<div class="art">${art('skull')}<h2>Reset this run?</h2></div><p>This throws away the saved run${S.screen==='trip'?` at mile ${Math.round(S.mi).toLocaleString()}`:''} and starts over from Boston. It can't be undone.</p>`,[
+ {t:'Reset and start over',k:'y',i:'grave',fn:()=>{store.del(SAVE);restart()}},{t:'Back',fn:back}])}
+// score: miles and kills count even if you don't make it; arriving adds the survivors, what's left and the days to spare
+function scoreOf(won){const A=alive(),mult=BG[S.bg].mult,miles=Math.round(S.mi),kills=S.kills*5;
+ const fam=won?A.reduce((s,p)=>s+(p.r==='dog'?500:1000)+Math.round(p.hp*3+p.md*2),0):0,sup=won?Math.round(S.fuel*5+S.food*2+S.ammo+S.meds*20+S.parts*15+S.scrap):0,early=won?Math.max(0,Math.floor((DEADLINE-S.t)/24))*200:0,gate=won?2000:0;
+ const rows=[['Miles traveled',miles],[`Dead put down (${S.kills})`,kills]];if(won)rows.push(['Reached Coronado',gate],['Survivors',fam],['Supplies left',sup],['Days to spare',early]);
+ return{rows,mult,score:Math.round((miles+kills+fam+sup+early+gate)*mult)}}
+function scoreBox(won){const sc0=scoreOf(won),best=store.get(BESTK),nb=!best||sc0.score>best.score;if(nb)store.set(BESTK,{score:sc0.score,won:!!won,mi:Math.round(S.mi),day:dayN()});
+ return`${sc0.rows.map(r=>`<div class="row"><span class="grow">${r[0]}</span><b>${r[1].toLocaleString()}</b></div>`).join('')}<div class="row"><span class="grow">${BG[S.bg].n} multiplier</span><b>×${sc0.mult}</b></div><div class="row tot"><span class="grow">Score</span><b>${sc0.score.toLocaleString()}</b></div><div class="row"><span class="grow">Personal best</span><b class="${nb?'':'sm'}" style="${nb?'color:var(--tox)':''}">${nb?'New best!':best.score.toLocaleString()}</b></div>`}
+
+/* ================= screens ================= */
+function titleScreen(){S.mode='title';const sv=saved();
+ ui(`<div class="logo">Dead<em>Miles</em></div><div class="tag">3,150 miles to the last safe zone</div><div class="fams">${(sv?sv.fam.filter(p=>!p.out):S.fam).map(portrait).join('')}</div>${sv?`<div class="tick">Your run is saved: <b>${dateStr(sv.t)}</b>, mile ${Math.round(sv.mi).toLocaleString()} of ${TOTAL.toLocaleString()}. The last ship leaves at noon on Day 14.</div>`:`<p>Boston is gone. A looping radio broadcast says the <b>Coronado Safe Zone</b> in San Diego is taking survivors until the evacuation ships leave at <b>noon on Day 14</b>.</p><p>You have a plated-up station wagon, a dog, room for three more, and not nearly enough of anything. Lose the car and you'll be on bikes, or on foot.</p><p class="sm">Fuel, food and bullets are scarce. Bites are a death sentence. People will die.</p>`}${(()=>{const b=store.get(BESTK);return b?`<p class="sm">Personal best: <b>${b.score.toLocaleString()}</b>${b.won?' · made it to Coronado':` · mile ${b.mi.toLocaleString()}`}</p>`:''})()}`,
+  sv?[{t:'Continue the run',s:`${dateStr(sv.t)}, ${timeStr(sv.t)} · mile ${Math.round(sv.mi).toLocaleString()} · ${sv.fam.filter(p=>!p.out).length} alive`,k:'y',i:'car',fn:()=>resume(sv,'Back on the road where you left it.')},{t:'Start a new run',s:'Throws away the saved run',i:'grave',fn:()=>confirmReset(titleScreen)},exitBtn()]
+   :[{t:'Get in the car',k:'y',i:'car',fn:bgPick},exitBtn()])}
+function bgPick(){S.mode='setup';ui(`<div class="art">${art('people')}<h2>Who were you before?</h2></div><p class="sm">Sets your starting gear and your score multiplier.</p>`,BG.map((b,i)=>({t:`${b.n} · ${b.scrap} scrap`,s:`${b.d} Score ×${b.mult}`,i:b.i,fn:()=>{S.bg=i;S.scrap=b.scrap;for(const k in BASE)S[k]=BASE[k]+(b.give[k]||0);partyPick()}})).concat({t:'Back',fn:titleScreen}))}
+function partyPick(){S.mode='setup';const sel=S.pick,full=sel.length>=3;
+ ui(`<div class="art">${art('people')}<div><h2>Who's coming?</h2><div class="sm">You and the dog are in. Pick up to three more · <b>${sel.length} of 3</b></div></div></div><p class="sm">Every seat is another mouth to feed. Fewer people stretch the food, but a fight goes worse with nobody covering you.</p>`,
+  ROSTER.map((r,i)=>{const on=sel.includes(i);return{t:`${esc(r.n)} · ${ROLEN[r.role]}`,s:`${r.b} ${ROLED[r.role]}`,pf:{r:'adult',look:r.look,md:75},on,k:on?'on':'',off:!on&&full,fn:()=>{S.pick=on?sel.filter(x=>x!==i):sel.concat(i);const y=sheet.scrollTop;partyPick();sheet.scrollTop=y}}}).concat(
+  {t:sel.length?`Load up the wagon · ${sel.length+1} people and the dog`:'Pick at least one',k:'y',i:'car',off:!sel.length,fn:()=>{const lead=S.fam[0],dog=S.fam.find(p=>p.r==='dog');S0.uid=Math.max(S0.uid,...S.fam.map(p=>p.id+1));
+   S.fam=[lead,...S.pick.map(i=>S.fam.find(p=>p.ri===i)||fromRoster(i)),dog];S.uid=S0.uid;names()}},{t:'Back',fn:bgPick}))}
+function names(){S.mode='setup';ui(`<div class="art">${art('car')}<h2>Who's in the car?</h2></div><p class="sm">Rename anyone you like.</p>${S.fam.map((p,i)=>`<div class="nmr"><div class="pf">${portrait(p)}</div><label for="n${i}">${ROLEN[p.role]}${i===0&&BG[S.bg].role?' · '+ROLEN[BG[S.bg].role]:''} · <span style="font-weight:500">${ROLED[p.role]}</span><input type="text" id="n${i}" maxlength="10" value="${esc(p.n)}" autocomplete="off"></label></div>`).join('')}`,
+ [{t:'Hit the black market',k:'y',i:'trade',fn:()=>{saveNames();shop('Boston harbor black market',1,{fuel:4,food:8,ammo:5,meds:3,parts:4},depart,1)}},{t:'Back',fn:()=>{saveNames();partyPick()}}])}
+function saveNames(){S.fam.forEach((p,i)=>{const e=$('n'+i),v=e&&e.value.trim();if(v)p.n=v.slice(0,10)})}
+function depart(){S.screen='trip';log(`${dateStr()}, 7:00 AM. Boston burns in the mirror. ${TOTAL.toLocaleString()} miles to Coronado.`);go();toast(S.log[0]);
+ toast(`Tap the <b>pace</b> sign to change speed on the move. <b>Creep</b> stretches the fuel, <b>Floor it</b> buys days.`);paceEl.classList.add('hint')}
 function shop(title,mult,stock,back,start){
  const cart={};ITEMS.forEach(i=>cart[i.k]=0);
  const price=i=>Math.round(i.p*mult),total=()=>ITEMS.reduce((s,i)=>s+cart[i.k]*price(i),0);
  const cartO=()=>{const o={...S};ITEMS.forEach(i=>o[i.k]=S[i.k]+cart[i.k]*i.q);return o};
  const canAdd=i=>{if(cart[i.k]>=(stock[i.k]||0))return 0;if(i.k==='fuel'&&S.fuel+(cart.fuel+1)*5>fuelMax())return 0;cart[i.k]++;const ok=loadW(cartO())<=capW()+.01;cart[i.k]--;return ok};
  const draw=()=>{const tot=total();S.mode='shop';
-  ui(`<div class="art">${art('trade')}<div><h2>${esc(title)}</h2><div class="sm">You have <b>${S.scrap} scrap</b> · Cart <b>${tot}</b>${tot>S.scrap?' <span class="warn">Not enough</span>':''}</div></div></div>${start?`<p class="sm">Four people eat 8 rations a day on full rations. The wagon gets about 20 miles a gallon and holds 30 gallons with jerry cans. Nothing here will last.</p>`:!isCar()?`<p class="sm">${V().n}: you can only carry so much.</p>`:''}<div class="wbar"><i style="width:${Math.min(100,loadW(cartO())/capW()*100)}%;background:#c9a34a"></i></div><p class="sm">Carrying ${fmtN(loadW(cartO()))} / ${capW()} with this cart.</p>${ITEMS.map(i=>{const c=canAdd(i);return`<div class="row"><div class="th">${I(i.k)}</div><div class="grow"><b>${i.n}</b><small>${i.u} · ${price(i)} scrap · have ${i.k==='fuel'?Math.round(S.fuel)+' gal':S[i.k]}${(stock[i.k]||0)?(c?` · ${stock[i.k]} for sale`:' · <span class="warn">can\'t carry more</span>'):' · <span class="warn">none for sale</span>'}</small></div><div class="step"><button data-k="${i.k}" data-v="-1" aria-label="Less ${i.n}"${cart[i.k]?'':' disabled'}>−</button><b>${cart[i.k]*i.q}</b><button data-k="${i.k}" data-v="1" aria-label="More ${i.n}"${c?'':' disabled'}>+</button></div></div>`}).join('')}`,
+  ui(`<div class="art">${art('trade')}<div><h2>${esc(title)}</h2><div class="sm">You have <b>${S.scrap} scrap</b> · Cart <b>${tot}</b>${tot>S.scrap?' <span class="warn">Not enough</span>':''}</div></div></div>${start?`<p class="sm">${humans().length===1?'You eat':`${humans().length} people eat`} ${humans().length*2+1} rations a day on full rations, the dog included. Coronado is ${TOTAL.toLocaleString()} miles. The wagon holds 40 gallons with jerry cans and gets 22 miles a gallon at a steady pace: 28 if you creep, 15 if you floor it. Nothing here will last.</p>`:!isCar()?`<p class="sm">${V().n}: you can only carry so much.</p>`:''}<div class="wbar"><i style="width:${Math.min(100,loadW(cartO())/capW()*100)}%;background:#c9a34a"></i></div><p class="sm">Carrying ${fmtN(loadW(cartO()))} / ${capW()} with this cart.</p>${ITEMS.map(i=>{const c=canAdd(i);return`<div class="row"><div class="th">${I(i.k)}</div><div class="grow"><b>${i.n}</b><small>${i.u} · ${price(i)} scrap · have ${i.k==='fuel'?Math.round(S.fuel)+' gal':S[i.k]}${(stock[i.k]||0)?(c?` · ${stock[i.k]} for sale`:' · <span class="warn">can\'t carry more</span>'):' · <span class="warn">none for sale</span>'}</small></div><div class="step"><button data-k="${i.k}" data-v="-1" aria-label="Less ${i.n}"${cart[i.k]?'':' disabled'}>−</button><b>${cart[i.k]*i.q}</b><button data-k="${i.k}" data-v="1" aria-label="More ${i.n}"${c?'':' disabled'}>+</button></div></div>`}).join('')}`,
   [{t:`Trade ${tot} scrap`,k:'y',i:'trade',off:tot>S.scrap||!tot,fn:()=>{S.scrap-=tot;ITEMS.forEach(i=>{add(i.k,cart[i.k]*i.q);stock[i.k]=(stock[i.k]||0)-cart[i.k]});back()}},{t:start?'Leave with what you have':'Leave',fn:back}]);
   stepper=(k,v)=>{const it=ITEMS.find(i=>i.k===k);if(v>0){if(canAdd(it))cart[k]++}else cart[k]=Math.max(0,cart[k]-1);const sc0=sheet.scrollTop;draw();sheet.scrollTop=sc0}};
  draw()}
@@ -651,27 +725,29 @@ function go(){
  if(checkLosses())return;
  if(S.t>DEADLINE)return over('The last ship has sailed','You can see the gray hulls on the horizon, already too far to catch. The safe zone gates stay shut. Behind you, the dead keep coming.');
  if(heavy())return inventory(go,'Too much to carry',`On ${V().s} you can carry ${capW()}. Something has to stay behind.`);
- S.mode='drive';acc=0;closeSheet();refresh()}
+ S.mode='drive';acc=0;closeSheet();refresh();checkpoint()}
 function menu(msg){
  S.mode='menu';const n=nextStop(),sick=alive().filter(p=>p.sk),bit=alive().filter(p=>p.bt),pc=PC();
  ui(`<div class="art">${art(V().ic)}<div><h2>Stopped · mile ${Math.round(S.mi).toLocaleString()}</h2><div class="sm">${dateStr()}, ${timeStr()} · ${BN[biome()]} · ${V().n}</div></div></div>${msg?`<div class="tick">${msg}</div>`:''}${famBox()}`,[
   {t:V().go,s:`${n.n} in ${Math.round(n.mi-S.mi)} mi`,k:'y',i:V().ic,fn:go},
   {t:`Pace: ${pc.n}`,s:pc.d,i:'map',fn:()=>{S.pace=(S.pace+1)%3;menu()}},
   {t:MEAL[S.meal].n,s:`${MEAL[S.meal].d} · ${S.food} left`,i:'food',fn:()=>{S.meal=(S.meal+1)%3;menu()}},
-  {t:'Scavenge nearby',s:`Fight for supplies · 1 hour${dark()?' · worse at night':''}`,i:'pack',fn:()=>scav(()=>menu(),0)},
+  {t:'Scavenge nearby',s:`Fight for supplies · 1 hour${dark()?' · worse at night':''}`,i:'pack',fn:()=>scav(()=>menu(),0,null,null,()=>menu())},
   {t:'Tend to the group',s:`${S.meds} meds · ${sick.length?sick.length+' sick or hurt':alive().filter(p=>p.hp<60||p.md<50).length+' need care'}`,i:'heart',fn:groupMenu},
   isCar()&&{va:1,t:'Repair the car',s:`1 part · ${has('mech')?'+35%':'+22%'} · car ${Math.round(S.car)}%`,i:'parts',off:!S.parts||S.car>=99,fn:()=>{S.parts--;S.car=Math.min(100,S.car+(has('mech')?35:22));pass(1);menu('Patched up. The engine sounds less like it is dying.')}},
   bit.length&&{t:'Deal with the bitten',s:bit.map(p=>esc(p.n)).join(', '),i:'bio',fn:()=>bitMenu(bit)},
   {t:'Make camp for the night',s:isCar()?'Barricade or sleep in the car':'Barricade or sleep rough',i:'fire',fn:()=>nightStop(1)},
   isCar()&&{t:'Abandon the car',s:'Go on foot · carry what you can',i:'boot',fn:abandon},
   {t:'Your pack',s:`${fmtN(loadW())} / ${capW()} · drop or sort`,i:'pack',fn:()=>inventory(()=>menu(),'Your pack')},
-  {t:'Supplies & journal',s:`${S.parts} parts · ${S.kills} dead put down`,i:'log',fn:supplies}]);sheet.insertAdjacentHTML('beforeend',ARCX)}
+  {t:'Supplies & journal',s:`${S.parts} part${S.parts===1?'':'s'} · ${S.kills} dead put down`,i:'log',fn:supplies},
+  exitBtn(),
+  {t:'Reset run',s:'Start over from Boston',i:'grave',k:'x',fn:()=>confirmReset(()=>menu())}]);checkpoint()}
 function abandon(){ev('Abandon the car?',`<p>On foot you're slow, exposed and can only carry what fits in your packs: ${8*humans().length} weight for the group, and you have ${loadW()} now, plus the fuel in the tank. But you don't need fuel.</p>`,[
  {t:'Leave it',s:'Start walking',k:'y',i:'boot',fn:()=>{const l=switchVeh('foot');res(`You take what you can carry and leave the wagon on the shoulder.${l}`)}},
  {t:'Back',fn:()=>menu()}],'boot')}
 function condOf(p){const c=[];if(p.bt)c.push(p.bit>12?'<b class="warn">Bitten</b> · a day, maybe less':'<b class="warn">Bitten</b> · not long now');if(p.sk)c.push(`Has ${p.sk.n}`);if(p.hp<30)c.push('Badly hurt');else if(p.hp<60)c.push('Hurting');if(p.md<25)c.push('About to break');else if(p.md<50)c.push('Shaken');if(p.st)c.push('Cracked once already');return c.length?c.join(' · '):'Holding up'}
 function groupMenu(){S.mode='menu';ui(`<div class="art">${art('heart')}<h2>Tend to the group</h2></div><p class="sm">${S.meds} meds · ${S.food} food. Tap someone to see what they need.</p>`,alive().map(p=>({t:esc(p.n),s:`Health ${Math.round(p.hp)} · Sanity ${Math.round(p.md)} · ${condOf(p).replace(/<[^>]+>/g,'')}`,i:ROLEI[p.role],fn:()=>personSheet(p,groupMenu)})).concat({t:'Back',fn:()=>menu()}))}
-function personSheet(p,back=menu,msg){if(p.out)return back();S.mode='menu';const dog=p.r==='dog',now=S.t,talked=p.tk&&now-p.tk<10,heal=has('medic')?35:22;
+function personSheet(p,back=menu,msg){if(p.out)return back();S.mode='menu';checkpoint();const dog=p.r==='dog',now=S.t,talked=p.tk&&now-p.tk<10,heal=has('medic')?35:22;
  const bar=(v,c)=>`<div class="br ${c}${v<30?' lo':''}" style="height:9px"><i style="width:${v}%"></i></div>`;
  ui(`<div class="art"><div class="th pt" style="width:72px;height:72px">${portrait(p)}</div><div><h2>${esc(p.n)}</h2><div class="sm">${ROLEN[p.role]} · ${ROLED[p.role]}</div></div></div>${msg?`<div class="tick">${msg}</div>`:''}
   <div class="row"><span class="grow">Health</span><b>${Math.round(p.hp)}</b></div>${bar(p.hp,'h')}<div class="row"><span class="grow">Sanity</span><b>${Math.round(p.md)}</b></div>${bar(p.md,'m')}<p class="sm mt">${condOf(p)}</p>`,[
@@ -688,12 +764,15 @@ function bitMenu(list){ui(`<div class="art">${art('bio')}<h2>The bitten</h2></di
 function supplies(){
  const rows=[['pack','Carrying',`${fmtN(loadW())} / ${capW()}`],['fuel','Fuel',`${fmtN(S.fuel)} gal`],['food','Food',`${S.food} rations`],['ammo','Ammo',`${S.ammo} rounds`],['meds','Meds',`${S.meds}`],['parts','Parts',`${S.parts}`],['scrap','Scrap',S.scrap],[V().ic,'Travel',V().n+(isCar()?` · ${Math.round(S.car)}%`:'')],['zombie','Dead put down',S.kills],[BG[S.bg].i,'You were',BG[S.bg].n]];
  ui(`<div class="art">${art('log')}<h2>Supplies</h2></div>${rows.map(r=>`<div class="row"><div class="th">${I(r[0])}</div><span class="grow">${r[1]}</span><b>${r[2]}</b></div>`).join('')}<h2 class="mt">The group</h2>${S.fam.map(p=>`<div class="row"><div class="th pt">${portrait(p)}</div><span class="grow"><b>${esc(p.n)}</b><small>${ROLEN[p.role]} · ${ROLED[p.role]}</small></span><span style="text-align:right">${p.out?esc(p.why):`Health ${Math.round(p.hp)} · Sanity ${Math.round(p.md)}${p.bt?'<small class="warn">Bitten</small>':''}${p.sk?`<small>Has ${p.sk.n}</small>`:''}${p.st?`<small>Cracking</small>`:''}`}</span></div>`).join('')}<h2 class="mt">Journal</h2><ul class="log">${S.log.slice(0,14).map(s=>`<li>${s}</li>`).join('')}</ul>`,[{t:'Back',k:'y',fn:()=>menu()}])}
-function nightStop(m){
- if(m===0)spawnProp('shack');const car=isCar();
- ev('Night is coming',`<p>${dateStr()}, ${timeStr()}. ${car?'Headlights carry for miles out here, and they come to the light.':'Out here the dark is total, and you can hear them moving in it.'}</p>${famBox()}`,[
+function nightStop(m,spent){
+ if(m===0)spawnProp('shack');const car=isCar(),late=hr()>=17||hr()<5;
+ // stopping because the day's driving hours are used up, in daylight, isn't "night is coming"
+ const title=spent&&!late?'You\'re spent for the day':late?'Night is coming':'Make camp',
+  body=spent&&!late?`${PC().hrs} hours on the road at ${PC().n.toLowerCase()} pace. Eyes are burning and hands are shaking, and tired people make mistakes out here. Find somewhere to stop before dark.`:late?(car?'Headlights carry for miles out here, and they come to the light.':'Out here the dark is total, and you can hear them moving in it.'):'Stop here and get some sleep before you go on.';
+ ev(title,`<p>${dateStr()}, ${timeStr()}. ${body}</p>${famBox()}`,[
   {t:'Barricade a building',s:'2 scrap of boards and nails · safer',k:'y',i:'barricade',off:S.scrap<2,fn:()=>sleep(0,2)},
   {t:car?'Sleep in the car':'Sleep rough',s:car?'Free · cramped, cold, exposed':'Free · on the ground, in the open',i:car?'car':'tree',fn:()=>sleep(1,0)},
-  !m&&{t:car?'Drive through the night':'Keep moving in the dark',s:car?'Gain time · crashes, hordes, nerves':'Gain time · they find you in the dark',i:'moon',fn:()=>{S.night=1;log(car?'Driving blind through the dark. Nobody is sleeping anyway.':'Moving in the dark, single file, one flashlight.');go()}},
+  !m&&{t:car?(spent&&!late?'Keep driving into the night':'Drive through the night'):'Keep moving in the dark',s:car?'Gain time · crashes, hordes, nerves':'Gain time · they find you in the dark',i:'moon',fn:()=>{S.night=1;log(car?'Driving blind through the dark. Nobody is sleeping anyway.':'Moving in the dark, single file, one flashlight.');go()}},
   m===1&&{t:'Back',fn:()=>menu()}],'moon')}
 function sleep(k,c){
  S.scrap-=c;let h=(31-hr())%24;if(h<6)h=6;pass(h,0);const car=isCar();let m,atk=[.15,car?.3:.42,0][k]*(has('dog')?.6:1);
@@ -706,8 +785,10 @@ function sleep(k,c){
 /* ================= travel ================= */
 function driveHour(){
  const pc=PC(),car=isCar(),wf=S.wx==='snow'?.7:S.wx==='dust'?.8:S.wx==='clear'?1:.9,mph=pc.mph*wf*(car&&S.car<30?.85:1);
- if(car)S.fuel=Math.max(0,S.fuel-mph/(pc.mpg*(S.car<40?.85:1)));
- const b0=biome();S.mi=Math.min(TOTAL,S.mi+mph);S.driven++;
+ // never drive past the next stop: messages logged this hour (and the fuel burned) use the real mileage
+ const st0=STOPS[S.next],mi1=Math.min(TOTAL,S.mi+mph,st0?st0.mi:TOTAL),gone_=mi1-S.mi;
+ if(car)S.fuel=Math.max(0,S.fuel-gone_/(pc.mpg*(S.car<40?.85:1)));
+ const b0=biome();S.mi=mi1;S.driven++;
  if(car)S.car=Math.max(0,S.car-(.2+S.pace*.12)*(S.wx==='clear'?1:1.4));
  tick(1,true);
  const b1=biome();if(b1!==b0)log(BMSG[b1]);
@@ -720,16 +801,16 @@ function driveHour(){
  if(car&&S.car<=0)return dead();
  if(checkLosses())return;
  if(S.t>DEADLINE)return go();
- if(car&&S.fuel<3&&!S.low)return lowFuel();
+ if(car&&S.fuel<4&&!S.low)return lowFuel();
  if(S.night){
   if(hr()>=7&&hr()<12){S.night=0;S.driven=0;all(p=>{dM(p,-10);dH(p,-5)});log('Gray dawn after a night on the move. Everyone looks half dead.')}
   else if(car&&P(S.pace===2?.07:.04))return crash(1);
   else if(!car&&P(.09))return ambush();
- }else if(S.driven>=pc.hrs||hr()>=20||hr()<5)return nightStop(0);
+ }else if(S.driven>=pc.hrs||hr()>=20||hr()<5)return nightStop(0,S.driven>=pc.hrs);
  if(!pack&&P(.12*V().en*(S.night?1.5:1)))spawnPack();
  if(!pack&&P((.13+(car&&S.car<40?.04:0))*pc.en*V().en*(S.night?1.6:1)))return randomEvent();
  if(car&&S.pace===2&&P(.025))return crash(0);
- refresh()}
+ refresh();checkpoint()}
 function weather(){const b=biome(),r=Math.random();
  const w=b==='ruins'?(r<.25?'rain':r<.45?'ash':'clear'):b==='plains'?(r<.15?'rain':r<.3?'ash':'clear'):b==='mountain'?(r<.5?'snow':'clear'):b==='desert'?(r<.25?'dust':'clear'):(r<.15?'rain':r<.25?'ash':'clear');
  if(w!==S.wx){S.wx=w;log({rain:'Cold rain, coming down hard.',ash:'Ash is falling from a sky the color of a bruise.',snow:'Snow. Beautiful, if you forget everything else.',dust:'A dust storm swallows the road.',clear:'The sky clears. You can see them coming now, at least.'}[w])}S.wxT=RI(3,8)}
@@ -762,39 +843,47 @@ function snap(p){p.st++;
  if(p.r==='dog'){gone(p,'Ran off','Ran off into the night','paw');all(q=>dM(q,-12));return ev(`${esc(p.n)} ran off`,`<p>${N(p)} bolts into the dark and doesn't come back when you call.</p>`,[{t:'Keep going',k:'y',i:V().ic,fn:go}],'paw')}
  const f=Math.round(S.food*.25),a=Math.round(S.ammo*.25);S.food-=f;S.ammo-=a;gone(p,'Walked off','Walked off into the dark','people');all(q=>dM(q,-12));
  ev(`${esc(p.n)} is gone`,`<p>Sometime in the night ${N(p)} walked off with a bag of food and a box of shells. ${f} rations and ${a} rounds. Nobody blames them, exactly.</p>${famBox()}`,[{t:'Keep going',k:'y',i:V().ic,fn:go}],'people')}
-function epitaph(){const d=S.fam.filter(p=>p.out);return d.length?`<div class="epi"><b>Left on the road</b>${d.map(p=>`${esc(p.n)} · ${esc(p.why.toLowerCase())}`).join('<br>')}</div>`:''}
-function over(title,text){S.screen='end';S.mode='over';
- ui(`<div class="art">${art('skull')}<h2 style="font-size:28px">${title}</h2></div><p>${text}</p>${epitaph()}<p class="sm">Made it ${Math.round(S.mi).toLocaleString()} of ${TOTAL.toLocaleString()} miles. ${dateStr()}, ${timeStr()}. ${S.kills} of the dead put down.</p>`,[{t:'Try again',k:'y',i:'car',fn:restart}]);sheet.insertAdjacentHTML('beforeend',ARCX)}
-function win(){S.screen='end';S.mode='win';spawnProp('safezone');
- const A=alive(),fam=A.reduce((s,p)=>s+(p.r==='dog'?500:1000)+Math.round(p.hp*3+p.md*2),0),sup=Math.round(S.fuel*5+S.food*2+S.ammo+S.meds*20+S.parts*15+S.scrap);
- const early=Math.max(0,Math.floor((DEADLINE-S.t)/24))*200,mult=BG[S.bg].mult,score=Math.round((fam+sup+early)*mult);
- ui(`<div class="art">${art('gate')}<h2 style="font-size:28px">The gates open</h2></div><p>${dateStr()}, ${timeStr()}. You arrive ${{car:'in the wagon',bike:'on bicycles',foot:'on foot, barely standing'}[S.veh]}. Floodlights, rifles, a long look at every arm and neck. Then the gates of the Coronado Safe Zone grind open.</p><p>${A.length===S.fam.length?'Somehow, everyone made it.':`${A.map(N).join(', ')} walk through. The rest are somewhere back on the road.`}</p>${famBox()}${epitaph()}${[['Survivors',fam],['Supplies left',sup],['Days to spare',early],[`${BG[S.bg].n} multiplier`,'×'+mult]].map(r=>`<div class="row"><span class="grow">${r[0]}</span><b>${r[1].toLocaleString()}</b></div>`).join('')}<div class="row tot"><span class="grow">Score</span><b>${score.toLocaleString()}</b></div>`,[{t:'Go back out there',k:'y',i:'car',fn:restart}]);sheet.insertAdjacentHTML('beforeend',ARCX)}
-function restart(){killPack();STOPS.forEach(s=>{delete s.rec;delete s.stock;delete s.cs});S=fresh();clearProps();titleScreen();buildParty()}
+function epitaph(){const d=S.fam.filter(p=>p.out);return d.length?`<div class="epi"><b>Left on the road</b>${d.map(p=>`${esc(p.n)} · ${esc(lc1(p.why))}`).join('<br>')}</div>`:''}
+function over(title,text){S.screen='end';S.mode='over';store.del(SAVE);
+ ui(`<div class="art">${art('skull')}<h2 style="font-size:28px">${title}</h2></div><p>${text}</p>${epitaph()}<p class="sm">Made it ${Math.round(S.mi).toLocaleString()} of ${TOTAL.toLocaleString()} miles. ${dateStr()}, ${timeStr()}.</p>${scoreBox(0)}`,[{t:'Try again',k:'y',i:'car',fn:restart},exitBtn()])}
+function win(){S.screen='end';S.mode='win';spawnProp('safezone');store.del(SAVE);const A=alive();
+ ui(`<div class="art">${art('gate')}<h2 style="font-size:28px">The gates open</h2></div><p>${dateStr()}, ${timeStr()}. You arrive ${{car:'in the wagon',bike:'on bicycles',foot:'on foot, barely standing'}[S.veh]}. Floodlights, rifles, a long look at every arm and neck. Then the gates of the Coronado Safe Zone grind open.</p><p>${A.length===S.fam.length?'Somehow, everyone made it.':`${A.map(N).join(', ')} walk through. The rest are somewhere back on the road.`}</p>${famBox()}${epitaph()}${scoreBox(1)}`,[{t:'Go back out there',k:'y',i:'car',fn:restart},exitBtn()])}
+function restart(){killPack();resetStops();clearDeaths();clearToast();S=fresh();clearProps();titleScreen();buildParty()}
 
 /* ================= stops ================= */
 function arrive(st){killPack();log(`Reached ${st.n}.`);spawnProp(st.pr);
  if(st.t==='block')return block(st);if(st.t==='pass')return tunnel(st);if(st.t==='raid')return raid(st);if(st.t==='ruin')return ruin(st);return post(st)}
 function post(st){
+ if(st.chk&&!st.passed)return gateCheck(st);
  if(st.rec===undefined)st.rec=seats()&&P(.5)?genSurv():null;
- if(st.stock===undefined)st.stock={fuel:RI(0,4),food:RI(2,6),ammo:RI(1,4),meds:RI(0,2),parts:RI(0,3)};
+ if(st.stock===undefined)st.stock={fuel:RI(2,6),food:RI(2,6),ammo:RI(1,4),meds:RI(0,2),parts:RI(0,3)};
  if(st.cs===undefined)st.cs=P(.45)?RI(130,190):0;
  const bk=humans().length*14;
  ev(st.n,`<p>${st.d}</p>${famBox()}`,[
   {t:V().go,k:'y',i:V().ic,fn:go},
   {t:'Trade',s:`${S.scrap} scrap · prices ×${PM[biome()]}`,i:'trade',fn:()=>shop(`${st.n} market`,PM[biome()],st.stock,()=>post(st))},
   {t:'Bunk for the night',s:'8 scrap · safe walls, real sleep',i:'tower',off:S.scrap<8,fn:()=>{S.scrap-=8;sleep(2,0)}},
-  {t:'Scavenge the outskirts',s:'Fight for supplies · 1 hour',i:'pack',fn:()=>scav(()=>post(st),0)},
+  {t:'Scavenge the outskirts',s:`Fight for supplies · 1 hour${st.chk?' · checked again at the gate':''}`,i:'pack',fn:()=>scav(()=>{st.passed=0;post(st)},0,null,null,()=>post(st))},
   !isCar()&&st.cs&&{t:'Buy a beater car',s:`${st.cs} scrap · rusted, half a tank`,i:'car',off:S.scrap<st.cs,fn:()=>{S.scrap-=st.cs;st.cs=0;switchVeh('car');S.car=RI(40,60);S.fuel=Math.max(S.fuel,RI(5,9));post(st)}},
   S.veh==='foot'&&{t:'Buy bicycles',s:`${bk} scrap for ${humans().length}`,i:'bike',off:S.scrap<bk,fn:()=>{S.scrap-=bk;switchVeh('bike');post(st)}},
-  st.rec&&seats()&&{t:`Talk to ${esc(st.rec.n)}`,s:'A survivor wants to come along',i:'people',fn:()=>recruit(st.rec,()=>{st.rec=null;post(st)},P(.2))}],'tower')}
-function recruit(np,back,hidden){
- ev(`${esc(np.n)} wants to come`,`<div class="row"><div class="th pt">${portrait(np)}</div><span class="grow"><b>${esc(np.n)}</b><small>${ROLEN[np.role]} · ${ROLED[np.role]}</small></span></div><p>"I can pull my weight. I just can't be out here alone anymore." They swear they aren't bitten.</p>`,[
+  st.rec&&seats()&&{t:`Talk to ${esc(st.rec.n)}`,s:st.chk?'A survivor the guards have cleared':'A survivor wants to come along',i:'people',fn:()=>recruit(st.rec,()=>{st.rec=null;post(st)},st.chk?0:P(.2),st.chk)}],'tower')}
+// Fort Albany and Omaha check everyone for bites, hidden ones too. The bitten don't get in.
+function gateCheck(st){const B=humans().filter(p=>p.bt||p.hid>0);
+ if(!B.length){st.passed=1;return post(st)}
+ const hid=B.filter(p=>!p.bt);hid.forEach(p=>{p.hid=0;p.bt=1;p.bit=RI(8,14);p.warned=0;p.secret=1});
+ const who=B.map(N).join(' and '),one=B.length===1;
+ ev(`${esc(st.n)} gate`,`<p>Floodlights, masks, rifles. The guards make everyone strip to the waist and turn in a slow circle. They find the bite${one?'':'s'} on ${who}.${hid.length?` ${hid.map(N).join(' and ')} had been hiding ${hid.length>1?'theirs':'it'}.`:''}</p><p>${st.chk===2?'"Bev\'s rule," the guard says. "A bite means a bullet. Hand them over or get back in your car."':'"The bitten don\'t come in. Not ever. Your call what happens next."'}</p>`,[
+  {t:one?`Hand ${esc(B[0].n)} over`:'Hand them over',s:'The guards end it at the gate · then you can come in',k:'y',i:'grave',fn:()=>{B.forEach(p=>kill(p,`Put down at the ${st.n} gate`));st.passed=1;res(`The guards walk ${who} behind the wall. ${one?'One shot':'Shots'}, flat and final. Then the gate opens for the rest of you.`,()=>post(st),'Go inside')}},
+  {t:'Leave together',s:'No trade, no beds · back on the road',i:V().ic,fn:()=>{all(p=>dM(p,-4));res(`You back away from the gate with ${who}. The rifles follow you all the way to the road.`)}}],'bio')}
+function recruit(np,back,hidden,cleared){
+ ev(`${esc(np.n)} wants to come`,`<div class="row"><div class="th pt">${portrait(np)}</div><span class="grow"><b>${esc(np.n)}</b><small>${ROLEN[np.role]} · ${ROLED[np.role]}</small></span></div><p>"I can pull my weight. I just can't be out here alone anymore." ${cleared?'The guards checked them at the gate like everyone else. No bites.':'They swear they aren\'t bitten.'}</p>`,[
   seats()&&{t:'Take them',s:'Another mouth to feed',k:'y',i:'people',fn:()=>{if(hidden)np.hid=RI(4,14);S.fam.push(np);log(`${N(np)} joined the group.`);buildParty();back()}},
   {t:'Turn them away',i:V().ic,fn:()=>{all(p=>dM(p,-3));back()}}],'people')}
+const backMsg=()=>isCar()?'Back at the wagon, you load up what you found and count heads.':'You shoulder what you found and count heads.';
 function ruin(st){ev(st.n,`<p>${st.d}</p>`,[
- {t:'Scavenge it',s:`Fight for supplies · 1 hour · ${st.rich?'rich pickings, lots of them':'good pickings'}`,k:'y',i:'pack',fn:()=>scav(()=>stopMenu(st,'You get out. Nobody looks back.'),st.rich?2:1,st.loc)},
+ {t:'Scavenge it',s:`Fight for supplies · 1 hour · ${st.rich?'rich pickings, lots of them':'good pickings'}`,k:'y',i:'pack',fn:()=>scav(()=>stopMenu(st,backMsg()),st.rich?2:1,st.loc,null,()=>ruin(st))},
  {t:V().go,i:V().ic,fn:go}],'skull')}
-function stopMenu(st,msg){ev(st.n,`<div class="tick">${msg}</div>${famBox()}`,[{t:V().go,k:'y',i:V().ic,fn:go},{t:'Scavenge',s:'Fight for supplies · 1 hour',i:'pack',fn:()=>scav(()=>stopMenu(st,'Back on the road.'),1,st.t==='block'?'street':null)},{t:'Make camp',i:'fire',fn:()=>nightStop(2)}],'map')}
+function stopMenu(st,msg){ev(st.n,`<div class="tick">${msg}</div>${famBox()}`,[{t:V().go,k:'y',i:V().ic,fn:go},{t:'Scavenge',s:'Fight for supplies · 1 hour',i:'pack',fn:()=>scav(()=>stopMenu(st,backMsg()),1,st.t==='block'?'street':null,null,()=>stopMenu(st,msg))},{t:'Make camp',i:'fire',fn:()=>nightStop(2)}],'map')}
 function block(st){const th=st.th,f=RI(4,7),car=isCar();
  ev(st.n,`<p>${st.d}</p>`,[
   car&&{t:'Push through the wrecks',s:'Heavy damage · might get stuck',k:'y',i:'car',fn:()=>{S.car=Math.max(0,S.car-RI(15,30));pass(.5);if(P(.3))stopMenu(st,'You wedge between a bus and a tanker. They come from everywhere. '+clash(th));else stopMenu(st,'Metal shrieks on both sides. You punch through.')}},
@@ -815,10 +904,10 @@ function raid(st){const car=isCar(),tf=car?6:0,tfood=10;
   {t:'Fight',s:'They have more guns than you',i:'cross',fn:()=>{let m=clash(4,'raiders');if(humans().length){const l=RI(20,45),am=RI(10,30);S.scrap+=l;add('ammo',am);m+=` You strip their camp: ${l} scrap, ${am} rounds.`}stopMenu(st,m)}},
   {t:'Wait for dark and sneak past',s:'Lose hours · 50/50',k:'y',i:'moon',fn:()=>{pass(Math.max(1,(22-hr()+24)%24),1.2);if(P(car?.5:.6))stopMenu(st,car?'Lights off, engine idling, you roll past their camp at walking speed. Nobody wakes up.':'You creep past their fires close enough to smell the meat. Nobody wakes up.');else stopMenu(st,'A flashlight swings your way. "THERE!" '+clash(4,'raiders'))}}],'raider')}
 function lowFuel(){ev('Running on fumes',`<p>${S.fuel.toFixed(1)} gallons left. Abandoned cars line the shoulder. Some of them still have gas. Some of them still have people.</p>`,[
- {t:'Siphon from the wrecks',s:'1.5 hours',k:'y',i:'fuel',fn:()=>{pass(1.5);if(P(.65)){const g=addFuel(RI(3,7));res(`${g} gallons. Your mouth tastes like gasoline for the rest of the day.`)}else res('You open the wrong door. '+clash(RI(1,2)))}},
+ {t:'Siphon from the wrecks',s:'2 hours',k:'y',i:'fuel',fn:()=>{pass(2);if(P(.7)){const g=addFuel(RI(5,10));res(`${g} gallons. Your mouth tastes like gasoline for the rest of the day.`)}else res('You open the wrong door. '+clash(RI(1,2)))}},
  {t:'Keep going',s:'Pray',i:'car',fn:()=>{S.low=1;go()}}],'fuel')}
 function noFuel(){ev('Out of fuel','<p>The engine coughs and dies. The silence is the worst part.</p>',[
- {t:'Search for fuel on foot',s:'3 hours · dangerous',k:'y',i:'fuel',fn:()=>{pass(3,1.4);let m='';if(P(.5))m=clash(2)+' ';if(humans().length&&P(.6)){const g=addFuel(RI(4,8));S.low=0;m+=`You come back with ${g} gallons.`}else m+='You come back with nothing.';res(m,go,'Back to the car')}},
+ {t:'Search for fuel on foot',s:'3 hours · dangerous',k:'y',i:'fuel',fn:()=>{pass(3,1.4);let m='';if(P(.5))m=clash(2)+' ';if(humans().length&&P(.65)){const g=addFuel(RI(6,11));S.low=0;m+=`You come back with ${g} gallons.`}else m+='You come back with nothing.';res(m,go,'Back to the car')}},
  {t:'Leave the car and walk',s:'Carry what you can',i:'boot',fn:()=>{const l=switchVeh('foot');res(`You shoulder your packs and start walking west.${l}`)}}],'fuel')}
 function dead(){
  const o=[S.parts>=2&&{t:'Rebuild it with 2 parts',s:'6 hours of noise',k:'y',i:'parts',fn:()=>{S.parts-=2;S.car=has('mech')?50:35;pass(6,1.3);res('Bolts, wire and prayer. '+(P(.4)?'The noise draws them. '+clash(2):'It starts on the ninth try.'))}},
@@ -908,7 +997,7 @@ function stranger(){ev('Someone waving',`<p>A lone figure by the road, waving bo
   else{const g=add('food',RI(5,12));res(`An old man with a farm truck full of canned peaches. He gives you ${g} cans and refuses anything in return. "Pay it forward," he says, like that still means something.`)}}},
  {t:'Keep going',i:V().ic,fn:()=>{all(p=>dM(p,-4));res('They keep waving until they are gone.')}}],'people')}
 function abandoned(){if(!isCar())return findCar();ev('Abandoned car','<p>A minivan on the shoulder, doors closed, windows fogged from the inside.</p>',[
- {t:'Siphon the tank',s:'1 hour',k:'y',i:'fuel',fn:()=>{pass(1);if(P(.65)){const g=addFuel(RI(2,6));res(`${g} gallons.`)}else res("Something in the back seat was still buckled in. It wasn't dead. "+clash(1))}},
+ {t:'Siphon the tank',s:'1 hour',k:'y',i:'fuel',fn:()=>{pass(1);if(P(.65)){const g=addFuel(RI(4,9));res(`${g} gallons.`)}else res("Something in the back seat was still buckled in. It wasn't dead. "+clash(1))}},
  {t:'Search inside',s:'30 minutes',i:'pack',fn:()=>{pass(.5);if(P(.35))res('The windows were fogged for a reason. '+clash(1));else{const k=pick(['food','ammo','meds','scrap']),a=add(k,{food:RI(3,6),ammo:RI(6,15),meds:1,scrap:RI(5,12)}[k]);res(`You find ${a} ${k}.`)}}},
  {t:'Leave it',i:'car',fn:go}],'wreck')}
 function dysentery(){const v=anyH();sicken(v,'dysentery');ev(`${esc(v.n)} has dysentery`,`<p>Bad water from a roadside creek. ${N(v)} can't keep anything down, and you can't stop every ten minutes out here.</p>`,[
@@ -940,8 +1029,11 @@ function caravan(){const TR=[['food',8,'ammo',20],['ammo',15,'meds',1],['scrap',
  const o=TR.filter(x=>S[x[0]]>=x[1]&&(isCar()||(x[0]!=='fuel'&&x[2]!=='fuel')));if(!o.length)return radio();const[g,gq,w,wq]=pick(o);
  ev('Survivor caravan',`<p>Three trucks, armed and wary. They want to trade.</p><div class="row"><div class="th">${I(w)}</div><span class="grow">You get <b>${wq} ${w}</b></span></div><div class="row"><div class="th">${I(g)}</div><span class="grow">You give <b>${gq} ${g}</b></span></div>`,[
   {t:'Deal',k:'y',i:'trade',fn:()=>{S[g]-=gq;const got=add(w,wq);res(`Nobody lowers their guns, but the trade is honest.${got<wq?' You can\'t carry all of it.':''}`)}},{t:'No thanks',i:V().ic,fn:go}],'trade')}
-function station(){ev('Dead gas station','<p>A gas station with the windows smashed in. The pumps are dry, but the store might not be.</p>',[
- {t:'Scavenge the store',s:'Fight for supplies · 1 hour',k:'y',i:'pack',fn:()=>scav(go,1,'building')},{t:V().go,i:V().ic,fn:go}],'fuel')}
+// fuel costs time: hand-pumping the underground tank is slow and loud, the store is a fight
+function station(){const car=isCar();ev('Dead gas station',`<p>A gas station with the windows smashed in. The pumps have no power, but there could still be gas in the underground tank${car?', and you have a hand pump and hose':''}. The store might not be empty either.</p>`,[
+ {t:'Scavenge the store',s:'Fight for supplies · 1 hour',k:car?'':'y',i:'pack',fn:()=>scav(go,1,'building',null,station)},
+ car&&{t:'Hand-pump the tank',s:`3 hours · ${S.fuel.toFixed(0)}/${fuelMax()} gal · the noise carries`,k:'y',i:'fuel',off:S.fuel>=fuelMax()-1,fn:()=>{pass(3,1.2);let m='';if(P(.35))m='The squeal of the pump brings them out of the field. '+clash(RI(1,2))+' ';if(humans().length){if(P(.8)){const g=addFuel(RI(9,18));m+=`Three hours of cranking: ${g} gallons of stale gas.`}else m+='The tank is bone dry. Three hours for nothing.'}res(m)}},
+ {t:V().go,i:V().ic,fn:go}],'fuel')}
 function infect(){const v=pick(alive().filter(p=>p.sk&&p.sk.n==='a deep wound'&&p.r!=='dog'));v.sk={n:'a fever',r:.55,d:3};
  ev('Infection',`<p>${N(v)}'s wound has gone hot and red. The fever is coming fast.</p>`,[
   S.meds&&{t:'Use meds',s:`${S.meds} left`,k:'y',i:'meds',fn:()=>{S.meds--;v.sk=null;res(`${N(v)} gets the last clean bandages and a handful of pills.`)}},
@@ -970,27 +1062,41 @@ const EV=[
  [()=>biome()==='plains'?0:1.2,()=>1,storm],
  [1.3,()=>1,caravan],
  [2.6,()=>biome()!=='mountain'||P(.5),fork],
- [1.6,()=>!dark(),station],
+ [()=>isCar()?2.4:1.6,()=>!dark(),station],
  [2.5,()=>alive().some(p=>p.sk&&p.sk.n==='a deep wound'&&p.r!=='dog'),infect]];
 
 /* ================= scavenging (logic) ================= */
 const LNAME={building:'Abandoned store',street:'Dead street',forest:'The woods',road:'Dead on the road'},LICON={building:'house',street:'street',forest:'tree',road:'zombie'};
 function pickLoc(){return pick({ruins:['building','street','forest'],plains:['building','street','forest'],mountain:['forest','forest','building'],desert:['street','building'],coast:['street','building']}[biome()])}
-function scav(back,rich,loc,opt){loc=loc||pickLoc();S.mode='scav';startScav(loc,rich,back,opt);
+// the role perks that matter in the fight belong to whoever goes in (the lead also has the background's role)
+const roleOf=(p,role)=>!!p&&(p.role===role||(p===S.fam[0]&&BG[S.bg].role===role));
+// pick who goes in; everything that happens in the fight happens to them. cancel (if given) backs out.
+function scav(back,rich,loc,opt,cancel){const H=humans();if(!H.length)return back();
+ if(H.length===1)return scavGo(H[0],back,rich,loc,opt);S.mode='pick';
+ ui(`<div class="art">${art('pack')}<div><h2>Who goes in?</h2><div class="sm">${opt?'Someone has to clear the road.':'One of you searches; the rest keep the engine running.'} Every bite, claw and scare in there lands on them alone.</div></div></div>`,
+  H.map(p=>{const perk=[roleOf(p,'fighter')&&'Shots hit twice as hard',roleOf(p,'scav')&&'Finds an extra stash',p.hp<40&&'<span class="warn">Slow, badly hurt</span>',p.bt&&'<span class="warn">Bitten</span>',p.md<30&&'<span class="warn">Close to breaking</span>'].filter(Boolean);
+   return{t:`${esc(p.n)} · ${ROLEN[p.role]}`,s:`Health ${Math.round(p.hp)} · Sanity ${Math.round(p.md)}${perk.length?' · '+perk.join(' · '):''}`,pf:p,fn:()=>scavGo(p,back,rich,loc,opt)}}).concat(cancel?{t:'Back',fn:cancel}:null))}
+function scavGo(who,back,rich,loc,opt){loc=loc||pickLoc();S.mode='scav';startScav(loc,rich,back,opt,who);
  ui(`<div class="tick" id="sk" style="margin:0">&nbsp;</div>`,[{t:'Run for it',k:'y',fn:()=>endScav(1)}],1);tcSync()}
 function endScav(fled){if(!sc)return;const s=sc;sc=null;tcSync();
  if(fled)s.zs.forEach(z=>{if(z.st==='walk'&&Math.hypot(z.x-s.p.x,z.z-s.p.z)<4.5&&P(.5))s.grabs++});
  clearScav(s);
+ // clearing the whole area buys time to search it properly
+ const sweep=s.cleared&&!fled;if(sweep){if(isCar())s.got.fuel+=RI(3,6);else s.got.food+=RI(2,4);s.got.scrap+=RI(6,12)}
  const g=s.got,got=[];['food','ammo','scrap','meds','parts','fuel'].forEach(k=>{if(g[k]){const a=add(k,g[k]);if(a)got.push([k,a])}});S.kills+=s.kills;pass(1);
- const ov=heavy(),bit=[],claw=[];for(let i=0;i<s.grabs;i++){const v=anyH();if(!v)break;if(P(.55)){bite(v);bit.push(N(v))}else{wound(v);claw.push(N(v))}}
- const hurt=bit.length+claw.length,t=Math.round(s.el),op=s.caches.filter(c=>c.open).length;
+ // damage and stress land on the one who went in
+ const v=s.who&&!s.who.out?s.who:null,h0=v?v.hp:0,m0=v?v.md:0;let bitN=0,clawN=0;
+ if(v){for(let i=0;i<s.grabs&&!v.out;i++){if(!v.bt&&P(.3)){bite(v);bitN++}else{dH(v,-13);if(!v.sk)sicken(v,'a deep wound');clawN++}}
+  dM(v,-4-s.grabs*6+(sweep&&!s.grabs?6:0)-(fled?4:0))}
+ const hurt=bitN+clawN,t=Math.round(s.el),op=s.caches.filter(c=>c.open).length;
  const r=(k,v,c)=>`<dt>${k}</dt><dd${c?` class="${c}"`:''}>${v}</dd>`;
- let rows=r('Area',LNAME[s.loc]||'Unknown')+r('Time',`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`)+r('Kills',s.kills)+(s.shots?r('Shots',s.shots):'')+(s.caches.length?r('Stashes',`${op}/${s.caches.length}`):'')+r('Hits taken',s.grabs,s.grabs?'bad':'');
+ let rows=r('Area',LNAME[s.loc]||'Unknown','wide')+r('Time',`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`)+r('Kills',s.kills)+(s.shots?r('Shots',s.shots):'')+(s.caches.length?r('Stashes',`${op}/${s.caches.length}`):'')+(s.drop?r('Off the dead',`${s.drop} rounds`):'')+(sweep?r('Swept','Yes','good'):'')+r('Hits taken',s.grabs,s.grabs?'bad':'');
  let loot=got.length?got.map(([k,a])=>r(k==='fuel'?'Fuel (gal)':k[0].toUpperCase()+k.slice(1),`+${a}`,'good')).join(''):r('Loot','None','dim');
- if(ov)loot+=r('Pack','Overloaded','bad');
- const hr=(bit.length?r('Bitten',bit.join(', '),'bad'):'')+(claw.length?r('Clawed',claw.join(', '),'bad'):'');
- const score=`<div class="score"><dl>${rows}</dl><dl>${loot}</dl>${hr?`<dl>${hr}</dl>`:''}</div>`;
- S.mode='event';ui(`<div class="art">${art(hurt?'bio':'pack')}<h2>${hurt?'Not everyone came back clean':s.cleared?'Area cleared':fled?'You ran for it':'You got out'}</h2></div>${score}${hurt?famBox():''}`,[{t:ov?'Sort your pack':'Go',k:'y',i:ov?'pack':V().ic,fn:ov?()=>inventory(s.back,'Too much to carry',scavMsg(got,s.kills)):s.back}])}
+ if(heavy())loot+=r('Pack','Overloaded','bad');
+ const dh=v?Math.round(v.hp-h0):0,dm=v?Math.round(v.md-m0):0;
+ const who=v?r('Went in',esc(v.n))+(bitN?r('Bitten','Yes','bad'):'')+(clawN?r('Clawed',clawN>1?`×${clawN}`:'Once','bad'):'')+r('Health',`${dh>0?'+':''}${dh}`,dh<0?'bad':'dim')+r('Sanity',`${dm>0?'+':''}${dm}`,dm<0?'bad':dm>0?'good':'dim'):'';
+ const score=`<div class="score"><dl>${rows}</dl><dl>${loot}</dl>${who?`<dl>${who}</dl>`:''}</div>`;
+ const heavyNow=heavy();S.mode='event';ui(`<div class="art">${art(bitN?'bio':'pack')}<h2>${bitN?`${esc(v.n)} came back bitten`:hurt?`${esc(v.n)} came back hurt`:s.cleared?'Area cleared':fled?'You ran for it':'You got out'}</h2></div>${score}${hurt?famBox():''}`,[{t:heavyNow?'Sort your pack':'Go',k:'y',i:heavyNow?'pack':V().ic,fn:heavyNow?()=>inventory(s.back,'Too much to carry',scavMsg(got,s.kills)):s.back}])}
 function scavMsg(got,k){let m=got.length?`You got out with ${got.map(([n,a])=>`${a} ${n==='fuel'?'gallons':n}`).join(', ')}.`:'You got out with nothing.';if(k)m+=` Put down ${k}.`;return m+' It\'s more than you can carry.'}
 /* ================= 3D: shared ================= */
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
@@ -1256,7 +1362,7 @@ function swingPose(k){let i=0;while(i<SWK.length-2&&k>SWK[i+1][0])i++;const a=SW
 let plr=null,scLand=false,scSx=0,scSy=0;const keys={};
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
 function mixHexN(c,t){const col=new THREE.Color(c);col.offsetHSL(0,0,t);return col.getHex()}
-function makePlayer(){const lead=humans()[0],look=lead?lead.look:{sk:'#e2b08a',hc:'#3b2414',h:'short',sh:'#4a5a3a',ac:[]};
+function makePlayer(who){const lead=who||humans()[0],look=lead?lead.look:{sk:'#e2b08a',hc:'#3b2414',h:'short',sh:'#4a5a3a',ac:[]};
  const f=person(look,false);const gun=G();bx(.6,.09,.09,0x222222,.3,0,0,gun);bx(.12,.16,.08,0x3a2a1a,.05,-.08,0,gun);gun.position.set(.12,-.62,0);gun.rotation.z=-Math.PI/2;f.aR.add(gun);
  // bat: grip at the hand, barrel out along local +x; bat.rotation.z tilts it within the arm's swing plane
  const bat=G();[[.05,.05,.04,0x2a2a2a,-.1],[.032,.032,.34,0x2a2a2a,.07],[.045,.032,.3,0xb08a58,.39],[.07,.045,.42,0xb08a58,.75],[.073,.073,.12,0x5a1a14,.84]].forEach(([rt,rb,h,c,x])=>{cy(rt,rb,h,7,c,x,0,0,bat).rotation.z=-Math.PI/2});
@@ -1264,15 +1370,15 @@ function makePlayer(){const lead=humans()[0],look=lead?lead.look:{sk:'#e2b08a',h
  const smear=new THREE.Mesh(smearG,new THREE.MeshBasicMaterial({color:0xf4ead8,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));smear.position.y=1.15;smear.visible=false;f.g.add(smear);
  const ring=new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({color:0xe04a2f,transparent:true,opacity:.6,depthWrite:false}));ring.position.y=.03;f.g.add(ring);
  f.gun=gun;f.bat=bat;f.smear=smear;f.name=lead?lead.n:'You';f.a=0;return f}
-function startScav(loc,rich,back,opt){
+function startScav(loc,rich,back,opt,who){
  Object.entries(LG).forEach(([k,g])=>g.visible=k===loc);const night=dark(),A=ARENA[loc];
  let bg=LBG[loc];if(loc==='road'){bg=night?0x0e100e:new THREE.Color(SKYH[biome()]).multiplyScalar(.5).getHex();roadGround.material.color.setHex(GROUND[biome()]).multiplyScalar(.75)}
  SC.background.setHex(bg);SC.fog.color.setHex(bg);SC.fog.near=16;SC.fog.far=40;
  scHemi.intensity=night?.25:loc==='road'?.8:.6;scSpot.intensity=night?2.6:0;scL.intensity=loc==='building'?1:.5;
- const K=opt?(P(.5)?1:2):Math.min(5,3+(has('scav')?1:0)+(rich?1:0)),spots=A.sp.slice().sort(()=>Math.random()-.5).slice(0,K);
- const types=['food','ammo','scrap','meds','parts','fuel'],tw=[5,4,4,1.6,1.6,1.8].map((w,i)=>i>=3&&rich?w*1.8:w);
+ const K=opt?(P(.5)?1:2):Math.min(5,3+(roleOf(who,'scav')?1:0)+(rich?1:0)),spots=A.sp.slice().sort(()=>Math.random()-.5).slice(0,K);
+ const types=['food','ammo','scrap','meds','parts','fuel'],tw=[4,4,4,1.6,1.6,isCar()?3.4:.6].map((w,i)=>i>=3&&rich?w*1.6:w);
  const caches=spots.map(([x0,z0])=>{let x=Math.random()*tw.reduce((a,b)=>a+b,0),ty='food';for(let j=0;j<types.length;j++){x-=tw[j];if(x<=0){ty=types[j];break}}
-  const amt=Math.max(1,Math.round(({food:RI(3,6),ammo:RI(6,14),scrap:RI(5,10),meds:RI(1,2),parts:1,fuel:RI(3,5)}[ty])*(rich?1.4:1)*(opt?.6:1)));
+  const amt=Math.max(1,Math.round(({food:RI(6,11),ammo:RI(14,26),scrap:RI(12,22),meds:RI(1,2),parts:RI(1,2),fuel:RI(7,13)}[ty])*(rich?1.4:1)*(opt?.8:1)));
   const g=G(),col=CACHEC[loc];bx(.9,.55,.65,col,0,.28,0,g);const lid=G();lid.position.set(0,.56,-.32);bx(.94,.08,.69,mixHexN(col,-.15),0,0,.32,lid);g.add(lid);
   const mk=new THREE.Mesh(mkG,new THREE.MeshBasicMaterial({color:0x555555}));mk.position.y=1.1;g.add(mk);g.position.set(x0,0,z0);g.rotation.y=R(0,6);SC.add(g);
   return{g,lid,mk,ty,amt,open:0,t:0}});
@@ -1280,8 +1386,8 @@ function startScav(loc,rich,back,opt){
  if(opt)for(let j=0;j<opt.n;j++)q.push({ci:j%K,big:P(bigP)});
  else caches.forEach((c,i)=>{const n=RI(2,rich?4:3)+(night&&P(.5)?1:0);for(let j=0;j<n;j++)q.push({ci:i,big:P(bigP)})});
  q.sort(()=>Math.random()-.5);
- if(plr)SC.remove(plr.g);plr=makePlayer();plr.g.position.set(0,0,A.z1-1.5);SC.add(plr.g);
- sc={loc,A,rich,back,caches,q,zs:[],sp:1.2,el:0,grabs:0,kills:0,shots:0,msg:'',clear:0,cleared:0,got:{food:0,ammo:0,scrap:0,meds:0,parts:0,fuel:0},night,fight:!!opt,
+ if(plr)SC.remove(plr.g);plr=makePlayer(who);plr.g.position.set(0,0,A.z1-1.5);SC.add(plr.g);
+ sc={loc,A,rich,back,caches,q,who,zs:[],sp:1.2,el:0,grabs:0,kills:0,shots:0,drop:0,msg:'',clear:0,cleared:0,got:{food:0,ammo:0,scrap:0,meds:0,parts:0,fuel:0},night,fight:!!opt,
   p:{x:0,z:A.z1-1.5},aim:[0,-1],aimT:0,cd:0,inv:0,swing:0,hitDue:0,mv:null,trT:0,cx:0,cz:A.z1-1.5}}
 function clearScav(s){if(!s)return;s.zs.forEach(z=>SC.remove(z.g));s.caches.forEach(c=>SC.remove(c.g));if(plr){SC.remove(plr.g);plr=null}}
 function pushOut(o,r){for(const[x,z,rr]of sc.A.ob){const dx=o.x-x,dz=o.z-z,d=Math.hypot(dx,dz),m=rr+r;if(d<m&&d>0){o.x=x+dx/d*m;o.z=z+dz/d*m}}o.x=cl(o.x,-sc.A.x-1.5,sc.A.x+1.5);o.z=cl(o.z,sc.A.z0-2,sc.A.z1+2)}
@@ -1296,7 +1402,7 @@ function attack(px,pz){const s=sc;if(!s||s.cd>0)return;const dx=px-s.p.x,dz=pz-s
 function shoot(){const s=sc,[ax,az]=s.aim;S.ammo--;s.shots++;s.cd=.3;muzzle.intensity=3;muzzle.position.set(s.p.x+ax*.9,1.3,s.p.z+az*.9);
  let best=null,bt=16;for(const z of s.zs){if(z.st!=='walk')continue;const rx=z.x-s.p.x,rz=z.z-s.p.z,t=rx*ax+rz*az;if(t<0||t>bt)continue;const off=Math.abs(rx*az-rz*ax);if(off<(z.big?.62:.45)){best=z;bt=t}}
  tracer.visible=true;s.trT=.06;tracer.scale.x=bt;tracer.position.set(s.p.x+ax*bt/2,1.25,s.p.z+az*bt/2);tracer.rotation.y=Math.atan2(-az,ax);
- if(best){best.hp-=has('fighter')?2:1;best.x+=ax*.5;best.z+=az*.5;best.stun=Math.max(best.stun,.15);if(best.hp<=0)zDie(best);else s.msg='Hit'}else s.msg='Miss'}
+ if(best){best.hp-=roleOf(s.who,'fighter')?2:1;best.x+=ax*.5;best.z+=az*.5;best.stun=Math.max(best.stun,.15);if(best.hp<=0)zDie(best);else s.msg='Hit'}else s.msg='Miss'}
 function melee(){const s=sc;s.cd=.5;s.swing=SW_T;s.hitDue=1}
 // the bat connects at the contact frame of the swing, sweeping a wide arc and batting the dead off to the side
 function batHit(){const s=sc,[ax,az]=s.aim;let n=0;
@@ -1304,14 +1410,14 @@ function batHit(){const s=sc,[ax,az]=s.aim;let n=0;
   z.hp-=1;z.x+=rx/d*1.1-az*.7;z.z+=rz/d*1.1+ax*.7;z.stun=.5;n++;if(z.hp<=0)zDie(z)}
  if(n)shake=Math.max(shake,.22);
  s.msg=n>2?'Triple play':n>1?'Double play':n?(S.ammo<=0?'Bat to the head':'Cracked one'):'Swing and a miss'}
-function zDie(z){z.st='dead';z.t=0;sc.kills++;sc.msg='Down';const d=new THREE.Mesh(new THREE.CircleGeometry(.5,10),new THREE.MeshBasicMaterial({color:0x3a0c08,transparent:true,opacity:.6,depthWrite:false}));d.rotation.x=-Math.PI/2;d.position.set(z.x,.02,z.z);SC.add(d);z.decal=d}
+function zDie(z){z.st='dead';z.t=0;sc.kills++;sc.msg='Down';if(P(.55)){const a=RI(1,3);sc.got.ammo+=a;sc.drop+=a}const d=new THREE.Mesh(new THREE.CircleGeometry(.5,10),new THREE.MeshBasicMaterial({color:0x3a0c08,transparent:true,opacity:.6,depthWrite:false}));d.rotation.x=-Math.PI/2;d.position.set(z.x,.02,z.z);SC.add(d);z.decal=d}
 function scavFrame(dt,now){const s=sc;if(!s)return;s.el+=dt;s.sp-=dt;s.cd-=dt;s.inv-=dt;s.aimT-=dt;s.swing-=dt;
  const A=s.A,walking=s.zs.filter(z=>z.st==='walk').length,maxC=3+Math.min(4,Math.floor(s.el/6));
  if(s.q.length&&s.sp<=0&&walking<maxC){spawnScZ();s.sp=R(.8,1.6)*Math.max(.5,1-s.el*.02)}
  // player movement
  let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),mz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
  if(s.mv){const dx=s.mv.x-s.p.x,dz=s.mv.z-s.p.z,d=Math.hypot(dx,dz);if(d>.25){mx=dx/d;mz=dz/d}}
- let spd=2.7;if(joy.on&&joy.m>.15){mx=joy.x;mz=joy.y;spd*=Math.min(1,joy.m*1.25)}
+ let spd=s.who&&s.who.hp<40?2.2:2.7;if(joy.on&&joy.m>.15){mx=joy.x;mz=joy.y;spd*=Math.min(1,joy.m*1.25)}
  const ml=Math.hypot(mx,mz),moving=ml>0;if(moving){mx/=ml;mz/=ml;s.face=[mx,mz];s.p.x+=mx*spd*dt;s.p.z+=mz*spd*dt;pushOut(s.p,.4);s.p.x=cl(s.p.x,-A.x,A.x);s.p.z=cl(s.p.z,A.z0,A.z1)}
  const P_=plr;P_.g.position.set(s.p.x,0,s.p.z);
  if(s.aimT>0||!moving)faceDir(P_.g,s.aim[0],s.aim[1]);else faceDir(P_.g,mx,mz);
@@ -1442,10 +1548,15 @@ function animFx(o,t){if(o.name==='flame'){o.scale.y=1+Math.sin(t*14+o.id)*.3;o.s
  else if(o.name==='blink')o.visible=Math.sin(t*4)>0}
 let hk='';
 function hud(){if(S.screen!=='trip')return;const t=S.t+(S.mode==='drive'?acc/HOUR:0);
- const k=[dayN(t),timeStr(t),Math.round(S.fuel*2),S.food,S.ammo,S.meds,S.scrap,S.veh].join('|');if(k===hk)return;hk=k;
+ const k=[dayN(t),timeStr(t),Math.round(S.fuel*2),S.food,S.ammo,S.meds,S.parts,S.scrap,Math.round(S.car),S.veh,S.pace,S.meal,S.wx].join('|');if(k===hk)return;hk=k;
  $('hdy').textContent=dayN(t);$('htm').textContent=timeStr(t);const h=((t%24)+24)%24;$('hsun').innerHTML=I(h>=6.5&&h<18?'sun':'moon');
- $('hgas').style.width=(S.fuel/30*100).toFixed(0)+'%';$('hfuel').textContent=`${S.fuel.toFixed(0)} gal`;$('hfood').textContent=S.food;$('hammo').textContent=S.ammo;$('hmeds').textContent=S.meds;$('hscrap').textContent=S.scrap;
- $('sfuel').classList.toggle('lo',isCar()&&S.fuel<4);$('sfood').classList.toggle('lo',S.food<humans().length*2);$('sammo').classList.toggle('lo',S.ammo<10);$('smeds').classList.toggle('lo',!S.meds)}
+ $('hgas').style.width=(S.fuel/fuelMax()*100).toFixed(0)+'%';$('hfuel').textContent=`${S.fuel.toFixed(0)} gal`;$('hfood').textContent=S.food;$('hammo').textContent=S.ammo;$('hmeds').textContent=S.meds;$('hparts').textContent=S.parts;$('hscrap').textContent=S.scrap;
+ const car=isCar();$('scar').hidden=!car;$('sfuel').hidden=!car&&!S.fuel;if(car){$('hcar').textContent=Math.round(S.car)+'%';const cb=$('hcarb');cb.style.width=Math.round(S.car)+'%';cb.style.background=S.car<35?'#e04a2f':'#9be36b'}
+ $('sfuel').classList.toggle('lo',car&&S.fuel<4);$('sfood').classList.toggle('lo',S.food<humans().length*2);$('sammo').classList.toggle('lo',S.ammo<10);$('smeds').classList.toggle('lo',!S.meds);$('sparts').classList.toggle('lo',car&&!S.parts);$('scar').classList.toggle('lo',car&&S.car<35);
+ // pace and rations chips: what they cost, and how far the fuel goes at this pace
+ const pc=PC(),wf=S.wx==='snow'?.7:S.wx==='dust'?.8:S.wx==='clear'?1:.9,rng=car?Math.round(S.fuel*pc.mpg*(S.car<40?.85:1)):0,day=Math.round(pc.mph*pc.hrs*wf*(car&&S.car<30?.85:1));
+ $('pcb').innerHTML=`${I('map')}<span><b>${pc.n}</b> · ${pc.mph} mph<small>${car?`${pc.mpg} mpg · fuel for ~${rng.toLocaleString()} mi`:`~${day} mi a day`}</small></span>`;
+ $('rtb').innerHTML=`${I('food')}<span><b>${MEAL[S.meal].s}</b> rations<small>${MEAL[S.meal].d.replace(/ · .*/,'')}</small></span>`;placeHud()}
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
  if(S.mode==='drive'){acc+=dt*1000;if(acc>=HOUR){acc-=HOUR;driveHour()}}
  const target=S.mode==='drive'?PC().mph*V().vs*(S.wx==='snow'?.7:1):S.mode==='title'||S.mode==='setup'||(S.mode==='shop'&&S.screen!=='trip')?5:0;
@@ -1458,7 +1569,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
 /* ================= boot ================= */
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
 function boot(d){resize();
- if(d&&d.fam&&d.screen==='trip'){S=Object.assign(fresh(),d);S0.uid=S.uid||50;curB=biome();refresh();menu('You blink, and you are back on the road.')}
+ if(d&&d.fam&&d.screen==='trip')resume(d,'You blink, and you are back on the road.');
  else titleScreen();
  buildParty();requestAnimationFrame(frame)}
 hot?.ready?hot.ready(boot):boot(hot?.data??{});
