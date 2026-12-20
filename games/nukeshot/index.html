@@ -291,7 +291,7 @@ const sunM=new THREE.Mesh(new THREE.SphereGeometry(SUN_R,48,32),new THREE.MeshBa
 sunG.add(sunM,glow(0xffc040,SUN_R*5.5,.95),glow(0xff7a20,SUN_R*11,.5));
 
 /* gravity grid */
-const GN=76,GS=48,GY=-2.6,gPts=(GN+1)*(GN+1);
+const GN=88,GS=56,GY=-2.6,gPts=(GN+1)*(GN+1);
 const gH=new Float32Array(gPts),gT=new Float32Array(gPts),gX=new Float32Array(gPts),gZ=new Float32Array(gPts);
 for(let j=0;j<=GN;j++)for(let i=0;i<=GN;i++){const k=j*(GN+1)+i;gX[k]=-GS+2*GS*i/GN;gZ[k]=-GS+2*GS*j/GN}
 const gIdx=[];for(let j=0;j<=GN;j++)for(let i=0;i<GN;i++){const k=j*(GN+1)+i;gIdx.push(k,k+1)}for(let i=0;i<=GN;i++)for(let j=0;j<GN;j++){const k=j*(GN+1)+i;gIdx.push(k,k+GN+1)}
@@ -324,51 +324,57 @@ const shield=g=>g.kind==='sun'?SUN_R+3.5:g.kind==='giant'?g.r+2.6:g.kind==='rock
 function openPairs(list){const P=list.filter(b=>b.owner>=0),G=[SUN,...list.filter(b=>b.kind!=='moon')],out=[];
   for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],c=P[j];if(!G.some(g=>g!==a&&g!==c&&segD(g.x,g.z,a.x,a.z,c.x,c.z)<shield(g)))out.push([a,c])}return out}
 // Every body, and the asteroid belt, gets a lane of its own, spaced so neighbours can never touch as the orbits drift. The lanes are shuffled
-// and the spare room is shared out unevenly, so players can start on neighbouring orbits or at opposite ends of the system.
+// and the spare room is shared out unevenly. Players start far apart, and the neutral bodies are strung along the route between them at
+// different offsets, so a shot crosses several wells rather than going around one.
+const SYS_R=35;
+function segT(px,pz,ax,az,bx,bz){const dx=bx-ax,dz=bz-az;return((px-ax)*dx+(pz-az)*dz)/(dx*dx+dz*dz)}
 function layout(n,R){
   const rnd=(a,b)=>a+R()*(b-a),mk=o=>({...o,alive:true,craters:[],seed:R()*1e9|0});
-  const giant=(id,a,b)=>{const r=rnd(a,b);return mk({id,kind:'giant',owner:-1,name:'Gas giant',r,gm:26*(r/2.3)**2})},rock=id=>{const r=rnd(.85,1.25);return mk({id,kind:'rock',owner:-1,name:'Dead world',r,gm:7*(r/1.05)**2})};
+  const giant=(id,a,b)=>{const r=rnd(a,b);return mk({id,kind:'giant',owner:-1,name:'Gas giant',r,gm:26*(r/2.3)**2,moon:R()<.5})},rock=id=>{const r=rnd(.85,1.4);return mk({id,kind:'rock',owner:-1,name:'Dead world',r,gm:7*(r/1.05)**2})};
   const P=[];for(let i=0;i<n;i++)P.push(mk({id:'p'+i,kind:'planet',owner:i,name:players[i].name,r:1.3+R()*.35,gm:10+R()*3,hp:100,moon:R()<.5}));
-  // fewer players leave more room, so they get more neutral bodies: 3 or 4 with two players, 2 or 3 with three, 2 with four
-  const neut=[giant('g',2,2.5)],extra=n===2?2+(R()<.6):n===3?1+(R()<.6):1;
-  for(let i=0;i<extra;i++)neut.push(!i&&n<4&&R()<.3?giant('h',1.6,1.9):rock('q'+i));
+  // two giants and three or four dead worlds with two players; a little less as more players take up lanes
+  const neut=[giant('g',2,2.5)];if(n<4&&(n===2||R()<.6))neut.push(giant('h',1.5,1.9));
+  for(let i=0,k=n===2?3+(R()<.5):n===3?2+(R()<.5):2;i<k;i++)neut.push(rock('q'+i));
   const lane=b=>b.kind==='belt'?1.3:b.moon?b.r+1.7:b.r;
   let own=[...P,...neut,{kind:'belt'}].sort(()=>R()-.5),room;const shared=[];
   // too crowded: dead worlds give up their lane and share a ring with another body (same orbit, so they never meet), or a moon goes
-  for(;;){room=29.5-lane(own[own.length-1])-6-lane(own[0]);for(let i=1;i<own.length;i++)room-=lane(own[i-1])+lane(own[i])+.5;
+  for(;;){room=SYS_R-lane(own[own.length-1])-6-lane(own[0]);for(let i=1;i<own.length;i++)room-=lane(own[i-1])+lane(own[i])+.5;
     if(room>=0)break;const rk=own.filter(b=>b.kind==='rock'),mn=own.find(b=>b.moon);
     if(rk.length&&(!mn||R()<.6)){own=own.filter(b=>b!==rk[0]);shared.push(rk[0])}else if(mn)mn.moon=false;else return null}
   const w=own.map(()=>R()**2),ws=w.reduce((a,b)=>a+b,R()**2);let o=6;
   own.forEach((b,i)=>{o+=lane(b)+(i?lane(own[i-1])+.5:0)+room*w[i]/ws;b.orbit=o});
-  const list=[],ok=b=>list.every(o=>Math.hypot(o.x-b.x,o.z-b.z)>o.r+b.r+3.4),base=R()*TAU;
-  // two players sit anywhere from a short hop apart to opposite sides of the sun; three or four spread around it, unevenly
+  const list=[],ok=b=>list.every(o=>Math.hypot(o.x-b.x,o.z-b.z)>o.r+b.r+3.4),base=R()*TAU,far=n===2?30:n===3?20:15;
+  // two players can be on the same side of the sun or across it, but always a long shot apart; three or four spread around it, unevenly
   for(let t=0;;t++){if(t>60)return null;
-    P.forEach((b,i)=>{b.ang=n===2?base+i*rnd(.45,Math.PI)*(R()<.5?-1:1):base+i*TAU/n+(R()-.5)*(TAU/n-.8);place(b,list)});
-    if(P.every((a,i)=>P.every((c,j)=>j<=i||Math.hypot(a.x-c.x,a.z-c.z)>9)))break}
+    P.forEach((b,i)=>{b.ang=n===2?base+i*rnd(.6,Math.PI)*(R()<.5?-1:1):base+i*TAU/n+(R()-.5)*(TAU/n-.8);place(b,list)});
+    if(P.every((a,i)=>P.every((c,j)=>j<=i||Math.hypot(a.x-c.x,a.z-c.z)>far)))break}
   list.push(...P);
   const pairs=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)pairs.push([P[i],P[j]]);
   const hosts=own.filter(b=>b.kind==='planet'||b.kind==='rock');
-  // neutrals go where they close the most open lines of fire, and otherwise near the players or the lines between them
-  neut.forEach((b,i)=>{const sh=shared.includes(b);let best=null,bs=1e9;
-    for(let t=0;t<90;t++){if(sh)b.orbit=hosts[R()*hosts.length|0].orbit;b.ang=R()*TAU;place(b,list);if(!ok(b))continue;
-      list.push(b);const s=openPairs(list).length*100+Math.max(0,Math.min(...pairs.map(([a,c])=>segD(b.x,b.z,a.x,a.z,c.x,c.z)))-(i<2?3:8))+R()*2;list.pop();
-      if(s<bs){bs=s;best=[b.orbit,b.ang]}}
+  // each neutral aims for its own distance from the nearest line between players (one close in, the rest flanking it on either side),
+  // somewhere along the middle of that line and away from the neutrals already placed
+  neut.sort(()=>R()-.5).forEach((b,i)=>{const sh=shared.includes(b),want=i?rnd(2.5,8):rnd(0,2);let best=null,bs=1e9;
+    for(let t=0;t<120;t++){if(sh)b.orbit=hosts[R()*hosts.length|0].orbit;b.ang=R()*TAU;place(b,list);if(!ok(b))continue;
+      let s=1e9;for(const [a,c] of pairs){const u=segT(b.x,b.z,a.x,a.z,c.x,c.z);s=Math.min(s,Math.abs(segD(b.x,b.z,a.x,a.z,c.x,c.z)-want)+Math.max(0,.12-u,u-.88)*40)}
+      for(const o of list)if(o.owner<0)s+=Math.max(0,8-Math.hypot(o.x-b.x,o.z-b.z))*.5;
+      s+=R();if(s<bs){bs=s;best=[b.orbit,b.ang]}}
     if(best){[b.orbit,b.ang]=best;place(b,list);list.push(b)}});
-  // lone: how far short the system is of two neutral bodies within reach of a line between players
-  const lone=Math.max(0,2-neut.filter(b=>list.includes(b)&&pairs.some(([a,c])=>segD(b.x,b.z,a.x,a.z,c.x,c.z)<7)).length);
-  return{list,lone,beltR:own.find(b=>b.kind==='belt').orbit}}
+  // thin: how far short the system is of a real field (three bodies for two players, two otherwise) along some line between players
+  const inField=(b,[a,c])=>{const u=segT(b.x,b.z,a.x,a.z,c.x,c.z);return u>.08&&u<.92&&segD(b.x,b.z,a.x,a.z,c.x,c.z)<9};
+  const thin=Math.max(0,...pairs.map(pr=>(n===2?3:2)-neut.filter(b=>list.includes(b)&&inField(b,pr)).length));
+  return{list,thin,beltR:own.find(b=>b.kind==='belt').orbit}}
 function genWorld(n){
   const R=Math.random;let sys=null,best=1e9;
-  for(let k=0;k<400||!sys;k++){const L=layout(n,R);if(!L)continue;const o=openPairs(L.list).length*3+L.lone;if(o<best){best=o;sys=L}if(!o)break}
+  for(let k=0;k<400||!sys;k++){const L=layout(n,R);if(!L)continue;const o=openPairs(L.list).length*4+L.thin;if(o<best){best=o;sys=L}if(!o)break}
   const list=sys.list;
   // fallback: drop a dead world into any gap that is still open
   let q=0;for(const [a,c] of openPairs(list)){const mx=(a.x+c.x)/2,mz=(a.z+c.z)/2,b={id:'x'+q++,kind:'rock',r:1.05,gm:7,name:'Dead world',owner:-1,alive:true,craters:[],seed:R()*1e9|0,orbit:Math.max(6.5,Math.hypot(mx,mz)),ang:Math.atan2(mz,mx)};
     place(b,list);if(list.every(o=>Math.hypot(o.x-b.x,o.z-b.z)>o.r+b.r+2))list.push(b)}
-  for(let i=0;i<n;i++)if(list[i].moon){const m={id:'m'+i,kind:'moon',parent:'p'+i,owner:-1,name:'Moon',orbit:list[i].r+1.7,r:.5,gm:1.6,alive:true,craters:[],seed:R()*1e9|0};
-    for(let t=0;t<20;t++){m.ang=R()*TAU;place(m,list);if(list.every(o=>o===list[i]||Math.hypot(o.x-m.x,o.z-m.z)>o.r+m.r+1.5)&&m.x*m.x+m.z*m.z>16){list.push(m);break}}}
+  for(const h of list.filter(b=>b.moon)){const m={id:'m'+h.id,kind:'moon',parent:h.id,owner:-1,name:'Moon',orbit:h.r+1.7,r:.5,gm:1.6,alive:true,craters:[],seed:R()*1e9|0};
+    for(let t=0;t<20;t++){m.ang=R()*TAU;place(m,list);if(list.every(o=>o===h||Math.hypot(o.x-m.x,o.z-m.z)>o.r+m.r+1.5)&&m.x*m.x+m.z*m.z>16){list.push(m);break}}}
   bodies=list;
   beltR=sys.beltR;rocks=[];
-  for(let t=0;t<400&&rocks.length<38;t++){const r={orbit:beltR+(R()-.5)*1.7,ang:R()*TAU,r:.24+R()*.22,alive:true};r.x=Math.cos(r.ang)*r.orbit;r.z=Math.sin(r.ang)*r.orbit;
+  for(let t=0;t<500&&rocks.length<46;t++){const r={orbit:beltR+(R()-.5)*1.7,ang:R()*TAU,r:.24+R()*.22,alive:true};r.x=Math.cos(r.ang)*r.orbit;r.z=Math.sin(r.ang)*r.orbit;
     if(list.every(o=>Math.hypot(o.x-r.x,o.z-r.z)>o.r+2.6)&&rocks.every(o=>Math.hypot(o.x-r.x,o.z-r.z)>o.r+r.r+.5))rocks.push(r)}
 }
 function placeAll(){for(const b of bodies)if(b.kind!=='moon')place(b);for(const b of bodies)if(b.kind==='moon')place(b);
@@ -664,7 +670,7 @@ function kick(x,z,p){let dx=camT.x-x,dz=camT.z-z,l=Math.hypot(dx,dz);if(l<.5){co
 const wob=(t,a,b,c)=>Math.sin(t*a)*.55+Math.sin(t*b+1.7)*.3+Math.sin(t*c+4.1)*.15;const camFollow=new THREE.Vector3(0,1,0);const camT=new THREE.Vector3();
 function resize(){const w=innerWidth,h=innerHeight;R3.setSize(w,h,false);cam.aspect=w/h;
   const dk=$('dock'),dh=dk.hidden?0:dk.offsetHeight+14,top=60;dockH=dh;document.documentElement.style.setProperty('--dh',dh+'px');
-  const avail=Math.max(120,h-top-dh),tv=Math.tan(cam.fov/2*D2R),E=31;
+  const avail=Math.max(120,h-top-dh),tv=Math.tan(cam.fov/2*D2R),E=37;
   baseD=Math.max(E/(tv*cam.aspect),E*Math.sin(EL)/(tv*avail/h))*1.04+E*Math.cos(EL)*.3;
   cam.setViewOffset(w,h,0,(dh-top)/2,w,h);cam.updateProjectionMatrix()}
 addEventListener('resize',resize);const dockRO=new ResizeObserver(()=>resize());dockRO.observe($('dock'));
@@ -815,8 +821,8 @@ function* plan(pi){
   const P=players[pi],me=myPlanet(pi),foes=bodies.filter(b=>b.alive&&b.owner>=0&&b.owner!==pi);
   let tg=foes.find(b=>b.id===P.tgt);if(!tg){tg=foes.sort((a,b)=>a.hp-b.hp||Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z))[0];P.tgt=tg.id}
   const pmin=clamp((1.35*Math.sqrt(2*me.gm/(me.r+.3))-2.5)/.11,5,60);let best={s:1e9,a:P.angle,p:Math.max(pmin,P.power)},n=0;const ev=(a,p)=>{const s=sim(launch(me,a,p),tg,me);if(s<best.s)best={s,a,p}};
-  for(let a=0;a<360;a+=5)for(let p=pmin;p<=100;p+=8){ev(a,p);if(++n%10===0)yield}
-  for(const [da,dp,sa,sp] of [[5,8,1,2],[1,2,.25,.5]]){const b0=best;for(let a=b0.a-da;a<=b0.a+da;a+=sa)for(let p=Math.max(pmin,b0.p-dp);p<=Math.min(100,b0.p+dp);p+=sp){ev((a+360)%360,p);if(++n%10===0)yield}}
+  for(let a=0;a<360;a+=4)for(let p=pmin;p<=100;p+=6){ev(a,p);if(++n%10===0)yield}
+  for(const [da,dp,sa,sp] of [[4,6,1,2],[1,2,.25,.5]]){const b0=best;for(let a=b0.a-da;a<=b0.a+da;a+=sa)for(let p=Math.max(pmin,b0.p-dp);p<=Math.min(100,b0.p+dp);p+=sp){ev((a+360)%360,p);if(++n%10===0)yield}}
   const shots=P.shots[tg.id]||0;P.shots[tg.id]=shots+1;
   // e: aim error (degrees and power %), k: how much it shrinks per shot at the same target, min: the floor it never goes below,
   // mirv/tsar: earliest round for each. With drifting orbits each shot counts as half, since the target keeps moving.
