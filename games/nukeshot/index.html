@@ -335,6 +335,9 @@ function layout(n,R){
   // two giants and three or four dead worlds with two players; a little less as more players take up lanes
   const neut=[giant('g',2,2.5)];if(n<4&&(n===2||R()<.6))neut.push(giant('h',1.5,1.9));
   for(let i=0,k=n===2?3+(R()<.5):n===3?2+(R()<.5):2;i<k;i++)neut.push(rock('q'+i));
+  // every neutral gets its own colour from its kind's palette; one giant is ringed and one is not (a lone giant is either)
+  {const pick=k=>NPC_COL[k].slice().sort(()=>R()-.5),gc=pick('giant'),rc=pick('rock'),G=neut.filter(b=>b.kind==='giant'),ring=R()<.5;
+    G.forEach((b,i)=>{b.col=gc[i];b.ring=i?!ring:ring});neut.filter(b=>b.kind==='rock').forEach((b,i)=>b.col=rc[i%rc.length])}
   const lane=b=>b.kind==='belt'?1.3:b.moon?b.r+1.7:b.r;
   let own=[...P,...neut,{kind:'belt'}].sort(()=>R()-.5),room;const shared=[];
   // too crowded: dead worlds give up their lane and share a ring with another body (same orbit, so they never meet), or a moon goes
@@ -380,7 +383,9 @@ function genWorld(n){
 function placeAll(){for(const b of bodies)if(b.kind!=='moon')place(b);for(const b of bodies)if(b.kind==='moon')place(b);
   for(const r of rocks){r.x=Math.cos(r.ang)*r.orbit;r.z=Math.sin(r.ang)*r.orbit}
   for(const b of bodies)vis[b.id]&&vis[b.id].g.position.set(b.x,0,b.z);rocks.forEach((r,i)=>rockVis[i]&&rockVis[i].position.set(r.x,0,r.z))}
-const bodyCol=b=>b.owner>=0?players[b.owner].color:b.kind==='giant'?'#a98bff':b.kind==='moon'?'#c7c1e8':'#8fa3c9';
+// neutral colours stay clear of the four player colours
+const NPC_COL={giant:['#a98bff','#f08fd8','#dcc89a','#a5d86e','#7d86ff','#e9e4cf','#c98a6a'],rock:['#8fa3c9','#b39b8c','#9c9cab','#a9b58f','#b190b8','#c4b7a0']};
+const bodyCol=b=>b.owner>=0?players[b.owner].color:b.col||(b.kind==='giant'?'#a98bff':b.kind==='moon'?'#c7c1e8':'#8fa3c9');
 function clearWorld(){for(const c of [...worldG.children]){worldG.remove(c);c.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&(o.material.map&&o.material.map!==glowTex&&o.material.map!==xTex&&o.material.map.dispose(),o.material.dispose())})}
   vis={};rockVis=[];trailObj=[];$('labs').innerHTML='';fx=[];missiles=[];hstop=0;camHold=null;ripples.length=0;$('flash').style.opacity=0}
 function build(){
@@ -407,7 +412,7 @@ function makeBody(b){
   const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,vertexColors:true,roughness:.9,metalness:0,emissive:new THREE.Color(col),emissiveIntensity:b.owner>=0?.07:.04}));
   g.add(mesh);if(b.kind!=='giant')g.add(new THREE.Mesh(new THREE.SphereGeometry(b.r*.3,24,16),new THREE.MeshBasicMaterial({color:0xff6a1a})));
   if(b.kind!=='moon')g.add(glow(col,b.r*(b.owner>=0?4.4:3.2),b.owner>=0?.38:.2));
-  if(b.kind==='giant'){const rg=new THREE.RingGeometry(b.r*1.35,b.r*2.05,72);rg.rotateX(-Math.PI/2);const ring=new THREE.Mesh(rg,new THREE.MeshBasicMaterial({color:0xc9b4ff,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.z=.25;g.add(ring)}
+  if(b.kind==='giant'&&b.ring!==false){const rg=new THREE.RingGeometry(b.r*1.35,b.r*2.05,72);rg.rotateX(-Math.PI/2);const ring=new THREE.Mesh(rg,new THREE.MeshBasicMaterial({color:new THREE.Color(col).lerp(new THREE.Color(0xffffff),.4),transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.z=.25;g.add(ring)}
   let silo=null,lab=null;
   if(b.owner>=0){silo=new THREE.Group();const bar=new THREE.Mesh(new THREE.CylinderGeometry(.07,.13,.75,10),new THREE.MeshBasicMaterial({color:0xffffff}));bar.rotation.x=Math.PI/2;bar.position.z=-(b.r+.26);silo.add(bar);g.add(silo);
     lab=document.createElement('div');lab.className='lab';lab.style.setProperty('--c',col);$('labs').appendChild(lab)}
@@ -682,7 +687,7 @@ function frameTurn(){
   const me=myPlanet(cur);if(!me){camFollow.y=1;return}
   if(!narrow()){camFollow.set(me.x,0,me.z);return}
   // players' planets with room for their labels, plus the sun and the big neutral bodies that bend shots
-  const f=fitView([[0,0,SUN_R+.4,0,0],...bodies.filter(b=>b.alive&&b.kind!=='moon').map(b=>{const l=vis[b.id]&&vis[b.id].lab;return[b.x,b.z,b.kind==='giant'?b.r*2.1:b.r+.4,l?l.offsetHeight+8:0,l?l.offsetWidth/2+4:0]})]);
+  const f=fitView([[0,0,SUN_R+.4,0,0],...bodies.filter(b=>b.alive&&b.kind!=='moon').map(b=>{const l=vis[b.id]&&vis[b.id].lab;return[b.x,b.z,b.kind==='giant'&&b.ring!==false?b.r*2.1:b.r+.4,l?l.offsetHeight+8:0,l?l.offsetWidth/2+4:0]})]);
   camFollow.set(f.x,0,f.z);zoomGoal=f.zoom}
 // find the centre and the closest zoom that keeps every [x,z,radius,label height px,label half-width px] on screen, clear of the top bar and the dock
 function fitView(P){
