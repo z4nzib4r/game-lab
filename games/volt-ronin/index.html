@@ -602,6 +602,8 @@ const roadMat = new THREE.ShaderMaterial({
     if(vMark>1.5){ float hz=step(0.5,fract((s+u)*0.25)); c+=vec3(1.0,0.08,0.15)*0.10*hz; }
     gl_FragColor=vec4(c,1.0);
     #include <fog_fragment>
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }`
 });
 const railMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -619,6 +621,8 @@ const curtainMat = new THREE.ShaderMaterial({
   #ifdef USE_FOG
     float ff=smoothstep(fogNear,fogFar,vFogDepth); gl_FragColor.rgb*=1.0-ff;
   #endif
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }`
 });
 const towerMat = new THREE.ShaderMaterial({
@@ -656,13 +660,18 @@ const towerMat = new THREE.ShaderMaterial({
     c*=mix(0.06,1.0,smoothstep(-180.0,-10.0,vWy));
     gl_FragColor=vec4(c,1.0);
     #include <fog_fragment>
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }`
 });
 const trailMat = new THREE.ShaderMaterial({
   uniforms: { uCol: { value: new THREE.Color(0xff2bd6) }, uOp: { value: 1 } },
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   vertexShader: `attribute float aA; varying float vA; void main(){ vA=aA; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-  fragmentShader: `uniform vec3 uCol; uniform float uOp; varying float vA; void main(){ gl_FragColor=vec4(uCol*vA*uOp*2.0,1.0); }`
+  fragmentShader: `uniform vec3 uCol; uniform float uOp; varying float vA; void main(){ gl_FragColor=vec4(uCol*vA*uOp*2.0,1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`
 });
 
 /* ---------- backdrop (sky, sun, mountains) and floor ---------- */
@@ -694,6 +703,8 @@ const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderM
       c=mix(uFog,c,smoothstep(0.0,0.012,y));
     }
     gl_FragColor=vec4(c,1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }`
 }));
 backdrop.position.set(0, 0, -3000); backdrop.renderOrder = -10; backdrop.frustumCulled = false; camera.add(backdrop);
@@ -720,6 +731,8 @@ const floor = new THREE.Mesh(new THREE.PlaneGeometry(1400, 170).rotateX(-Math.PI
     #ifdef USE_FOG
       gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(uFar+14.0,uFar,vW.y));
     #endif
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }`
 }));
 floor.position.y = 5.9; floor.position.z = GROUND_FAR + 85; scene.add(floor);
@@ -1512,18 +1525,22 @@ function updateHUD() {
 }
 
 /* ============================== main loop ============================== */
-let last = performance.now(), fpsAcc = 0, fpsN = 0, qualityStep = 0;
+let last = performance.now(), fpsAcc = 0, fpsN = 0, qualityStep = 0, stepAvg = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   let dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (paused) { composer.render(); return; }
+  if (paused) { draw(); return; }
   if (slowT > 0) { slowT -= dt; timeScale = 0.22; } else timeScale += (1 - timeScale) * Math.min(1, dt * 3);
   bloomKick *= Math.exp(-dt * 2.5); bloom.strength = baseBloom + bloomKick;
   const realDt = dt; dt *= timeScale;
   // adaptive quality
   fpsAcc += realDt; fpsN++;
   if (fpsAcc > 2.5) { const avg = fpsAcc / fpsN; fpsAcc = 0; fpsN = 0;
-    if (avg > 1 / 38 && qualityStep < 3) { qualityStep++; if (qualityStep === 1) { pr = 1; resize(); } else if (qualityStep === 2) { pr = 0.75; resize(); } else { useBloom = false; } } }
+    // drawing fewer pixels does nothing for a capped frame rate (30 Hz screen, battery saver) or a CPU stall,
+    // so stop stepping down if the last step did not make frames faster
+    if (stepAvg && avg > stepAvg * 0.92) qualityStep = 3;
+    stepAvg = 0;
+    if (avg > 1 / 38 && qualityStep < 3) { stepAvg = avg; qualityStep++; if (qualityStep === 1) { pr = 1; resize(); } else if (qualityStep === 2) { pr = 0.75; resize(); } else { useBloom = false; } } }
   gameT += dt; uTime.value = gameT;
   pollPad(dt);
   let thr = false, steer = gatherSteer(dt);
@@ -1569,8 +1586,10 @@ function frame(now) {
   AudioSys.target = state === 'title' ? 0.45 : state === 'over' ? 0.2 : 0.35 + 0.65 * Math.min(1, rider.speed / VMAX);
   AudioSys.update(rider.speed, thr ? 1 : 0, active && rider.mode === 'ride');
   if (state === 'play' || state === 'countdown') updateHUD();
-  if (useBloom) composer.render(); else renderer.render(scene, camera);
+  draw();
 }
+// the custom shaders do their own tone mapping and colour conversion, so the scene looks the same with or without the bloom composer
+function draw() { if (useBloom) composer.render(); else renderer.render(scene, camera); }
 
 /* ============================== boot ============================== */
 function start(data) {
