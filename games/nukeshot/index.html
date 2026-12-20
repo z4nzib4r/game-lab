@@ -332,13 +332,13 @@ function layout(n,R){
   const rnd=(a,b)=>a+R()*(b-a),mk=o=>({...o,alive:true,craters:[],seed:R()*1e9|0});
   const giant=(id,a,b)=>{const r=rnd(a,b);return mk({id,kind:'giant',owner:-1,name:'Gas giant',r,gm:26*(r/2.3)**2,moon:R()<.5})},rock=id=>{const r=rnd(.85,1.4);return mk({id,kind:'rock',owner:-1,name:'Dead world',r,gm:7*(r/1.05)**2})};
   const P=[];for(let i=0;i<n;i++)P.push(mk({id:'p'+i,kind:'planet',owner:i,name:players[i].name,r:1.3+R()*.35,gm:10+R()*3,hp:100,moon:R()<.5}));
-  // two giants and two dead worlds with two players; a little less as more players take up lanes
-  const neut=[giant('g',2,2.5)];if(n<4&&(n===2||R()<.6))neut.push(giant('h',1.5,1.9));
-  for(let i=0,k=n===2?2:n===3?1+(R()<.5):1;i<k;i++)neut.push(rock('q'+i));
-  // every neutral gets its own colour from its kind's palette; one giant is ringed and one is not (a lone giant is either)
+  // one gas giant per system, plus three dead worlds with two players and fewer as more players take up lanes
+  const neut=[giant('g',1.7,2.5)];
+  for(let i=0,k=n===2?3:n===3?2+(R()<.5):1;i<k;i++)neut.push(rock('q'+i));
+  // every neutral gets its own colour from its kind's palette; the giant is ringed half the time
   {const pick=k=>NPC_COL[k].slice().sort(()=>R()-.5),gc=pick('giant'),rc=pick('rock'),G=neut.filter(b=>b.kind==='giant'),ring=R()<.5;
     G.forEach((b,i)=>{b.col=gc[i];b.ring=i?!ring:ring});neut.filter(b=>b.kind==='rock').forEach((b,i)=>b.col=rc[i%rc.length])}
-  const lane=b=>b.kind==='belt'?1.3:b.moon?b.r+1.7:b.r;
+  const lane=b=>b.kind==='belt'?1.3:b.moon?b.r+2.2:b.r;
   let own=[...P,...neut,{kind:'belt'}].sort(()=>R()-.5),room;const shared=[];
   // too crowded: dead worlds give up their lane and share a ring with another body (same orbit, so they never meet), or a moon goes
   for(;;){room=SYS_R-lane(own[own.length-1])-6-lane(own[0]);for(let i=1;i<own.length;i++)room-=lane(own[i-1])+lane(own[i])+.5;
