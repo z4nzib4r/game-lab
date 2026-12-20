@@ -1,0 +1,22 @@
+# Volt Rōnin
+
+A side-scrolling 3D endless runner. You ride a neon light bike left to right along a floating skyway through a glowing synthwave cyber-city. The screen scrolls on its own; stay on the road and on screen for as long as you can. One crash ends the run, and your score is the distance you covered.
+
+## How to play
+
+- **Steer:** mouse wheel or trackpad scroll, ↑ ↓ or W S, mouse movement after you click, or drag on the left half of a touch screen. The road swings up and down the screen; follow it.
+- **Throttle:** Space, →, D, the left mouse button, or hold the right half of a touch screen. Hold it to surge forward; let go and you drift back.
+- **Gamepad:** left stick steers, right trigger or A is the throttle.
+- **Keys:** M toggles sound, P (or Esc) pauses.
+- Off the road, the rough ground drags you back. Fall off the front or back of the screen, or hit a guard rail, and the run is over.
+- Every so often you ride under a gate into the next zone: new colours, and the screen scrolls a little faster.
+
+## Weekly track
+
+The track is generated from a seed tied to the week, so everyone gets the same track until Sunday at midnight, when a new one and a fresh high-score table arrive. The How to play screen can switch to a random practice track (no scores) and has options to invert the wheel, mute the sound and turn off the crash strobe (it is off by default when the system asks for reduced motion).
+
+The top ten distances for the week, with three initials each, are saved in the browser's local storage, along with the settings.
+
+## Tech
+
+One self-contained `index.html`: three.js 0.160 (from jsDelivr, through an import map) with bloom post-processing, custom shaders for the road, towers and sky, and a soundtrack synthesized live with the Web Audio API. If the frame rate drops, it lowers the pixel ratio and then turns bloom off.
