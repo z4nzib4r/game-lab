@@ -1511,13 +1511,24 @@ function startGame(i) {
     drawCard(body.querySelector('canvas').getContext('2d'), g); body.querySelector('code').textContent = '/games/' + g.slug + '/'; body.querySelector('a').href = gameUrl(g); body.querySelector('.back').onclick = exitGame;
   }
   booth.hidden = true; gameEl.hidden = false;
+  // Give the game its own history entry (same address), so the browser's back button closes the game
+  // and lands back in the arcade instead of leaving the page.
+  try { history.pushState({ arcadeGame: g.slug }, '', location.href); } catch (e) {}
   window.track?.('game_start', { game: g.slug, source: 'arcade' }); // analytics.js: counts plays per game
 }
 function exitGame() {
+  if (state.playing < 0) return; const pushed = history.state?.arcadeGame; closeGame();
+  // Left by the game's own exit link or Esc: drop the game's history entry too, so back from the arcade
+  // doesn't stop on it. The popstate this fires finds no game playing and does nothing.
+  if (pushed) history.back();
+}
+function closeGame() {
   if (state.playing < 0) return; const i = state.playing; state.playing = -1; gameEl.hidden = true; $('gBody').innerHTML = '';
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   openBooth(i);
 }
+// The browser's back button while a game is up pops the game's history entry: close the game, open its cabinet.
+addEventListener('popstate', () => { if (state.playing >= 0 && !history.state?.arcadeGame) closeGame(); });
 // The game layer fills the page but doesn't enter browser fullscreen. Several games use Esc to pause,
 // so a game's own "Exit to arcade" link is what closes the game layer.
 
