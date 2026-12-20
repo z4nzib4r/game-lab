@@ -1,6 +1,6 @@
 # Nukeshot
 
-Turn-based artillery across a solar system. Every commander holds a planet, and the planets take turns lobbing nukes at each other. The sun, ringed gas giants, moons and dead worlds all bend every shot, so you dial in an angle and a power, fire, then adjust from where the last one went. The last planet standing wins.
+Turn-based artillery across a solar system. Every commander holds a planet, and the planets take turns lobbing nukes at each other. The sun, a gas giant, moons and dead worlds all bend every shot, so you dial in an angle and a power, fire, then adjust from where the last one went. The last planet standing wins.
 
 ## How to play
 
@@ -18,7 +18,7 @@ Turn-based artillery across a solar system. Every commander holds a planet, and 
 
 Keyboard: ← → angle, ↑ ↓ power, Shift for fine steps, 1 to 3 picks a weapon, Space fires (and toggles fast-forward during a shot), Escape opens the menu.
 
-Every match generates a new system (`layout()` / `genWorld()`). Each body and the asteroid belt gets an orbit lane of its own, in a shuffled order with uneven gaps, so orbits never cross as they drift (dead worlds may share a ring with another body when the system is crowded, and a moon is dropped when there is no room for it). Players start a long shot apart: at least 30 units in a two-player game, on the same side of the sun or across it. A two-player system has two gas giants (one large, one small, one ringed and one not, each with a possible moon) and three or four dead worlds; three players get one or two giants and two or three dead worlds, four get one giant and two dead worlds. Each gas giant and dead world gets a different colour from its own palette (`NPC_COL`), kept clear of the player colours. The neutral bodies are strung along the route between the players, one close to the direct line and the rest flanking it at different distances, so a shot crosses several gravity wells on the way. A system is only used if every pair of players has a body on the direct line and at least three neutrals (two with more players) along the route.
+Every match generates a new system (`layout()` / `genWorld()`). Each body and the asteroid belt gets an orbit lane of its own, in a shuffled order with uneven gaps, so orbits never cross as they drift (dead worlds may share a ring with another body when the system is crowded, and a moon is dropped when there is no room for it). Players start a long shot apart: at least 30 units in a two-player game, on the same side of the sun or across it. Every system has exactly one gas giant, ringed half the time, in a range of sizes and with a possible moon. A two-player system adds three dead worlds, three players get two or three, and four get one. The gas giant and each dead world get a random colour from its own palette (`NPC_COL`), kept clear of the player colours. The neutral bodies are strung along the route between the players, one close to the direct line and the rest flanking it at different distances, so a shot crosses several gravity wells on the way. A system is only used if every pair of players has a body on the direct line and at least three neutrals (one with more players) along the route.
 
 ## Tech
 
