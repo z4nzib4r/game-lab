@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
 const path = require('path');
-const all = ['cat-burglar', 'tiny-orbits', 'slingshot', 'unit-flip', 'mukbang-asmr', 'backyard-boom', 'sushi-rush', 'x-ray-lane', 'gutter-run', 'load-out', 'slap-jake', 'nukeshot', 'dead-miles'];
+const all = ['cat-burglar', 'tiny-orbits', 'slingshot', 'unit-flip', 'mukbang-asmr', 'backyard-boom', 'sushi-rush', 'x-ray-lane', 'gutter-run', 'load-out', 'slap-jake', 'nukeshot', 'dead-miles', 'volt-ronin'];
 const gs = process.argv.slice(2).length ? process.argv.slice(2) : all;
 (async () => {
   const b = await chromium.launch();

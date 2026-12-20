@@ -14,7 +14,7 @@
 <meta property="og:title" content="Jake's Arcade">
 <meta property="og:description" content="Quick browser game prototypes from Reid Software. Walk the arcade floor, pick a cabinet and play, nothing to install.">
 <meta property="og:url" content="https://arcade.reidsoftware.com/">
-<meta property="og:image" content="https://arcade.reidsoftware.com/og.jpg?v=6">
+<meta property="og:image" content="https://arcade.reidsoftware.com/og.jpg?v=7">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -55,6 +55,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offse
     <li><a href="games/slap-jake/">Slap Jake</a></li>
     <li><a href="games/nukeshot/">Nukeshot</a></li>
     <li><a href="games/dead-miles/">Dead Miles</a></li>
+    <li><a href="games/volt-ronin/">Volt Rōnin</a></li>
   </ul>
 </div>
 </noscript>
@@ -249,6 +250,7 @@ const GAMES = [
   {slug:'slap-jake',    title:'Slap Jake',    tag:'A carnival strength tester: time your swing and ring the bell.', c:['#2a0b0b','#ffcc00','#ff3b3b'], art:'meter'},
   {slug:'nukeshot',     title:'Nukeshot',     tag:'Interplanetary artillery game with gravity effects.', c:['#0b0922','#ffd23f','#ff4d5e'], art:'nuke'},
   {slug:'dead-miles',   title:'Dead Miles',   tag:'Drive a battered wagon across a zombie-ruined America before the last ship leaves.', c:['#1a0d0a','#e04a2f','#e8c46a'], art:'road'},
+  {slug:'volt-ronin',   title:'Volt Rōnin',   tag:'Ride a neon light bike down a floating skyway. One crash ends the run.', c:['#12021f','#ff2bd6','#00f0ff'], art:'skyway'},
 ];
 // Snack bar card. menu rows: [label, text, optional link]
 const ABOUT = {
@@ -376,6 +378,26 @@ const ART = {
     x.fillStyle = 'rgba(0,0,0,.4)'; for (let k = 1; k < 10; k++) x.fillRect(cx - w / 2, t + k * (b - t) / 10, 14, 3);
     x.shadowColor = c1; x.shadowBlur = 24; circ(x, cx, t - 24, 26, c1); x.shadowBlur = 0; circ(x, cx, H * .24, 16, '#fff');
     x.fillStyle = '#fff'; x.font = '13px "Press Start 2P"'; x.textAlign = 'left'; x.fillText('MIGHTY', cx + 50, t + 20); x.fillText('WIMPY', cx + 50, b - 4);
+  },
+  skyway(x, W, H, [c0, c1, c2]) {
+    const hz = H * .4, g = x.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, '#04010c'); g.addColorStop(1, '#3a0850'); x.fillStyle = g; x.fillRect(0, 0, W, hz);
+    stars(x, W, hz * 1.4, 60, 41);
+    const sx = W * .7, sy = hz - 10, sg = x.createLinearGradient(0, sy - 60, 0, sy + 60); sg.addColorStop(0, '#ffd23f'); sg.addColorStop(1, '#ff2b8a');
+    x.save(); x.beginPath(); x.arc(sx, sy, 60, Math.PI, 0); x.clip(); x.fillStyle = sg; x.fillRect(sx - 60, sy - 60, 120, 60);
+    x.fillStyle = '#3a0850'; for (let i = 0; i < 5; i++) x.fillRect(sx - 60, sy - 8 - i * 11, 120, 3 + i * .3); x.restore();
+    const r = rng(53); for (let i = 0; i < 22; i++) { const bw = 14 + r() * 30, bh = 20 + r() * 90, bx = r() * W; x.fillStyle = '#0a0416'; x.fillRect(bx, hz - bh, bw, bh); x.fillStyle = [c1, c2, '#ffb000'][i % 3]; x.globalAlpha = .7; x.fillRect(bx, hz - bh, bw, 2); x.globalAlpha = 1; }
+    x.fillStyle = '#0a0418'; x.fillRect(0, hz, W, H - hz);
+    x.strokeStyle = 'rgba(138,43,255,.45)'; x.lineWidth = 1.5;
+    for (let i = -10; i <= 10; i++) { x.beginPath(); x.moveTo(W / 2 + i * 20, hz); x.lineTo(W / 2 + i * 110, H); x.stroke(); }
+    for (let k = 1; k < 8; k++) { const y = hz + (H - hz) * (k / 8) ** 1.8; x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); }
+    const road = t => H * .6 + Math.sin(t / W * 5) * 24;
+    x.fillStyle = 'rgba(0,240,255,.12)'; x.beginPath(); for (let t = 0; t <= W; t += 8) x.lineTo(t, road(t) - 26); for (let t = W; t >= 0; t -= 8) x.lineTo(t, road(t) + 26); x.fill();
+    x.shadowBlur = 16; x.lineWidth = 3; x.shadowColor = x.strokeStyle = c2;
+    [-26, 26].forEach(o => { x.beginPath(); for (let t = 0; t <= W; t += 8) x.lineTo(t, road(t) + o); x.stroke(); });
+    const bx = W * .46, by = road(bx); x.shadowColor = x.strokeStyle = c1; x.lineWidth = 8; x.lineCap = 'round';
+    x.beginPath(); for (let t = 0; t <= bx - 30; t += 8) x.lineTo(t, road(t) - 4); x.stroke();
+    x.lineWidth = 3; [bx - 18, bx + 18].forEach(wx => { x.beginPath(); x.arc(wx, by, 10, 0, 7); x.stroke(); });
+    x.beginPath(); x.moveTo(bx - 22, by - 10); x.lineTo(bx - 4, by - 18); x.lineTo(bx + 24, by - 12); x.stroke(); x.shadowBlur = 0;
   },
   road(x, W, H, [c0, c1, c2]) {
     const hz = H * .42, g = x.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, '#2a1014'); g.addColorStop(1, '#b3361e'); x.fillStyle = g; x.fillRect(0, 0, W, hz);
