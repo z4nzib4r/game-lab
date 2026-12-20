@@ -689,6 +689,13 @@ function frameTurn(){
   // players' planets with room for their labels, plus the sun and the big neutral bodies that bend shots
   const f=fitView([[0,0,SUN_R+.4,0,0],...bodies.filter(b=>b.alive&&b.kind!=='moon').map(b=>{const l=vis[b.id]&&vis[b.id].lab;return[b.x,b.z,b.kind==='giant'&&b.ring!==false?b.r*2.1:b.r+.4,l?l.offsetHeight+8:0,l?l.offsetWidth/2+4:0]})]);
   camFollow.set(f.x,0,f.z);zoomGoal=f.zoom}
+// before the orbits drift: pull back to the sun so every orbit, all the way round, stays in view while the bodies move along them
+function frameSystem(){
+  let R=SUN_R+.4,lift=0;
+  for(const b of bodies){if(!b.alive)continue;const l=vis[b.id]&&vis[b.id].lab;if(l)lift=Math.max(lift,l.offsetHeight+8);
+    if(b.kind==='moon'){const h=bodies.find(o=>o.id===b.parent);if(h)R=Math.max(R,h.orbit+b.orbit+b.r+.2)}
+    else R=Math.max(R,b.orbit+(b.kind==='giant'&&b.ring!==false?b.r*2.1:b.r+.4))}
+  const f=fitView([[0,0,R,lift,0]]);camFollow.set(f.x,0,f.z);zoomGoal=f.zoom}
 // find the centre and the closest zoom that keeps every [x,z,radius,label height px,label half-width px] on screen, clear of the top bar and the dock
 function fitView(P){
   const ox=camT.x,oz=camT.z,oZ=zoom,w=innerWidth,h=innerHeight,L=10,R=w-10,T=$('top').offsetHeight+4,B=h-dockH-6;
@@ -799,14 +806,19 @@ function endTurn(){
   let n=cur;do{n=(n+1)%players.length}while(!players[n].alive||players[n].type==='dummy');
   const wrapped=n<=cur;cur=n;
   // in practice every shot is a round; orbits drift every third shot there so you can walk shots in
-  if(wrapped){round++;if(cfg.drift&&(mode!=='practice'||(round-1)%3===0)){state='drift';drift={t:0,a:bodies.map(b=>b.ang),r:rocks.map(r=>r.ang)};updDock();return}}
+  if(wrapped){round++;if(cfg.drift&&(mode!=='practice'||(round-1)%3===0)){state='drift';drift={t:0,pre:0,z0:zoom,a:bodies.map(b=>b.ang),r:rocks.map(r=>r.ang)};frameSystem();updDock();return}}
   startTurn();
 }
 function driftTick(dt){
+  // let the camera settle on the whole system first (or give way if the player grabs it), so the drift itself is easy to follow
+  if(drift.pre>=0){drift.pre+=dt;
+    const settled=camFollow.y!==0||Math.hypot(camT.x-camFollow.x,camT.z-camFollow.z)<.3&&(zoomGoal===null||Math.abs(zoomGoal-zoom)<.015);
+    if(drift.pre<.35||!settled&&drift.pre<1.4)return;drift.pre=-1}
   drift.t=Math.min(1,drift.t+dt/1.7);const e=drift.t<.5?2*drift.t*drift.t:1-(-2*drift.t+2)**2/2;
   bodies.forEach((b,i)=>{if(b.kind!=='moon')b.ang=drift.a[i]+e*4.4/b.orbit**1.5});rocks.forEach((r,i)=>r.ang=drift.r[i]+e*4.4/r.orbit**1.5);
   placeAll();gridTarget();syncAim();
-  if(drift.t>=1){drift=null;startTurn()}
+  // back to the zoom the player had before the pull-back (on narrow screens frameTurn picks its own)
+  if(drift.t>=1){const z0=drift.z0;drift=null;if(!ptrs.size)zoomGoal=z0;startTurn()}
 }
 function showOver(p){
   $('overName').textContent=p?p.name+' wins':'Mutual destruction';$('overName').style.color=p?p.color:'var(--y)';
