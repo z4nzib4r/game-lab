@@ -15,7 +15,7 @@ A side-scrolling 3D endless runner. You ride a neon light bike left to right alo
 
 The track is generated from a seed tied to the week, so everyone gets the same track until Sunday at midnight, when a new one and a fresh high-score table arrive. The How to play screen can switch to a random practice track (no scores) and has options to invert the wheel, mute the sound and turn off the crash strobe (it is off by default when the system asks for reduced motion).
 
-The top ten distances for the week, with three initials each, are saved in the browser's local storage, along with the settings.
+The top ten distances for the week, with three initials each, are saved in the browser's local storage, along with the settings. A run that makes the table goes straight to initial entry, then shows the table; the High scores button on the title screen shows it any time.
 
 ## Tech
 

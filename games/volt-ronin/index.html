@@ -110,10 +110,14 @@ ol.board li.me{color:var(--cy)}
 .ctl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px;margin-top:14px}
 .ctl dt{color:var(--mag);font-weight:700}.ctl dd{margin:0;opacity:.9}
 .over-h{font:400 clamp(36px,7vw,72px)/1 "Zen Dots";color:#fff;text-shadow:0 0 20px #ff2244,0 0 50px #ff2244;margin:0 0 10px}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin:16px 0}
-.stats div b{display:block;font:700 28px/1.1 "Chakra Petch";color:#fff}
-.rank{font:400 20px/1.2 "Zen Dots";color:var(--amb);text-shadow:0 0 12px var(--amb)}
-.ini{display:flex;gap:10px;margin:10px 0 6px}
+.box{width:min(640px,100%);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+.box .over-h{margin:0;font-size:clamp(30px,7vw,64px)}
+.box .btns{justify-content:center}
+.box ol.board{width:min(420px,100%);text-align:left}
+.box .empty{text-align:center}
+.dist{font:700 40px/1 "Chakra Petch";color:#fff}
+.hs-h{margin:0;font:400 clamp(24px,4.5vw,34px)/1 "Zen Dots";color:var(--cy);text-shadow:0 0 16px var(--cy)}
+.ini{display:flex;justify-content:center;gap:10px}
 .ini .slot{display:flex;flex-direction:column;align-items:center;gap:4px}
 .ini .ch{width:64px;height:72px;display:grid;place-items:center;font:400 44px/1 "Zen Dots";border:2px solid rgba(0,240,255,.4);border-radius:8px;background:rgba(0,0,0,.4)}
 .ini .slot.on .ch{border-color:var(--amb);box-shadow:0 0 18px rgba(255,176,0,.5);color:var(--amb)}
@@ -140,6 +144,7 @@ a.back:hover{opacity:1;text-shadow:0 0 10px var(--cy)}
   <div class="start" id="startp">Hold throttle to ride</div>
   <div class="btns">
     <button class="go" id="bStart">Ride</button>
+    <button id="bHs">High scores</button>
     <button id="bHow">How to play</button>
   </div>
   <a class="back" href="../../">← Exit to arcade</a>
@@ -181,32 +186,30 @@ a.back:hover{opacity:1;text-shadow:0 0 10px var(--cy)}
 </div>
 
 <div id="over" class="ov" hidden>
-  <div class="panel">
-    <div>
+  <div class="box">
+    <div id="entry" class="box" hidden>
+      <h2 class="over-h">NEW HIGH SCORE</h2>
+      <b class="dist" id="eScore">0</b>
+      <div class="ini" id="ini"></div>
+      <button class="go" id="bSave">Save</button>
+    </div>
+    <div id="wreck" class="box" hidden>
       <h2 class="over-h">WRECKED</h2>
-      <div class="rank" id="rank"></div>
-      <div class="stats">
-        <div><span class="lbl">Distance</span><b id="oScore">0</b></div>
-        <div><span class="lbl">Weekly best</span><b id="oDist">0</b></div>
-        <div><span class="lbl">Top speed</span><b id="oTop">0</b></div>
-        <div><span class="lbl">Zone reached</span><b id="oGates">0</b></div>
-      </div>
-      <div id="entry" hidden>
-        <div class="lbl">New weekly best distance. Enter your initials: wheel or ↑ ↓ to change a letter, throttle or Enter to confirm.</div>
-        <div class="ini" id="ini"></div>
-        <button class="go" id="bSave">Save</button>
-      </div>
-      <div id="again" hidden>
-        <div class="start">Hold throttle to ride again</div>
-        <div class="btns"><button class="go" id="bAgain">Ride again</button><button id="bMenu">Title screen</button></div>
-        <a class="back" href="../../">← Exit to arcade</a>
-      </div>
+      <b class="dist" id="oScore">0</b>
     </div>
-    <div class="card">
-      <h3>This week's riders</h3>
-      <div class="wk" id="wk2"></div>
+    <div id="again" class="box" hidden>
+      <h2 class="hs-h">HIGH SCORES</h2>
       <ol class="board" id="board2"></ol>
+      <div class="btns"><button class="go" id="bAgain">Ride again</button><button id="bMenu">Title screen</button></div>
     </div>
+  </div>
+</div>
+
+<div id="hs" class="ov" hidden>
+  <div class="box">
+    <h2 class="hs-h">HIGH SCORES</h2>
+    <ol class="board" id="board3"></ol>
+    <div class="btns"><button class="go" id="bHsBack">Back</button></div>
   </div>
 </div>
 
@@ -1331,7 +1334,7 @@ let pointerLocked = false, steerPtr = null, thrPtr = null, steerX = 0;
 const throttleHeld = () => keys.has('Space') || keys.has('ArrowRight') || keys.has('KeyD') || input.mouseThr || input.touchThr || input.padThr;
 addEventListener('wheel', e => {
   if (e.target.closest && e.target.closest('#howto')) return;
-  if (e.target.closest && e.target.closest('.ov') && state !== 'play' && state !== 'over') return;
+  if (e.target.closest && e.target.closest('.ov') && state !== 'play' && !(state === 'over' && entry.active)) return;
   e.preventDefault();
   const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
   const d = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * k;
@@ -1346,6 +1349,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') toggleMute();
   if ((e.code === 'KeyP' || e.code === 'Escape') && state === 'play') setPaused(!paused);
   if (e.code === 'Escape' && state === 'title' && !$('howto').hidden) $('bBack').click();
+  if (e.code === 'Escape' && state === 'title' && !$('hs').hidden) $('bHsBack').click();
   if (['Space', 'ArrowRight', 'KeyD', 'Enter'].includes(e.code)) onThrottlePress();
 });
 addEventListener('keyup', e => keys.delete(e.code));
@@ -1403,7 +1407,7 @@ let lastThrPress = 0;
 function onThrottlePress() {
   AudioSys.init();
   const now = performance.now();
-  if (state === 'title') { if (!$('howto').hidden) return; startRun(); }
+  if (state === 'title') { if (!$('howto').hidden || !$('hs').hidden) return; startRun(); }
   else if (state === 'over' && !entry.active && overT > 1.0 && now - lastThrPress > 300) startRun();
   lastThrPress = now;
 }
@@ -1413,7 +1417,7 @@ function startRun() {
   newTrack(); resetRider();
   state = 'countdown'; countdown = 3.2; lastCountShown = -1;
   score = 0; gatesPassed = 0; startS = rider.s; topSpeed = 0; gameT = 0; paused = false;
-  $('title').hidden = true; $('howto').hidden = true; $('over').hidden = true; $('pause').hidden = true; $('hud').hidden = false;
+  $('title').hidden = true; $('howto').hidden = true; $('hs').hidden = true; $('over').hidden = true; $('pause').hidden = true; $('hud').hidden = false;
   const best = getScores()[0];
   $('bestl').textContent = settings.random ? 'Random track' : 'Weekly best';
   $('best').textContent = settings.random ? '—' : (best ? (+best.score).toLocaleString() + ' m' : '0 m');
@@ -1429,21 +1433,17 @@ function toTitle() {
   try { document.exitPointerLock && document.exitPointerLock(); } catch (_) { }
   settingsTrack(); newTrack(); resetRider(); renderBoards();
 }
-const RANKS = [[0, 'Street rookie'], [1000, 'Grid runner'], [3000, 'Neon bandit'], [6000, 'Skyway daimyō'], [12000, 'Volt shōgun']];
 function gameOver() {
   state = 'over'; overT = 0;
   try { document.exitPointerLock && document.exitPointerLock(); } catch (_) { }
   setTimeout(() => {
     if (state !== 'over') return;
     $('hud').hidden = true; $('over').hidden = false; $('touchhint').hidden = true;
-    $('oScore').textContent = score.toLocaleString() + ' m';
-    { const b = getScores()[0]; $('oDist').textContent = settings.random ? '—' : Math.max(score, b ? +b.score : 0).toLocaleString() + ' m'; }
-    $('oTop').textContent = Math.round(topSpeed * KMH) + ' km/h';
-    $('oGates').textContent = zone + 1;
-    $('rank').textContent = RANKS.filter(r => score >= r[0]).pop()[1];
+    const m = score.toLocaleString() + ' m';
+    $('oScore').textContent = m; $('eScore').textContent = m;
     const sc = getScores();
     if (!settings.random && score > 0 && (sc.length < 10 || score > sc[sc.length - 1].score)) startEntry();
-    else { entry.active = false; $('entry').hidden = true; $('again').hidden = false; }
+    else { entry.active = false; $('entry').hidden = true; $('wreck').hidden = false; $('again').hidden = false; }
     renderBoards();
   }, 1700);
 }
@@ -1453,7 +1453,7 @@ const entry = { active: false, letters: [0, 0, 0], pos: 0, acc: 0, savedAt: -1 }
 function startEntry() {
   const last = store.get('voltronin.initials', 'AAA');
   entry.active = true; entry.pos = 0; entry.letters = [...last].map(ch => Math.max(0, AZ.indexOf(ch)));
-  $('entry').hidden = false; $('again').hidden = true; drawEntry();
+  $('entry').hidden = false; $('wreck').hidden = true; $('again').hidden = true; drawEntry();
 }
 function drawEntry() {
   $('ini').innerHTML = entry.letters.map((l, i) => `<div class="slot${i === entry.pos ? ' on' : ''}"><button data-i="${i}" data-d="-1" aria-label="Previous letter">▲</button><div class="ch">${AZ[l]}</div><button data-i="${i}" data-d="1" aria-label="Next letter">▼</button></div>`).join('');
@@ -1484,9 +1484,9 @@ function renderBoards() {
   const dd = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5), mm = Math.floor(ms % 36e5 / 6e4);
   const wk = `Track #${w.week}: new track and fresh scores in ${dd ? dd + 'd ' : ''}${hh}h ${mm}m (Sunday 00:00)`;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const html = sc.length ? sc.map(r => `<li class="${r.t === entry.savedAt ? 'me' : ''}"><b>${esc(r.ini)}</b><span>${(+r.score).toLocaleString()} m</span></li>`).join('') : '<div class="empty">No riders yet this week. Set the first score.</div>';
-  for (const id of ['wk', 'wk2']) $(id).textContent = wk;
-  for (const id of ['board', 'board2']) $(id).innerHTML = html;
+  const html = sc.length ? sc.map(r => `<li class="${r.t === entry.savedAt ? 'me' : ''}"><b>${esc(r.ini)}</b><span>${(+r.score).toLocaleString()} m</span></li>`).join('') : '<div class="empty">No scores yet.</div>';
+  $('wk').textContent = wk;
+  for (const id of ['board', 'board2', 'board3']) $(id).innerHTML = html;
 }
 function settingsTrack() {
   $('bTrack').textContent = settings.random ? 'Track: random (practice)' : 'Track: weekly #' + weekInfo().week;
@@ -1498,6 +1498,8 @@ function toggleMute() { settings.muted = !settings.muted; saveSettings(); AudioS
 $('bStart').onclick = () => startRun();
 $('bHow').onclick = () => { $('title').hidden = true; $('howto').hidden = false; renderBoards(); $('bBack').focus(); };
 $('bBack').onclick = () => { $('howto').hidden = true; $('title').hidden = false; $('bHow').focus(); };
+$('bHs').onclick = () => { $('title').hidden = true; $('hs').hidden = false; renderBoards(); $('bHsBack').focus(); };
+$('bHsBack').onclick = () => { $('hs').hidden = true; $('title').hidden = false; $('bHs').focus(); };
 $('bTrack').onclick = () => { settings.random = !settings.random; saveSettings(); settingsTrack(); newTrack(); resetRider(); };
 $('bInv').onclick = () => { settings.invert = !settings.invert; saveSettings(); settingsTrack(); };
 $('bSnd').onclick = () => { AudioSys.init(); toggleMute(); };
