@@ -1,6 +1,6 @@
 # Nukeshot
 
-Turn-based artillery across a solar system. Every commander holds a planet, and the planets take turns lobbing nukes at each other. The sun, a ringed gas giant, moons and a dead world all bend every shot, so you dial in an angle and a power, fire, then adjust from where the last one went. The last planet standing wins.
+Turn-based artillery across a solar system. Every commander holds a planet, and the planets take turns lobbing nukes at each other. The sun, ringed gas giants, moons and dead worlds all bend every shot, so you dial in an angle and a power, fire, then adjust from where the last one went. The last planet standing wins.
 
 ## How to play
 
@@ -18,7 +18,7 @@ Turn-based artillery across a solar system. Every commander holds a planet, and 
 
 Keyboard: ← → angle, ↑ ↓ power, Shift for fine steps, 1 to 3 picks a weapon, Space fires (and toggles fast-forward during a shot), Escape opens the menu.
 
-Every match generates a new system. The generator tries to put a gravity body between every pair of players, so a straight shot is rare.
+Every match generates a new system. Each body and the asteroid belt gets an orbit lane of its own, in a shuffled order with uneven gaps, so orbits never cross as they drift (dead worlds may share a ring with another body when the system is crowded, and moons only appear when there is room for them). In a two-player game the planets can start anywhere from a short hop apart on the same side of the sun to opposite ends of the system. Fewer players means more neutral bodies: a gas giant plus two or three more (dead worlds, sometimes a second, smaller giant) with two players, one or two more with three, one more with four. The generator puts a gravity body between every pair of players, so a straight shot is rare, and places the neutrals near the players and the lines between them (`layout()` / `genWorld()`).
 
 ## Tech
 
