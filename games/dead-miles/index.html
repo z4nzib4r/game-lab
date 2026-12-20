@@ -30,6 +30,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0b09;color:var(--bo
 #vig{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 50%,#000a 100%)}
 #hurt{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,#a00c 100%);opacity:0;transition:opacity .5s}
 #hurt.on{opacity:1;transition:none}
+#gore{position:fixed;inset:0;z-index:8;pointer-events:none;display:none;align-items:center;justify-content:center}
+#gore.on{display:flex}
+#gore svg{width:min(86vw,72vh);height:min(86vw,72vh);overflow:visible;filter:drop-shadow(0 0 6px #000a)}
+#gore.on svg{animation:gfade .95s ease-in both}
+#gore .gsl{fill:none;stroke:#8e0c08;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:gslash .16s ease-out both}
+#gore .gsl.hi{stroke:#d8231a;animation-delay:.03s}
+#gore .gdp{fill:#7a0a06;transform-box:fill-box;transform-origin:50% 0;animation:gdrip .45s .14s ease-in both}
+#gore .gbl{fill:#8e0c08;transform-box:fill-box;transform-origin:50% 50%;animation:gsplat .18s ease-out both}
+#gore .gth{fill:#3a0402;stroke:#c0180f;stroke-width:3;stroke-linejoin:round;transform-box:fill-box;transform-origin:50% 50%;animation:gsplat .12s ease-out both}
+@keyframes gslash{to{stroke-dashoffset:0}}
+@keyframes gsplat{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes gdrip{0%{transform:scaleY(0)}100%{transform:scaleY(1)}}
+@keyframes gfade{0%,55%{opacity:1}100%{opacity:0}}
 [hidden]{display:none!important}
 #xh{position:fixed;z-index:4;width:40px;height:40px;margin:-20px 0 0 -20px;border:2px solid #eadfc8;border-radius:50%;pointer-events:none;opacity:0}
 #xh::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#eadfc8}
@@ -125,7 +138,7 @@ p{margin:0 0 9px}
 </style>
 </head>
 <body>
-<canvas id="c"></canvas><div id="vig"></div><div id="hurt"></div><div id="xh"></div><div id="tc"><div id="joy"><div id="knob"></div></div><button id="atk" aria-label="Attack">FIRE</button></div>
+<canvas id="c"></canvas><div id="vig"></div><div id="hurt"></div><div id="gore" aria-hidden="true"></div><div id="xh"></div><div id="tc"><div id="joy"><div id="knob"></div></div><button id="atk" aria-label="Attack">FIRE</button></div>
 
 <style>
 #hud{position:fixed;z-index:3;top:calc(env(safe-area-inset-top) + 10px);left:calc(env(safe-area-inset-left) + 10px);right:calc(env(safe-area-inset-right) + 10px);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;text-shadow:0 2px 0 #000,0 0 10px #000c}
@@ -509,13 +522,30 @@ function nextToast(){const s=toastQ.shift();if(s==null){toastT=0;toastEl.classLi
 function showToast(s){toastEl.innerHTML=s;toastEl.classList.add('on');toastT=setTimeout(nextToast,readMs(s))}
 function clearToast(){clearTimeout(toastT);toastT=0;toastQ.length=0;toastEl.classList.remove('on')}
 let shake=0;
+// a quick bite or claw slash over the screen when someone is hurt in a road event (the scavenge fight has its own feedback)
+let goreK=0,goreT=0,goreOff=0;const goreEl=$('gore');
+function gore(k){if(goreOff||S.screen==='title'||reduced())return;goreK=Math.max(goreK,k==='bite'?2:1);if(!goreT)goreT=setTimeout(showGore,0)}
+function showGore(){const k=goreK;goreK=goreT=0;const rnd=(a,b)=>a+Math.random()*(b-a),f=n=>n.toFixed(1);let g='';
+ const splat=(x,y,r,d)=>{let o=`<circle class="gbl" cx="${f(x)}" cy="${f(y)}" r="${f(r)}" style="animation-delay:${d}s"/>`;for(let i=0;i<5;i++){const a=rnd(0,6.28),l=rnd(r*1.2,r*2.6);o+=`<circle class="gbl" cx="${f(x+Math.cos(a)*l)}" cy="${f(y+Math.sin(a)*l)}" r="${f(rnd(r*.15,r*.4))}" style="animation-delay:${(d+.05).toFixed(2)}s"/>`}return o};
+ if(k===2){// two arcs of tooth punctures closing on each other
+  const jaw=(up,d)=>{let o='';for(let i=0;i<8;i++){const t=(i-3.5)/3.5,x=100+t*78,y=100+(up?-1:1)*(50-t*t*30),w=i===1||i===6?10:i===0||i===7?7:8,h=w*2.2,dir=up?1:-1,rot=f(t*(up?-28:28)),dl=(d+Math.abs(t)*.06).toFixed(3);
+   o+=`<path class="gth" d="M${f(x-w)} ${f(y-dir*h*.45)}Q${f(x)} ${f(y-dir*h*.7)} ${f(x+w)} ${f(y-dir*h*.45)}L${f(x)} ${f(y+dir*h*.55)}z" transform="rotate(${rot} ${f(x)} ${f(y)})" style="animation-delay:${dl}s"/>`;
+   if(up||P(.6))o+=`<path class="gdp" d="M${f(x-3.5)} ${f(y+(up?8:12))}q3.5 ${f(rnd(26,60))} 7 0z" style="animation-delay:${(d+.14).toFixed(2)}s"/>`}return o};
+  g=splat(100,100,20,.08)+jaw(1,0)+jaw(0,.07)}
+ else{// three claw rakes
+  const a=rnd(-.5,.5);for(let i=0;i<3;i++){const o=(i-1)*24,x1=40+o,y1=28,x2=150+o,y2=172,w=i===1?11:8,d=(i*.04).toFixed(2);
+   g+=`<path class="gsl" pathLength="1" d="M${x1} ${y1}Q${f(100+o+20)} 96 ${x2} ${y2}" stroke-width="${w}" style="animation-delay:${d}s"/><path class="gsl hi" pathLength="1" d="M${x1+2} ${y1+6}Q${f(100+o+20)} 98 ${x2-3} ${y2-8}" stroke-width="${f(w*.35)}"/>`;
+   for(let j=0;j<2;j++){const t=rnd(.3,.75),x=x1+(x2-x1)*t+6,y=y1+(y2-y1)*t;g+=`<path class="gdp" d="M${f(x-4)} ${f(y)}q4 ${f(rnd(26,55))} 8 0z"/>`}}
+  g=`<g transform="rotate(${f(a*30)} 100 100)">${g}</g>`+splat(rnd(70,130),rnd(80,120),6,.12)}
+ goreEl.innerHTML=`<svg viewBox="0 0 200 200">${g}</svg>`;goreEl.classList.remove('on');void goreEl.offsetWidth;goreEl.classList.add('on');shake=Math.max(shake,.55);
+ clearTimeout(showGore.t);showGore.t=setTimeout(()=>{goreEl.classList.remove('on');goreEl.innerHTML=''},1000)}
 function hurtFx(){hurtEl.classList.add('on');setTimeout(()=>hurtEl.classList.remove('on'),60);shake=.5}
 function log(s){S.log.unshift(s);if(S.log.length>50)S.log.length=50;if(S.mode==='drive')toast(s)}
 function sicken(p,k){if(!p||p.out)return;const s=SICK[k];p.sk={n:k,r:s[0],d:s[1]};dH(p,-8)}
 function gone(p,short,why,ic){p.out=short;p.why=why;p.oi=ic;p.bt=0}
 function kill(p,why){if(!p||p.out)return;gone(p,'Dead',why,'skull');queueDeath(p,0);all(q=>dM(q,p.r==='dog'?-12:-18));log(`${N(p)} is dead.`);spawnProp('grave',p.n)}
-function bite(p){if(!p||p.out)return;if(p.r==='dog'){P(.5)?kill(p,'Torn apart protecting the group'):wound(p);return}if(p.bt)return;p.bt=1;p.bit=RI(10,26);p.warned=0;dH(p,-10)}
-function wound(p){if(!p||p.out)return;sicken(p,'a deep wound');dH(p,-16)}
+function bite(p){if(!p||p.out)return;if(p.r==='dog'){P(.5)?kill(p,'Torn apart protecting the group'):wound(p);return}if(p.bt)return;p.bt=1;p.bit=RI(10,26);p.warned=0;dH(p,-10);gore('bite')}
+function wound(p){if(!p||p.out)return;sicken(p,'a deep wound');dH(p,-16);gore('slash')}
 function clash(th,who){
  const H=humans();if(!H.length)return'';
  const need=Math.round(th*6*(has('fighter')?.7:1)),used=Math.min(S.ammo,need);S.ammo-=used;const cover=need?used/need:1;
@@ -918,7 +948,7 @@ function dead(){
   {t:'Look for another car',s:'4 hours on foot',i:'people',fn:()=>{pass(4,1.4);let m=P(.6)?clash(2)+' ':'';if(humans().length&&P(.45)){const cm=pick(['pickup','van','sedan']),l=switchVeh('car',cm);S.car=60;S.fuel=Math.max(S.fuel,4);m+=`${cap1(CARS[cm].a)} with keys in the visor and a quarter tank. You move everything over. ${CARS[cm].n}: ${carNote(cm)}.${l}`;res(m)}else{const l=switchVeh('foot');res(m+`No running cars. You set out on foot.${l}`)}}},
   {t:'Continue on foot',s:'Carry what you can',i:'boot',fn:()=>{const l=switchVeh('foot');res(`You leave ${CS()} smoking on the shoulder.${l}`)}}].filter(Boolean);
  ev('The car is dead','<p>A bang, black smoke, and the engine seizes. This car is not going anywhere.</p>',o,'wreck')}
-function crash(n){S.night=0;S.car=Math.max(0,S.car-RI(18,40));const hurt=humans().sort(()=>Math.random()-.5).slice(0,2);hurt.forEach(p=>{dH(p,-20);if(P(.3))sicken(p,'a broken leg')});hurtFx();
+function crash(n){S.night=0;S.car=Math.max(0,S.car-RI(18,40));const hurt=humans().sort(()=>Math.random()-.5).slice(0,2);hurt.forEach(p=>{dH(p,-20);if(P(.3))sicken(p,'a broken leg')});if(hurt.length)gore('slash');hurtFx();
  ev(n?'You fell asleep':'Lost control',`<p>${n?'Eyes closed for one second.':'Debris at speed.'} ${cap1(CS())} goes off the road and rolls once. ${hurt.map(N).join(' and ')} got hurt.</p>${famBox()}`,[{t:'Get it back on the road',k:'y',i:'car',fn:()=>S.car<=0?dead():n?nightStop(2):go()}],'wreck')}
 function ambush(){S.night=0;hurtFx();ev('In the dark',`<p>You hear them before you see them: shuffling on both sides of the road, closing in.</p>`,[
  {t:'Fight',k:'y',i:'cross',fn:()=>res(clash(2))},
@@ -1090,8 +1120,8 @@ function endScav(fled){if(!sc)return;const s=sc;sc=null;tcSync();
  const g=s.got,got=[];['food','ammo','scrap','meds','parts','fuel'].forEach(k=>{if(g[k]){const a=add(k,g[k]);if(a)got.push([k,a])}});S.kills+=s.kills;pass(1);
  // damage and stress land on the one who went in
  const v=s.who&&!s.who.out?s.who:null,h0=v?v.hp:0,m0=v?v.md:0;let bitN=0,clawN=0;
- if(v){for(let i=0;i<s.grabs&&!v.out;i++){if(!v.bt&&P(.4)){bite(v);bitN++}else{dH(v,-16);if(!v.sk)sicken(v,'a deep wound');clawN++}}
-  dM(v,-6-s.grabs*7-(s.night?6:0)+(sweep&&!s.grabs?4:0)-(fled?4:0))}
+ goreOff=1;if(v){for(let i=0;i<s.grabs&&!v.out;i++){if(!v.bt&&P(.4)){bite(v);bitN++}else{dH(v,-16);if(!v.sk)sicken(v,'a deep wound');clawN++}}
+  dM(v,-6-s.grabs*7-(s.night?6:0)+(sweep&&!s.grabs?4:0)-(fled?4:0))}goreOff=0;
  const hurt=bitN+clawN,t=Math.round(s.el),op=s.caches.filter(c=>c.open).length;
  const r=(k,v,c)=>`<dt>${k}</dt><dd${c?` class="${c}"`:''}>${v}</dd>`;
  let rows=r('Area',LNAME[s.loc]||'Unknown','wide')+r('Time',`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`)+r('Kills',s.kills)+(s.shots?r('Shots',s.shots):'')+(s.caches.length?r('Stashes',`${op}/${s.caches.length}`):'')+(s.drop?r('Off the dead',`${s.drop} rounds`):'')+(sweep?r('Swept','Yes','good'):'')+r('Hits taken',s.grabs,s.grabs?'bad':'');
