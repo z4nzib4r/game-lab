@@ -661,7 +661,7 @@ $('pcb').addEventListener('click',()=>{if(S.mode!=='drive')return;S.pace=(S.pace
 $('rtb').addEventListener('click',()=>{if(S.mode!=='drive')return;S.meal=(S.meal+1)%3;hk='';hud();clearToast();toast(`<b>${MEAL[S.meal].n}</b>. ${MEAL[S.meal].d}.`);checkpoint()});
 const cardTap=e=>{const c=e.target.closest('.cd');if(!c||(e.type==='keydown'&&e.key!=='Enter'))return;if(S.mode!=='drive'&&S.mode!=='menu')return;const p=S.fam.find(q=>q.id==c.dataset.id);if(p&&!p.out)personSheet(p,()=>menu())};$('cards').addEventListener('click',cardTap);$('cards').addEventListener('keydown',cardTap);
 const ev=(title,html,ch,a)=>{S.mode='event';ui(`<div class="art">${a?art(a):''}<h2>${title}</h2></div>${html}`,ch)};
-const res=(html,back=go,label)=>{S.mode='event';const c=S.camp&&!S.camp.done&&back!==go;ui(`<div class="tick">${html}</div>${famBox()}`,[{t:label||(c?'Back to camp':V().go),k:'y',i:c?'fire':V().ic,fn:back}])};
+const res=(html,back=go,label)=>{S.mode='event';const c=S.camp&&back!==go;ui(`<div class="tick">${html}</div>${famBox()}`,[{t:label||(c?'Back to camp':V().go),k:'y',i:c?'fire':V().ic,fn:back}])};
 function refresh(){
  if(S.screen!=='trip')return;
  $('cards').innerHTML=shown().map(card).join('');
@@ -682,7 +682,7 @@ const saved=()=>{const d=store.get(SAVE);return d&&d.screen==='trip'&&Array.isAr
 function resetStops(){STOPS.forEach(st=>STOPK.forEach(k=>delete st[k]))}
 function resume(d,msg){killPack();clearProps();clearDeaths();resetStops();S=Object.assign(fresh(),d);
  S0.uid=Math.max(S.uid||0,...S.fam.map(p=>p.id+1));S.uid=S0.uid;(d.stops||[]).forEach((o,i)=>{if(STOPS[i])Object.assign(STOPS[i],o)});
- S.screen='trip';if(S.camp&&S.camp.done)S.camp=0;curB=biome();hk='';buildParty();menu(S.camp?'':msg)}
+ S.screen='trip';curB=biome();hk='';buildParty();menu(S.camp?'':msg)}
 function exitArcade(){
  // a real link click, so the arcade (which watches for clicks on links back to "/") can close the game layer;
  // played on its own, the click just navigates to the arcade
@@ -743,7 +743,7 @@ const MB={
  bit:c=>{const bit=alive().filter(p=>p.bt);return bit.length&&{t:c?'The bitten':'Deal with the bitten',s:bit.map(p=>esc(p.n)).join(', '),i:'bio',fn:()=>bitMenu(bit)}},
  pack:c=>({t:'Your pack',s:c?`${fmtN(loadW())} / ${capW()}`:`${fmtN(loadW())} / ${capW()} · drop or sort`,i:'pack',fn:()=>inventory(()=>menu(),'Your pack')})};
 function menu(msg){
- if(S.camp){if(!S.camp.done)return campMenu(msg);S.camp=0}
+ if(S.camp)return campMenu(msg);
  S.mode='menu';const n=nextStop(),pc=PC();
  ui(`<div class="art">${art(V().ic)}<div><h2>Stopped · mile ${Math.round(S.mi).toLocaleString()}</h2><div class="sm">${dateStr()}, ${timeStr()} · ${BN[biome()]} · ${V().n}</div></div></div>${msg?`<div class="tick">${msg}</div>`:''}${famBox()}`,[
   {t:V().go,s:`${n.n} in ${Math.round(n.mi-S.mi)} mi`,k:'y',i:V().ic,fn:go},
@@ -807,12 +807,12 @@ function campMenu(msg){
   {va:1,t:'Sleep until morning',s:`Up at ${timeStr(S.t+sleepH())} · ${K.r}`,k:'y',i:'moon',fn:sleep},
   MB.tend(1),MB.meal(1),MB.bit(1),MB.fix(1),MB.pack(1)]);checkpoint()}
 function sleep(){
- const c=S.camp,k=c.k;pass(sleepH(),0);const car=isCar();let m,atk=[.25,car?.45:.55,0][k]*(has('dog')?.75:1);
+ const k=S.camp.k;pass(sleepH(),0);const car=isCar();let m,atk=[.25,car?.45:.55,0][k]*(has('dog')?.75:1);
  if(k===0){all(p=>{dM(p,4);dH(p,4)});m='Boards over the windows, someone always on watch.'}
  else if(k===1){all(p=>{dM(p,car?-9:-12);dH(p,car?-3:-6)});m=car?'Nobody sleeps. Every sound outside is one of them.':'Cold ground, wet leaves, every snap of a twig is one of them.'}
  else{all(p=>{dM(p,14);dH(p,10)});m='Real walls. Armed guards. Everyone sleeps like the dead.'}
- if(P(atk)){c.atk=1;m+=` Around 3 AM, ${k===0?'something starts pulling at the boards':car?'a hand slaps the window, then another':'someone on watch screams'}. `+clash(RI(2,3))}
- c.done=1;S.driven=0;S.night=0;fadeIn();res(`${m} It's ${dateStr()}, ${timeStr()}.`)}
+ if(P(atk)){m+=` Around 3 AM, ${k===0?'something starts pulling at the boards':car?'a hand slaps the window, then another':'someone on watch screams'}. `+clash(RI(2,3))}
+ S.camp=0;S.driven=0;S.night=0;fadeIn();checkpoint();res(`${m} It's ${dateStr()}, ${timeStr()}.`)}
 
 /* ================= travel ================= */
 function driveHour(){
@@ -1592,16 +1592,16 @@ const cpHemi=new THREE.HemisphereLight(0x7a88b8,0x1a1410,.2),cpSun=new THREE.Dir
 const cpPane=new THREE.MeshBasicMaterial({color:0x1e2c4a,fog:false}),cpShaft=new THREE.MeshBasicMaterial({color:0x8aa0d8,transparent:true,opacity:.06,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false});
 const cpGround=new THREE.MeshPhongMaterial({color:0x4f4a36,flatShading:true,shininess:0}),cpGlow=new THREE.MeshBasicMaterial({color:0xffe2a8}),cpDark=new THREE.MeshBasicMaterial({color:0x040404,fog:false}),cpEmber=new THREE.MeshBasicMaterial({color:0xc8481a});
 // per camp: where the light is, where people sit ([x,z,pose]), stand watch ([x,z,facing]) and lie ([x,z,facing,height]),
-// where the dog curls up, where the dead end up after a bad night, and what the camera frames
+// where the dog curls up, and what the camera frames
 const CPK={
  house:{fire:[-1.3,.8,-2.3],fc:0xff8a3a,fi:1.9,at:[-.35,1.45,-1.6],w:9.2,wp:6.7,h:3.7,el:.2,
-  seats:[[-3.05,-2.5,'floor'],[.9,-2.6,'floor'],[-2,-.7,'seat'],[.15,-.6,'floor']],watch:[2.35,-2.9,1.75],dog:[-.1,-2.75],lie:[[2.75,-1,.12,0],[-3.4,-.35,3,0]],dead:[[2.7,-.05],[1.45,.3]]},
+  seats:[[-3.05,-2.5,'floor'],[.9,-2.6,'floor'],[-2,-.7,'seat'],[.15,-.6,'floor']],watch:[2.35,-2.9,1.75],dog:[-.1,-2.75],lie:[[2.75,-1,.12,0],[-3.4,-.35,3,0]]},
  bunk:{fire:[-.4,1.3,-1.5],fc:0xff8a3a,fi:1.7,at:[0,1.45,-1.6],w:9.2,wp:6.9,h:3.7,el:.2,
-  seats:[[-2.3,-1.4,'seat'],[-1.7,-2.8,'floor'],[.9,-2.8,'floor'],[1.5,-1.4,'seat']],dog:[2.5,-.6],lie:[[3,-3.15,0,.62],[-3,-3.15,Math.PI,.62]],dead:[]},
+  seats:[[-2.3,-1.4,'seat'],[-1.7,-2.8,'floor'],[.9,-2.8,'floor'],[1.5,-1.4,'seat']],dog:[2.5,-.6],lie:[[3,-3.15,0,.62],[-3,-3.15,Math.PI,.62]]},
  car:{out:1,fire:[0,.55,.35],fc:0xffd9a0,fi:1.35,at:[.5,1.15,-.7],w:8.6,wp:7,h:3.5,el:.14,
-  seats:[[-1.1,-.72,'back'],[.7,-.72,'back'],[-2,.55,'floor'],[1.9,.7,'seat']],watch:[3.55,-1.5,-.35],dog:[-.2,-.45],lie:[[3.3,.25,.2,0],[-3.3,.1,2.9,0]],dead:[[3,-.55],[-3.6,-.6]]},
+  seats:[[-1.1,-.72,'back'],[.7,-.72,'back'],[-2,.55,'floor'],[1.9,.7,'seat']],watch:[3.55,-1.5,-.35],dog:[-.2,-.45],lie:[[3.3,.25,.2,0],[-3.3,.1,2.9,0]]},
  rough:{out:1,fire:[0,.7,0],fc:0xff8a3a,fi:2,at:[0,1.1,-.5],w:8,wp:6.7,h:3.5,el:.15,
-  seats:[[-1.75,-.45,'seat'],[-.85,-1.55,'floor'],[.95,-1.55,'floor'],[1.75,-.35,'seat']],watch:[3,-1.9,.5],dog:[-2.6,-1.3],lie:[[3,.35,.3,0],[-3.1,.3,2.8,0]],dead:[[2.7,-.9],[-2.3,.8]]}};
+  seats:[[-1.75,-.45,'seat'],[-.85,-1.55,'floor'],[.95,-1.55,'floor'],[1.75,-.35,'seat']],watch:[3,-1.9,.5],dog:[-2.6,-1.3],lie:[[3,.35,.3,0],[-3.1,.3,2.8,0]]}};
 const cpSets={};let cpKind='',cpEnv=G(),cpDyn=G(),cpEnvKey='',cpKey='',cpFigs=[],cpDogF=null,cpCarG=null,cpZs=[],cpPass=null,cpPassT=6;CP.add(cpEnv,cpDyn);
 const cpSky=G();CP.add(cpSky);
 const cpStarM=new THREE.PointsMaterial({color:0xffffff,size:1.7,sizeAttenuation:false,transparent:true,fog:false,depthWrite:false});
@@ -1679,22 +1679,21 @@ function cpPerson(p,pose,x,z,ry,y=0){const f=person(p.look,false),w=G();f.body.c
  else{cpPose(f,pose);if(pose==='seat'&&cpKind!=='rough')cpCrate(w,-.05,0,.95)}
  cpFigs.push({f,w,pose,ry,ph:R(0,6)})}
 // who sits where: the fittest fighter takes the watch, the sick and the badly hurt lie down, everyone else gets the light
-function cpBuildParty(kind){cpClear(cpDyn);cpFigs=[];cpDogF=null;const K=CPK[kind],c=S.camp,H=humans().slice(0,6),F=K.fire;
+function cpBuildParty(kind){cpClear(cpDyn);cpFigs=[];cpDogF=null;const K=CPK[kind],H=humans().slice(0,6),F=K.fire;
  const down=H.filter(p=>p.sk||p.hp<35).slice(0,K.lie.length),up=H.filter(p=>!down.includes(p));
  const w=K.watch&&up.length>1?up.slice().sort((a,b)=>(b.role==='fighter')-(a.role==='fighter')||b.hp-a.hp)[0]:null;
  down.forEach((p,i)=>{const s=K.lie[i];cpPerson(p,'lie',s[0],s[1],s[2],s[3])});
  if(w)cpPerson(w,'watch',K.watch[0],K.watch[1],K.watch[2]);
  up.filter(p=>p!==w).forEach((p,i)=>{const s=K.seats[i%K.seats.length],o=i>=K.seats.length?1.1:0;cpPerson(p,s[2],s[0]+o,s[1]+o,s[2]==='back'?-Math.PI/2+R(-.2,.2):Math.atan2(s[1]+o-F[2],F[0]-s[0]-o))});
  if(alive().some(p=>p.r==='dog')){const d=dogModel();d.g.position.set(K.dog[0],-.36,K.dog[1]);d.g.rotation.y=Math.atan2(K.dog[1]-F[2],F[0]-K.dog[0])+.5;d.legs.forEach((l,i)=>l.rotation.z=i<2?1.4:1.25);d.hd.position.y=.68;d.hd.rotation.z=-.2;d.tl.rotation.z=.1;cpDyn.add(d.g);cpDogF=d}
- // a bad night leaves bodies
- if(c.atk)K.dead.forEach(([x,z])=>{const zb=zombie();zb.g.position.set(x,.2,z);zb.g.rotation.set(R(-.2,.2),R(0,6),-Math.PI/2);zb.aL.rotation.y=R(-1,1);zb.aR.rotation.z=R(-.5,1);cpDyn.add(zb.g);const d=new THREE.Mesh(new THREE.CircleGeometry(R(.5,.8),9),bloodM2);d.rotation.x=-Math.PI/2;d.position.set(x+R(-.3,.3),.015,z+R(-.3,.3));cpDyn.add(d)})}
+}
 function cpCarSync(kind){if(cpCarG){CP.remove(cpCarG);cpCarG=null}if(kind!=='car'||!carBody)return;cpCarG=G();cpCarG.add(carBody.clone(),shadow.clone());cpCarG.position.set(.3,0,-1.95);cpCarG.rotation.y=.07;CP.add(cpCarG)}
 function campFrame(dt,now){const c=S.camp,kind=campKind(),K=CPK[kind],t=now*.001,set=cpSet(kind),F=K.fire;
  if(kind!==cpKind){cpKind=kind;Object.entries(cpSets).forEach(([k,g])=>g.visible=k===kind);cpSky.visible=!!K.out;cpEnvKey=cpKey=''}
  const ek=kind+'|'+c.s+'|'+S.cm;if(ek!==cpEnvKey){cpEnvKey=ek;cpBuildEnv(kind);cpCarSync(kind)}
- const pk=kind+'|'+alive().map(p=>p.id+(p.sk||p.hp<35?'x':'')).join(',')+'|'+(c.atk||0);if(pk!==cpKey){cpKey=pk;cpBuildParty(kind)}
+ const pk=kind+'|'+alive().map(p=>p.id+(p.sk||p.hp<35?'x':'')).join(',');if(pk!==cpKey){cpKey=pk;cpBuildParty(kind)}
  // light: daylight by the clock, the fire or lantern on top of it, burned low by morning
- const hh=hr(),dl=hh<6||hh>18.8?0:hh<7.8?(hh-6)/1.8:hh>16.2?Math.max(0,1-(hh-16.2)/2.6):1,gl=dl>0&&dl<1?1-Math.abs(dl*2-1):0,low=c.done?.3:1;
+ const hh=hr(),dl=hh<6||hh>18.8?0:hh<7.8?(hh-6)/1.8:hh>16.2?Math.max(0,1-(hh-16.2)/2.6):1,gl=dl>0&&dl<1?1-Math.abs(dl*2-1):0;
  const sky=sT.setHex(0x080b14).lerp(tmp.setHex(SKYH[biome()]),dl*.85).lerp(tmp.setHex(0xc8482a),gl*.45);
  if(K.out){CP.background.copy(sky);CP.fog.color.copy(sky);cpHemi.intensity=.3+.45*dl;cpSun.intensity=.34+.4*dl;cpSun.position.set(-8,10,5);cpFill.intensity=.25*(1-dl)}
  else{CP.background.setHex(0x060505);CP.fog.color.setHex(0x060505);cpHemi.intensity=.24+.45*dl;cpSun.intensity=.06+.3*dl;cpSun.position.set(4,6,-9);cpFill.intensity=.6*(1-dl*.6)}
@@ -1702,8 +1701,8 @@ function campFrame(dt,now){const c=S.camp,kind=campKind(),K=CPK[kind],t=now*.001
  cpHemi.color.setHex(0x7a88b8).lerp(tmp.setHex(0xfff0e0),dl);cpSun.color.setHex(0xa8b8e8).lerp(tmp.setHex(gl>.3?0xff9a6a:0xf0e6d0),Math.min(1,dl*2));
  const flood=kind==='bunk'&&dl<.5;cpPane.color.setHex(flood?0xc8b888:0x22304e).lerp(tmp.setHex(0xe8dcc0),dl).lerp(tmp.setHex(0xff9a5a),gl*.6);cpShaft.color.copy(cpPane.color);cpShaft.opacity=flood?.06:.06+.05*dl;
  cpStarM.opacity=Math.max(0,1-dl*2.2)*.85;cpMoon.material.opacity=Math.max(0,1-dl*2);
- const fk=.86+Math.sin(t*11)*.09+Math.sin(t*23+1)*.05;cpFire.color.setHex(K.fc);cpFire.intensity=K.fi*low*(1-.3*dl)*(kind==='car'?1:fk);cpFire.position.set(F[0]+Math.sin(t*7)*.04,F[1],F[2]+(K.out?0:.5));
- for(const o of set.userData.fl){animFx(o,t);o.visible=!c.done||o.geometry.parameters.height<.2}
+ const fk=.86+Math.sin(t*11)*.09+Math.sin(t*23+1)*.05;cpFire.color.setHex(K.fc);cpFire.intensity=K.fi*(1-.3*dl)*(kind==='car'?1:fk);cpFire.position.set(F[0]+Math.sin(t*7)*.04,F[1],F[2]+(K.out?0:.5));
+ for(const o of set.userData.fl)animFx(o,t);
  headMat.emissiveIntensity=.12;tailMat.emissiveIntensity=.3;
  // something walks past the boarded window now and then
  const wx=set.userData.wx;if(wx){if(!cpPass){cpPass=new THREE.Mesh(new THREE.PlaneGeometry(1,1),cpDark);CP.add(cpPass)}cpPassT-=dt;const u=-cpPassT/2.2;cpPass.visible=u>0&&u<1;
