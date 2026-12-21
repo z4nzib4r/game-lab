@@ -430,7 +430,7 @@ class Track {
     }
     if (shape === 'zig') this.pz = z0;
     // guard rails: only on straightaways, i.e. runs where the road's heading holds steady (never through a bend)
-    if ((type === 'open' || type === 'narrow') && r() < 0.3 + 0.45 * d) {
+    if ((type === 'open' || type === 'narrow') && r() < 0.15 + 0.225 * d) {
       const both = r() < 0.2 + 0.2 * d, left = both || r() < 0.5;
       const end = i0 + L - 1, bend = i => Math.abs(this.T[Math.min(end, i + 1)] - this.T[Math.max(i0, i - 1)]) / 2;
       const flag = (a, b) => {
@@ -1172,7 +1172,7 @@ function visHalf() { return camLayout().D * Math.tan(FOV * Math.PI / 360) * came
 function syncU() { const p = track.pt(rider.s, 0); rider.u = (rider.z - p.z) * Math.cos(p.th - Math.PI / 2); }
 function obU(o) { return o.amp ? o.u + o.amp * Math.sin(gameT * o.freq + o.ph) : o.u; }
 function newTrack() {
-  seed = settings.random ? (Math.random() * 1e9) | 0 : weekInfo().week * 7919 + 13;
+  seed = settings.random ? (Math.random() * 1e9) | 0 : weekInfo().week * 7919 + 14;
   track = new Track(seed); clearChunks();
 }
 function resetRider() {

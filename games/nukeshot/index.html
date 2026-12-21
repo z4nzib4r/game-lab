@@ -393,6 +393,9 @@ function build(){
   const om=new THREE.LineBasicMaterial({color:0x3a2f96,transparent:true,opacity:.55});
   for(const b of bodies)if(b.kind!=='moon'){const p=[];for(let i=0;i<=128;i++){const a=i/128*TAU;p.push(new THREE.Vector3(Math.cos(a)*b.orbit,0,Math.sin(a)*b.orbit))}worldG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(p),om))}
   sysR=Math.max(beltR+1.5,...bodies.filter(b=>b.kind!=='moon').map(b=>b.orbit+b.r));
+  // a shot only leaves the system once it is well clear of every body, with extra room past the player worlds, so a shot that skims
+  // an outer planet still has space to swing back instead of being called gone straight away
+  edgeR=Math.max(sysR+2.5,...bodies.filter(b=>b.kind!=='moon').map(b=>b.orbit+b.r+(b.owner>=0?7:4.5)));
   for(const b of bodies)if(b.alive)makeBody(b);
   const rg=new THREE.DodecahedronGeometry(1,0);
   rocks.forEach((r,i)=>{const m=new THREE.Mesh(rg,new THREE.MeshStandardMaterial({color:0x8a82bd,roughness:1,flatShading:true}));m.scale.set(r.r,r.r*(.7+Math.random()*.4),r.r*(.8+Math.random()*.4));m.rotation.set(Math.random()*3,Math.random()*3,0);m.position.set(r.x,0,r.z);m.visible=r.alive;worldG.add(m);rockVis[i]=m});
@@ -468,8 +471,8 @@ function collide(x,z){const r2=x*x+z*z;if(r2<SUN_R*SUN_R)return{k:'sun'};if(r2>B
   for(const b of bodies)if(b.alive){const dx=x-b.x,dz=z-b.z,d2=dx*dx+dz*dz;if(d2<b.r*b.r){const d=Math.sqrt(d2);if(d<surfR(b,dx,dz,d))return{k:'body',b}}}
   if(Math.abs(Math.sqrt(r2)-beltR)<1.9)for(const r of rocks)if(r.alive){const dx=x-r.x,dz=z-r.z;if(dx*dx+dz*dz<r.r*r.r*1.15)return{k:'rock',r}}
   return null}
-let sysR=30;
-function gone(x,z,vx,vz){const r2=x*x+z*z;if(r2<(sysR+2.5)**2)return false;const r=Math.sqrt(r2),vr=(x*vx+z*vz)/r;if(vr<=0)return false;return r>sysR+9||(vx*vx+vz*vz)/2-SUN_GM/r>0}
+let sysR=30,edgeR=32.5;
+function gone(x,z,vx,vz){const r2=x*x+z*z;if(r2<edgeR*edgeR)return false;const r=Math.sqrt(r2),vr=(x*vx+z*vz)/r;if(vr<=0)return false;return r>edgeR+6.5||(vx*vx+vz*vz)/2-SUN_GM/r>0}
 const speedOf=p=>2.5+p/100*11;
 function launch(b,a,p){const dx=Math.sin(a*D2R),dz=-Math.cos(a*D2R),s=speedOf(p);return{x:b.x+dx*(b.r+.3),z:b.z+dz*(b.r+.3),vx:dx*s,vz:dz*s}}
 const myPlanet=i=>bodies.find(b=>b.owner===i&&b.alive);
