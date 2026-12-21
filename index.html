@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="analytics.js"></script>
+<script src="touch-guard.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Jake's Arcade</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -218,7 +219,7 @@ body.clawing #hint,body.clawing #zoom,body.clawing #top{display:none!important}
 
 <style>
 #game{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column}
-#game iframe{flex:1;border:0;width:100%;background:#000}
+#game iframe{flex:1;border:0;width:100%;background:#000;touch-action:pan-x pan-y} /* menus in a game still scroll, the page never zooms under a game */
 #preview{flex:1;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--c0,#200) 80%,#fff 4%),#000 75%);overflow:auto}
 #preview .in{width:min(720px,100%);text-align:center}
 #preview canvas{width:100%;aspect-ratio:4/3;border-radius:14px;box-shadow:0 0 50px color-mix(in srgb,var(--c1,#f0f) 45%,transparent)}
@@ -1336,10 +1337,12 @@ const clock = { last: performance.now(), t: 0 };
 let camGoal, camLook, tmpV;
 function frame(now) {
   const dt = Math.min(.05, (now - clock.last) / 1000); clock.last = now; clock.t += dt;
-  if (state.open < 0 && state.playing < 0 && !state.bar && !state.claw) update(dt);
+  requestAnimationFrame(frame);
+  // A game fills the page and shares this thread and the GPU with the arcade, so the floor stops drawing under it.
+  if (state.playing >= 0) return;
+  if (state.open < 0 && !state.bar && !state.claw) update(dt);
   animate(dt);
   renderer.render(scene, camera);
-  requestAnimationFrame(frame);
 }
 function update(dt) {
   const speed = 5.2; let ix = 0, iz = 0;

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../../analytics.js"></script>
+<script src="../../touch-guard.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Nukeshot</title>
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
@@ -867,6 +868,7 @@ function setPow(v){const P=players[cur];P.power=Math.round(clamp(v,5,100)*10)/10
 $('ang').addEventListener('input',e=>canAim()&&setAng(+e.target.value));
 $('pow').addEventListener('input',e=>canAim()&&setPow(+e.target.value));
 function hold(id,fn){let iv=0,to=0;const el=$(id),stop=()=>{clearTimeout(to);clearInterval(iv)};
+  el.style.touchAction='none'; // a held thumb that slides a little must not turn into a page scroll, which cancels the hold
   el.addEventListener('pointerdown',e=>{if(!canAim())return;fn(e.shiftKey?.1:1);sfxBlip(520);to=setTimeout(()=>iv=setInterval(()=>canAim()&&fn(1),45),320)});
   ['pointerup','pointerleave','pointercancel'].forEach(x=>el.addEventListener(x,stop));
   el.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&canAim()){e.preventDefault();e.stopPropagation();fn(1)}})}
