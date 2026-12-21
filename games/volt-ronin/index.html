@@ -57,11 +57,13 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-ac
 .big{font:700 34px/1 "Chakra Petch";letter-spacing:.02em}
 .mid{font:600 22px/1.1 "Chakra Petch"}
 .mult{font:700 18px/1 "Zen Dots";color:var(--amb);text-shadow:0 0 10px var(--amb);margin-top:4px}
-.time{font:400 52px/1 "Zen Dots";color:#fff;text-shadow:0 0 16px var(--cy),0 0 32px var(--cy)}
+.time{font:400 52px/1 "Zen Dots";color:#fff;text-shadow:0 0 16px var(--cy),0 0 32px var(--cy);white-space:nowrap}
+.time small{font-size:.5em;margin-left:.2em}
 .time.warn{color:#ff4466;text-shadow:0 0 16px #ff2244,0 0 30px #ff2244;animation:pulse .5s infinite alternate}
 @keyframes pulse{to{transform:scale(1.08)}}
 .cpbar,.sbar,.wbar{height:6px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden;margin-top:6px}
 .cpbar{width:200px;margin:8px auto 0}
+.tl .cpbar{width:140px;margin:6px 0 0}
 .cpbar i,.sbar i,.wbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cy),var(--mag));box-shadow:0 0 10px var(--cy)}
 .spd{font:400 46px/1 "Zen Dots";color:#fff;text-shadow:0 0 14px var(--mag)}
 .sbar{width:180px}.wbar{width:140px;margin-left:auto}
@@ -72,12 +74,12 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-ac
 @keyframes flash{0%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
 #sub.flash{animation:flash2 1.3s ease-out forwards}
 @keyframes flash2{0%{opacity:0}15%{opacity:1}75%{opacity:1}100%{opacity:0}}
-@media(max-width:600px){.big{font-size:24px}.time{font-size:38px}.spd{font-size:32px}.sbar{width:120px}.wbar{width:90px}.cpbar{width:130px}.mid{font-size:17px}}
+@media(max-width:600px){.big{font-size:24px}.time{font-size:clamp(22px,7.4vw,38px)}.tl .cpbar{width:min(140px,25vw)}.spd{font-size:32px}.sbar{width:120px}.wbar{width:90px}.cpbar{width:130px}.mid{font-size:17px}}
 </style>
 <div id="wind"></div><div id="edgeL"></div><div id="edgeR"></div><div id="flash"></div><canvas id="fx" hidden></canvas>
 <div id="hud" hidden>
-  <div class="tl"><div class="lbl" id="zone">Zone 1</div><div class="cpbar" style="margin:6px 0 0;width:140px"><i id="cp"></i></div></div>
-  <div class="tc"><div class="lbl">Distance</div><div id="time" class="time">0 m</div></div>
+  <div class="tl"><div class="lbl" id="zone">Zone 1</div><div class="cpbar"><i id="cp"></i></div></div>
+  <div class="tc"><div class="lbl">Distance</div><div class="time"><span id="time">0</span><small>m</small></div></div>
   <div class="tr"><div class="lbl" id="bestl">Weekly best</div><div id="best" class="mid">0</div></div>
   <div class="bl"><div id="spd" class="spd">0</div><div class="lbl">km/h</div><div class="sbar"><i id="sb"></i></div></div>
   <div class="br"><div class="lbl">Throttle</div><div class="wbar"><i id="wb"></i></div><div class="lbl" id="mute2" style="margin-top:6px">M · sound   P · pause</div></div>
@@ -1544,7 +1546,7 @@ const hudCache = {};
 const setT = (id, v) => { if (hudCache[id] !== v) { hudCache[id] = v; $(id).textContent = v; } };
 const setW = (id, v) => { v = Math.round(v * 100); if (hudCache[id] !== v) { hudCache[id] = v; $(id).style.width = v + '%'; } };
 function updateHUD() {
-  setT('time', (state === 'countdown' ? 0 : rider.mode === 'crashed' ? score : distM()).toLocaleString() + ' m');
+  setT('time', (state === 'countdown' ? 0 : rider.mode === 'crashed' ? score : distM()).toLocaleString());
   setT('zone', 'Zone ' + (zone + 1));
   setT('spd', String(Math.round(rider.speed * KMH)));
   setW('sb', rider.speed / 330); setW('wb', wind);
