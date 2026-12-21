@@ -40,6 +40,20 @@ To see plays per game in GA, register `game` (and optionally `source`) as event-
 
 When you add a game, put `<script src="../../analytics.js"></script>` right after `<meta charset="utf-8">` in its `index.html`.
 
+## Touch guard
+
+`touch-guard.js` at the root keeps touch controls from going dead mid-game. The arcade and every game load it with a `<script>` tag right after `analytics.js`. It does three things:
+
+- switches off the browser's own gestures on play surfaces (pinch and double-tap zoom, the long-press menu), because when the browser takes a touch for itself the game loses the finger that was holding a control;
+- sends a `pointercancel` for a finger that left the screen without the page being told, so a control waiting for the lift is released;
+- releases everything held when the page is hidden.
+
+For a new game: add `<script src="../../touch-guard.js"></script>` after the analytics line, put `touch-action:none` on anything a finger holds or drags (the canvas, joysticks, hold buttons), and handle `pointercancel` the same way as `pointerup`. A touch that starts on an element without `touch-action:none` is cancelled by the browser as soon as it moves.
+
+While a game is open the arcade floor stops drawing, since the game's frame shares the page's thread and GPU.
+
+Adding `?touchlog` to the arcade's address shows a small log in the corner of what the guard saw: cancelled touches, repaired ones, lost focus, page zoom, a lost WebGL context.
+
 ## Favicon and tab titles
 
 `favicon.svg` at the root is the arcade's icon (a neon joystick), with `favicon.ico` and the 180×180 `apple-touch-icon.png` rendered from it for browsers and home screens that don't take SVG. Every page links all three right after its `<title>`; the `play/` pages get them from `tools/share-pages/build.js`. When you add a game, copy those three `<link>` tags from another game's `index.html`.
