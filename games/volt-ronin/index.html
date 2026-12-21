@@ -1339,12 +1339,19 @@ let pointerLocked = false;
 // and a finger whose lift the browser never reported cannot block the next press.
 const fingers = new Map();
 const TOUCH_EV = 'ontouchstart' in window;
+let touchUsed = false;
+// Which half a point is on, measured against the canvas itself (innerWidth can disagree with clientX in a frame or when zoomed).
+const thrSide = x => { const r = canvas.getBoundingClientRect(); return x >= r.left + r.width / 2; };
+// A finger that has just landed always takes the side under it, even when its id is already in the map: browsers reuse
+// ids (Android numbers fingers 0, 1, 2…), so an entry left by a lift that was never reported must not decide the new one.
+function fingerDown(id, x, y) { const f = { thr: thrSide(x), y }; fingers.set(id, f); return f.thr; }
 function fingerAt(id, x, y) {
-  let f = fingers.get(id);
-  if (!f) { f = { thr: x >= innerWidth / 2, y }; fingers.set(id, f); return f.thr; }
+  const f = fingers.get(id);
+  if (!f) return fingerDown(id, x, y);
   if (!f.thr) { input.touch += (y - f.y) * 0.16; f.y = y; }
   return false;
 }
+function showTouchHint() { $('touchhint').hidden = !touchUsed || (state !== 'play' && state !== 'countdown'); }
 function fingersChanged(press) {
   input.touchThr = false; for (const f of fingers.values()) if (f.thr) input.touchThr = true;
   if (press) onThrottlePress();
@@ -1379,11 +1386,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) dropI
 // magnifier, pinch and double-tap zoom) from taking a held thumb away mid-run.
 const onTouch = e => {
   if (e.cancelable) e.preventDefault();
-  const live = new Set(); let press = false;
-  for (const t of e.targetTouches) { live.add(t.identifier); if (fingerAt(t.identifier, t.clientX, t.clientY) && e.type === 'touchstart') press = true; }
+  const live = new Set(), landed = new Set(); let press = false;
+  if (e.type === 'touchstart') for (const t of e.changedTouches) { landed.add(t.identifier); if (fingerDown(t.identifier, t.clientX, t.clientY)) press = true; }
+  for (const t of e.targetTouches) { live.add(t.identifier); if (!landed.has(t.identifier)) fingerAt(t.identifier, t.clientX, t.clientY); }
   for (const id of fingers.keys()) if (!live.has(id)) fingers.delete(id);
-  if (e.type === 'touchstart') $('touchhint').hidden = state !== 'play' && state !== 'countdown';
   fingersChanged(press);
+  if (e.type === 'touchstart') { touchUsed = true; showTouchHint(); }
 };
 for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) canvas.addEventListener(ev, onTouch, { passive: false });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -1392,7 +1400,7 @@ canvas.addEventListener('pointerdown', e => {
   canvas.focus();
   if (e.pointerType === 'touch') {
     // only where there are no touch events to drive the fingers
-    if (!TOUCH_EV) { $('touchhint').hidden = state !== 'play' && state !== 'countdown'; fingersChanged(fingerAt(e.pointerId, e.clientX, e.clientY)); }
+    if (!TOUCH_EV) { fingersChanged(fingerDown(e.pointerId, e.clientX, e.clientY)); touchUsed = true; showTouchHint(); }
   } else if (e.button === 0) {
     input.mouseThr = true;
     if ((state === 'play' || state === 'countdown') && !pointerLocked && canvas.requestPointerLock) { try { const r = canvas.requestPointerLock(); r && r.catch && r.catch(() => { }); } catch (_) { } }
@@ -1449,7 +1457,7 @@ function startRun() {
   newTrack(); resetRider();
   state = 'countdown'; countdown = 3.2; lastCountShown = -1;
   score = 0; gatesPassed = 0; startS = rider.s; topSpeed = 0; gameT = 0; paused = false;
-  $('title').hidden = true; $('howto').hidden = true; $('hs').hidden = true; $('over').hidden = true; $('pause').hidden = true; $('hud').hidden = false;
+  $('title').hidden = true; $('howto').hidden = true; $('hs').hidden = true; $('over').hidden = true; $('pause').hidden = true; $('hud').hidden = false; showTouchHint();
   const best = getScores()[0];
   $('bestl').textContent = settings.random ? 'Random track' : 'Weekly best';
   $('best').textContent = settings.random ? '—' : (best ? (+best.score).toLocaleString() + ' m' : '0 m');
