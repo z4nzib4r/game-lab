@@ -24,7 +24,7 @@ Reach the safe zone before the last ship sails. Your score counts the miles you 
 
 ## Sound
 
-Everything you hear is synthesized in the browser with WebAudio, so there are no audio files. The music is a slow fingerpicked folk loop: plucked guitar, a quiet reed-organ drone and a far-off whistle, all heavy on reverb with a little tape wobble. Every other verse swaps the plain D-major chords for darker borrowed ones over the same drone, so it sounds familiar but slightly off. Camp plays it softer and warmer, with the fire popping. Scavenging drops the guitar for a low, beating drone and a heartbeat, with the dead groaning louder as they close in.
+Everything you hear is synthesized in the browser with WebAudio, so there are no audio files. The music is a slow, sparse folk loop with lots of space between the notes: plucked guitar left to ring, a quiet reed-organ drone and a far-off whistle, all heavy on reverb with a little tape wobble. Every other verse swaps the plain D-major chords for darker borrowed ones over the same drone, so it sounds familiar but slightly off. Camp plays it softer and warmer, with the fire popping. Scavenging drops the guitar for a low, beating drone and a heartbeat, with the dead groaning louder as they close in.
 
 Effects cover gunshots, bat swings and hits, walkers going down or grabbing you, stashes opening, an area cleared, hits and bites, deaths (a bell; a turning adds a groan), a sting when something stops the car, arrivals, thunder in the rain, the engine (its pitch follows the pace), and wind and rain on the road.
 

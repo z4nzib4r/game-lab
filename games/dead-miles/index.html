@@ -1843,7 +1843,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  hud();sndFrame(dt)}
 
 /* ================= sound ================= */
-// Everything is synthesized with WebAudio, so there is nothing to download. The music is a slow 6/8 fingerpicked
+// Everything is synthesized with WebAudio, so there is nothing to download. The music is a slow, sparse fingerpicked
 // guitar (Karplus-Strong plucks rendered once per note and cached), a quiet reed-organ drone and a far-off whistle,
 // all through a long reverb with a little tape wobble. It alternates a plain D-major verse with a darker
 // borrowed-chord verse (Dm, Bb, F, C) over the same D drone, which is where the "familiar but wrong" comes from.
@@ -1895,11 +1895,11 @@ document.addEventListener('visibilitychange',()=>{const ac=A_.ac;if(!ac)return;i
 
 /* ---- instruments ---- */
 // a plucked string, rendered once per note (Karplus-Strong). Rounded delay lengths are tuned back with playbackRate.
-function pluckBuf(m){const P=A_.plk;if(P[m])return P[m];const ac=A_.ac,sr=ac.sampleRate,f=mtf(m),N=Math.max(2,Math.round(sr/f)),dur=m<50?4:3,n=Math.floor(sr*dur);
+function pluckBuf(m){const P=A_.plk;if(P[m])return P[m];const ac=A_.ac,sr=ac.sampleRate,f=mtf(m),N=Math.max(2,Math.round(sr/f)),dur=m<50?6:5,n=Math.floor(sr*dur);
  const b=ac.createBuffer(1,n,sr),d=b.getChannelData(0),ring=new Float32Array(N);for(let i=0;i<N;i++)ring[i]=Math.random()*2-1;
  for(let k=0;k<(m<50?3:2);k++)for(let i=1;i<N;i++)ring[i]=(ring[i]+ring[i-1])*.5;
  let mean=0;for(let i=0;i<N;i++)mean+=ring[i];mean/=N;for(let i=0;i<N;i++)ring[i]-=mean;
- const T60=m<50?3.6:m<62?2.6:1.9,damp=Math.pow(10,-3*N/(T60*sr));let p=0;
+ const T60=m<50?5.5:m<62?4.2:3.2,damp=Math.pow(10,-3*N/(T60*sr));let p=0;
  for(let i=0;i<n;i++){const q=(p+1)%N;d[i]=ring[p];ring[p]=(ring[p]+ring[q])*.5*damp;p=q}
  const fo=Math.floor(sr*.3);for(let i=0;i<fo;i++)d[n-1-i]*=i/fo;
  return P[m]={b,rate:f/(sr/N)}}
@@ -1922,16 +1922,18 @@ function whistle(m,t,dur,v,bend){const ac=A_.ac,o=ac.createOscillator(),o2=ac.cr
 const CH={D:[38,45,50,57,62,66],G:[43,50,55,59,62,67],A:[45,52,57,61,64,69],Bm:[47,54,54,59,62,66],Dm:[38,45,50,57,62,65],Bb:[46,53,53,58,62,65],F:[41,48,53,57,60,65],C:[36,43,52,55,60,64],Gm:[43,50,55,58,62,67],As:[45,52,57,62,64,69]};
 const VERSE={A:['D','G','D','A','Bm','G','D','A'],B:['Dm','Bb','F','C','Gm','Bb','As','A']},FORM=['A','A','B','A','B','B','A','A'];
 const MEL={A:[62,64,66,69,71,74,76,78,81],B:[62,65,67,69,70,72,74,77,79]};
-function musStep(t,camp){const st=A_.step%6,sec=FORM[A_.sec%FORM.length],ch=CH[VERSE[sec][A_.bar%8]],h=()=>(Math.random()-.5)*.018,v0=camp?.5:.62;
- // 6/8 travis pattern: bass, two uppers, alternate bass, two uppers
- const pat=[0,3,4,1,5,4];let n=ch[pat[st]];
- if(st===4&&A_.bar%2&&Math.random()<.4)n=ch[2];
- pluck(n,t+h(),(st===0?.85:st===3?.6:.42+Math.random()*.12)*v0,A_.mus,st===0||st===3?-.15:.18);
- if(st===0&&A_.bar%4===0)pluck(ch[2],t+.025,.3*v0,A_.mus,.25);
- // the whistle comes in now and then, more often on the dark verse, sometimes sagging off the note
- if(st===0&&!camp){const pr=sec==='B'?.55:.3;if(A_.bar%2===0&&Math.random()<pr){const sc=MEL[sec],ct=ch.slice(2).map(x=>x+12).filter(x=>sc.includes(x)),len=RI(1,3),eighth=A_.dur;let tt=t+eighth*RI(0,2);
-  for(let i=0;i<len;i++){const m=i===0&&ct.length?pick(ct):pick(sc.slice(0,7)),d=eighth*pick([3,3,4,6]);whistle(m,tt,d,.07,sec==='B'&&i===len-1&&Math.random()<.5?-1:0);tt+=d}}}
- A_.step++;if(st===5){A_.bar++;if(A_.bar%8===0)A_.sec++}}
+function musStep(t,camp){const st=A_.step%4,sec=FORM[A_.sec%FORM.length],ch=CH[VERSE[sec][A_.bar%8]],h=()=>(Math.random()-.5)*.03,v0=camp?.5:.6,up=()=>ch[RI(3,5)],rnd=Math.random();
+ // one slow bar of four beats per chord, mostly space: a bass note to start, a note or two left to ring, then rests
+ if(st===0){pluck(ch[0],t+h(),.8*v0,A_.mus,-.15);
+  if(rnd<.45){[2,3,4].forEach((k,i)=>pluck(ch[k],t+.14+i*.16+h(),(.34-i*.04)*v0,A_.mus,.1+i*.08))}
+  else if(rnd<.8)pluck(up(),t+.45+h(),.38*v0,A_.mus,.2)}
+ else if(st===1){if(rnd<.15)pluck(up(),t+h(),.3*v0,A_.mus,.25)}
+ else if(st===2){if(rnd<.45)pluck(up(),t+h(),.36*v0,A_.mus,.2);else if(rnd<.65)pluck(ch[1],t+h(),.5*v0,A_.mus,-.15)}
+ else if(rnd<.1)pluck(ch[5],t+h(),.26*v0,A_.mus,.3);
+ // the whistle comes in rarely, a long note or two, more often on the dark verse, sometimes sagging off the note
+ if(st===0&&!camp&&A_.bar%4===2&&Math.random()<(sec==='B'?.5:.3)){const sc=MEL[sec],ct=ch.slice(2).map(x=>x+12).filter(x=>sc.includes(x)),len=RI(1,2),b=A_.dur;let tt=t+b*RI(1,2);
+  for(let i=0;i<len;i++){const m=i===0&&ct.length?pick(ct):pick(sc.slice(0,6)),d=b*pick([2,3,3]);whistle(m,tt,d,.065,sec==='B'&&i===len-1&&Math.random()<.5?-1:0);tt+=d+b*.5}}
+ A_.step++;if(st===3){A_.bar++;if(A_.bar%8===0)A_.sec++}}
 // heartbeat for scavenging
 function heart(t){[[0,.42],[.26,.28]].forEach(([d,v])=>{const ac=A_.ac,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(70,t+d);o.frequency.exponentialRampToValueAtTime(38,t+d+.15);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(v,t+d+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d+.2);o.connect(g);g.connect(A_.mus);o.start(t+d);o.stop(t+d+.25)})}
 
@@ -1978,11 +1980,11 @@ function sndFrame(dt){const ac=A_.ac;if(!ac||ac.state!=='running')return;const t
  const scav=S.mode==='scav'&&!!sc,camp=!scav&&!!S.camp&&S.screen==='trip',ov=S.mode==='over',drive=S.mode==='drive'&&S.screen==='trip',road=S.screen==='trip'&&!scav&&!camp;
  const scene=scav?'scav':camp?'camp':ov?'over':'road';const mOn=sndMode===2,duck=t<A_.duckT?.25:1;
  if(scene!==A_.scene){A_.scene=scene;if(scene==='scav')A_.hb=t+.4}
- A_.mus.gain.setTargetAtTime(mOn?(scene==='scav'?1.2:scene==='camp'?.95:scene==='over'?1:1.15)*duck:0,t,.6);
+ A_.mus.gain.setTargetAtTime(mOn?(scene==='scav'?1.2:scene==='camp'?1.4:scene==='over'?1:1.8)*duck:0,t,.6);
  A_.mfl.frequency.setTargetAtTime(scene==='camp'?2200:scene==='scav'?900:5200,t,.8);
  A_.drone.gain.setTargetAtTime(scene==='scav'?0:scene==='over'?.07:.032,t,1.2);
  A_.tense.gain.setTargetAtTime(scene==='scav'?.09:0,t,scene==='scav'?.8:.4);
- A_.dur=scene==='camp'?.34:.28;
+ A_.dur=scene==='camp'?1.25:1.05;
  if(A_.next<t-.5)A_.next=t+.05;
  while(A_.next<t+.35){if(mOn&&(scene==='road'||scene==='camp'))musStep(A_.next,scene==='camp');A_.next+=A_.dur}
  if(scene==='scav'&&mOn){const left=sc.q.length+sc.zs.filter(z=>z.st==='walk').length,gap=left?.82:1.4;if(A_.hb<t+.3){heart(Math.max(t,A_.hb));A_.hb+=gap}}
