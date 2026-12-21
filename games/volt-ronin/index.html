@@ -26,7 +26,7 @@
 <style>
 :root{--mag:#ff2bd6;--cy:#00f0ff;--amb:#ffb000;--ink:#f4ecff;--bg:#07010f;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.4 "Chakra Petch",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.4 "Chakra Petch",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #app{position:fixed;inset:0}
 canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 [hidden]{display:none!important}
@@ -1330,7 +1330,22 @@ function updateCamera(dt) {
 /* ============================== input ============================== */
 const keys = new Set();
 const input = { wheel: 0, mouse: 0, touch: 0, mouseThr: false, touchThr: false, padThr: false, padSteer: 0, keySteerV: 0 };
-let pointerLocked = false, steerPtr = null, thrPtr = null, steerX = 0;
+let pointerLocked = false;
+// Fingers on the canvas, by id. Each keeps the side it landed on: the right half is the throttle, the left half steers.
+// Any number can share a side, so a stray second touch never takes the throttle from the thumb that is holding it,
+// and a finger whose lift the browser never reported cannot block the next press.
+const fingers = new Map();
+const TOUCH_EV = 'ontouchstart' in window;
+function fingerAt(id, x, y) {
+  let f = fingers.get(id);
+  if (!f) { f = { thr: x >= innerWidth / 2, y }; fingers.set(id, f); return f.thr; }
+  if (!f.thr) { input.touch += (y - f.y) * 0.16; f.y = y; }
+  return false;
+}
+function fingersChanged(press) {
+  input.touchThr = false; for (const f of fingers.values()) if (f.thr) input.touchThr = true;
+  if (press) onThrottlePress();
+}
 const throttleHeld = () => keys.has('Space') || keys.has('ArrowRight') || keys.has('KeyD') || input.mouseThr || input.touchThr || input.padThr;
 addEventListener('wheel', e => {
   if (e.target.closest && e.target.closest('#howto')) return;
@@ -1353,13 +1368,28 @@ addEventListener('keydown', e => {
   if (['Space', 'ArrowRight', 'KeyD', 'Enter'].includes(e.code)) onThrottlePress();
 });
 addEventListener('keyup', e => keys.delete(e.code));
-addEventListener('blur', () => { keys.clear(); input.mouseThr = input.touchThr = false; if (state === 'play') setPaused(true); });
+const dropInput = () => { keys.clear(); fingers.clear(); input.mouseThr = input.touchThr = false; if (state === 'play') setPaused(true); };
+addEventListener('blur', dropInput); addEventListener('pagehide', dropInput);
+document.addEventListener('visibilitychange', () => { if (document.hidden) dropInput(); });
+// Touch screens: every touch event lists all the fingers still on the canvas, so the set is rebuilt from that list
+// each time and can never go stale. Cancelling the events keeps the browser's own gestures (long-press menu,
+// magnifier, pinch and double-tap zoom) from taking a held thumb away mid-run.
+const onTouch = e => {
+  if (e.cancelable) e.preventDefault();
+  const live = new Set(); let press = false;
+  for (const t of e.targetTouches) { live.add(t.identifier); if (fingerAt(t.identifier, t.clientX, t.clientY) && e.type === 'touchstart') press = true; }
+  for (const id of fingers.keys()) if (!live.has(id)) fingers.delete(id);
+  if (e.type === 'touchstart') $('touchhint').hidden = state !== 'play' && state !== 'countdown';
+  fingersChanged(press);
+};
+for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) canvas.addEventListener(ev, onTouch, { passive: false });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
   canvas.focus();
   if (e.pointerType === 'touch') {
-    $('touchhint').hidden = state !== 'play' && state !== 'countdown';
-    if (e.clientX < innerWidth / 2 && steerPtr == null) { steerPtr = e.pointerId; steerX = e.clientY; }
-    else if (thrPtr == null) { thrPtr = e.pointerId; input.touchThr = true; onThrottlePress(); }
+    // only where there are no touch events to drive the fingers
+    if (!TOUCH_EV) { $('touchhint').hidden = state !== 'play' && state !== 'countdown'; fingersChanged(fingerAt(e.pointerId, e.clientX, e.clientY)); }
   } else if (e.button === 0) {
     input.mouseThr = true;
     if ((state === 'play' || state === 'countdown') && !pointerLocked && canvas.requestPointerLock) { try { const r = canvas.requestPointerLock(); r && r.catch && r.catch(() => { }); } catch (_) { } }
@@ -1368,12 +1398,11 @@ canvas.addEventListener('pointerdown', e => {
   try { canvas.setPointerCapture(e.pointerId); } catch (_) { }
 });
 canvas.addEventListener('pointermove', e => {
-  if (e.pointerId === steerPtr) { input.touch += (e.clientY - steerX) * 0.16; steerX = e.clientY; }
+  if (e.pointerType === 'touch') { if (!TOUCH_EV && fingers.has(e.pointerId)) fingerAt(e.pointerId, e.clientX, e.clientY); }
   else if (pointerLocked && e.pointerType === 'mouse') input.mouse += e.movementY * 0.105;
 });
 const ptrUp = e => {
-  if (e.pointerId === steerPtr) steerPtr = null;
-  if (e.pointerId === thrPtr) { thrPtr = null; input.touchThr = false; }
+  if (e.pointerType === 'touch') { if (!TOUCH_EV) { fingers.delete(e.pointerId); fingersChanged(false); } }
   if (e.pointerType === 'mouse') input.mouseThr = false;
 };
 canvas.addEventListener('pointerup', ptrUp); canvas.addEventListener('pointercancel', ptrUp);
