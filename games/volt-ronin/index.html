@@ -225,7 +225,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 {
 /* ============================== constants ============================== */
 const W0 = 12, CHUNK = 64, VIEW_AHEAD = 380, VIEW_BEHIND = 340;
-const G = 70, VMAX = 140, LS = 5.1, ZMAX = 23, GROUND_FAR = -62, OFF_DRAG = 0.75, RAIL_OUT = 0.8, RAIL_BEND = 0.005, RAIL_TURN = 0.09, RAIL_MIN = 16;
+const G = 70, VMAX = 140, LS = 5.1, ZMAX = 23, GROUND_FAR = -62, OFF_DRAG = 0.75, RAIL_OUT = 0.8, RAIL_BEND = 0.005, RAIL_TURN = 0.09, RAIL_MIN = 16, RAIL_KEEP = 0.5;
 const REL_RUSH = 70, REL_BOOST = 80, REL_EASE = -55, STEER_K = 130;
 const GATE_EVERY = 1900, START_TIME = 30;
 const KMH = 2.6;
@@ -427,13 +427,15 @@ class Track {
     }
     if (shape === 'zig') this.pz = z0;
     // guard rails: only on straightaways, i.e. runs where the road's heading holds steady (never through a bend)
-    if ((type === 'open' || type === 'narrow') && r() < 0.3 + 0.45 * d) {
-      const both = r() < 0.2 + 0.2 * d, left = both || r() < 0.5;
+    // the rolls are the ones the track has always made, so thinning the rails leaves the rest of a seeded track alone
+    const railP = 0.3 + 0.45 * d; let railRoll;
+    if ((type === 'open' || type === 'narrow') && (railRoll = r()) < railP) {
+      const both = r() < 0.2 + 0.2 * d, left = both || r() < 0.5, keep = railRoll < railP * RAIL_KEEP;
       const end = i0 + L - 1, bend = i => Math.abs(this.T[Math.min(end, i + 1)] - this.T[Math.max(i0, i - 1)]) / 2;
       const flag = (a, b) => {
         // a long gentle sweep is still a turn: trim the run until its heading stays within RAIL_TURN
         for (; b > a; a++, b--) { let lo = Infinity, hi = -Infinity; for (let i = a; i <= b; i++) { lo = Math.min(lo, this.T[i]); hi = Math.max(hi, this.T[i]); } if (hi - lo <= RAIL_TURN) break; }
-        if (b - a + 1 < RAIL_MIN) return; for (let i = a; i <= b; i++) { if (left) this.RL[i] = 1; if (both || !left) this.RR[i] = 1; } };
+        if (!keep || b - a + 1 < RAIL_MIN) return; for (let i = a; i <= b; i++) { if (left) this.RL[i] = 1; if (both || !left) this.RR[i] = 1; } };
       let a = -1;
       for (let i = i0; i <= end; i++) {
         if (bend(i) < RAIL_BEND) { if (a < 0) a = i; }
