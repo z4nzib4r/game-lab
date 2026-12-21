@@ -22,6 +22,14 @@ Made for phones first. It plays in portrait or landscape.
 
 Reach the safe zone before the last ship sails. Your score counts the miles you covered and the dead you put down; making it adds the survivors, the supplies left and the days to spare. Your background's multiplier applies to the lot, and the game keeps your personal best.
 
+## Sound
+
+Everything you hear is synthesized in the browser with WebAudio, so there are no audio files. The music is a slow, sparse folk loop with lots of space between the notes: plucked guitar left to ring, a quiet reed-organ drone and a far-off whistle, all heavy on reverb with a little tape wobble. Every other verse swaps the plain D-major chords for darker borrowed ones over the same drone, so it sounds familiar but slightly off. Camp plays it softer and warmer, with the fire popping. Scavenging drops the guitar for a low, beating drone and a heartbeat, with the dead groaning louder as they close in.
+
+Effects cover gunshots, bat swings and hits, walkers going down or grabbing you, stashes opening, an area cleared, hits and bites, deaths (a bell; a turning adds a groan), a sting when something stops the car, arrivals, thunder in the rain, the engine (its pitch follows the pace), and wind and rain on the road.
+
+The **Sound** option on the title screen and in the Stop menu cycles between music and effects, effects only, and off, and the M key does the same. The setting is kept between visits. Audio starts on the first tap or key press, because browsers block it until then, and pauses while the tab is hidden.
+
 ## Saving
 
 The run is saved to the browser's local storage at calm moments (while driving, in the Stop menu and in camp). After a reload the title screen offers **Continue the run**, which picks up at the Stop menu from the last save, or back in camp if that's where you were. Finishing a run, or **Reset run**, clears it. The personal best is kept separately.
@@ -33,3 +41,4 @@ The run is saved to the browser's local storage at calm moments (while driving, 
 - Camps are their own small three.js scene (four sets, built the first time each is used), framed to fit whatever part of the screen the menu and HUD leave free
 - Survivor portraits and every icon are inline SVG that change with each survivor's mood, wounds and bites
 - When someone is put down, a small separate three.js scene renders a still of the body, graded like an old photo
+- All the sound is synthesized with WebAudio: plucked strings rendered with Karplus-Strong, a lookahead scheduler for the music and noise-based effects (see the `sound` section of the script)

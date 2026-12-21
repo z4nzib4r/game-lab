@@ -527,7 +527,7 @@ function clearToast(){clearTimeout(toastT);toastT=0;toastQ.length=0;toastEl.clas
 let shake=0;
 // a quick bite or claw slash over the screen when someone is hurt in a road event (the scavenge fight has its own feedback)
 let goreK=0,goreT=0,goreOff=0;const goreEl=$('gore');
-function gore(k){if(goreOff||S.screen==='title'||reduced())return;goreK=Math.max(goreK,k==='bite'?2:1);if(!goreT)goreT=setTimeout(showGore,0)}
+function gore(k){if(S.screen!=='title')sfx('gore');if(goreOff||S.screen==='title'||reduced())return;goreK=Math.max(goreK,k==='bite'?2:1);if(!goreT)goreT=setTimeout(showGore,0)}
 function showGore(){const k=goreK;goreK=goreT=0;const rnd=(a,b)=>a+Math.random()*(b-a),f=n=>n.toFixed(1);let g='';
  const splat=(x,y,r,d)=>{let o=`<circle class="gbl" cx="${f(x)}" cy="${f(y)}" r="${f(r)}" style="animation-delay:${d}s"/>`;for(let i=0;i<5;i++){const a=rnd(0,6.28),l=rnd(r*1.2,r*2.6);o+=`<circle class="gbl" cx="${f(x+Math.cos(a)*l)}" cy="${f(y+Math.sin(a)*l)}" r="${f(rnd(r*.15,r*.4))}" style="animation-delay:${(d+.05).toFixed(2)}s"/>`}return o};
  if(k===2){// two arcs of tooth punctures closing on each other
@@ -542,7 +542,7 @@ function showGore(){const k=goreK;goreK=goreT=0;const rnd=(a,b)=>a+Math.random()
   g=`<g transform="rotate(${f(a*30)} 100 100)">${g}</g>`+splat(rnd(70,130),rnd(80,120),6,.12)}
  goreEl.innerHTML=`<svg viewBox="0 0 200 200">${g}</svg>`;goreEl.classList.remove('on');void goreEl.offsetWidth;goreEl.classList.add('on');shake=Math.max(shake,.55);
  clearTimeout(showGore.t);showGore.t=setTimeout(()=>{goreEl.classList.remove('on');goreEl.innerHTML=''},1000)}
-function hurtFx(){hurtEl.classList.add('on');setTimeout(()=>hurtEl.classList.remove('on'),60);shake=.5}
+function hurtFx(){sfx('hurt');hurtEl.classList.add('on');setTimeout(()=>hurtEl.classList.remove('on'),60);shake=.5}
 function log(s){S.log.unshift(s);if(S.log.length>50)S.log.length=50;if(S.mode==='drive')toast(s)}
 function sicken(p,k){if(!p||p.out)return;const s=SICK[k];p.sk={n:k,r:s[0],d:s[1]};dH(p,-8)}
 function gone(p,short,why,ic){p.out=short;p.why=why;p.oi=ic;p.bt=0}
@@ -589,7 +589,7 @@ function showDeath(){if(S.screen==='title'){deathQ.length=0;deathOn=0;return}con
  const q=p.r==='dog'?pick(LAST.dog):/put down/i.test(p.why)?pick(LAST.put):d.turned?'':pick(LAST.human);
  const ph=d.turned?null:renderStill(p,causeOf(p.why));
  el.className=(d.turned?'turn':'')+(ph?' put':'');el.innerHTML=`<div class="dw"><svg class="ecg" viewBox="0 0 300 60" aria-hidden="true"><path d="M0 30h40l6-14 8 30 7-36 6 20h36l6-14 8 30 7-36 6 20h30l5-8 6 14 5-6h120"/></svg>${ph?`<figure class="still"><div class="sf"><img src="${ph.src}" alt="${esc(p.n)}${p.r==='dog'?'':"'s body"}, lying where ${p.r==='dog'?'they':'it'} fell"></div><figcaption>${esc(ph.label)} · Day ${d.day}</figcaption></figure>`:`<div class="dp">${portrait(Object.assign({},p,{out:null,bt:d.turned?1:0,sk:null,md:20}))}</div>`}<div class="dn">${esc(p.n.toUpperCase())}</div><div class="dc">${esc(p.why)} · Day ${d.day} · mile ${d.mi.toLocaleString()}</div>${q?`<div class="dq">${esc(q)}</div>`:''}<div class="dtap">Tap to continue</div></div>`;
- el.hidden=false;shake=.6;hurtFx();const t0=performance.now();
+ el.hidden=false;shake=.6;hurtFx();sfx('death',d.turned);const t0=performance.now();
  el.onclick=()=>{if(performance.now()-t0<(reduced()?200:1500))return;el.hidden=true;el.onclick=null;deathOn=0;if(deathQ.length)setTimeout(showDeath,250)}}
 
 /* ================= execution stills ================= */
@@ -684,13 +684,13 @@ function ui(html,ch=[],mini){ch=ch.filter(Boolean);acts=ch;stepper=null;
  sheet.innerHTML=html+(ch.length?`<div class="ch${ch.length>3?' g2':''}${ch.some(c=>c.pf)?' pk':''}">${ch.map((c,i)=>`<button class="b${c.k?' '+c.k:''}" data-i="${i}"${c.off?' disabled':''}${c.on!=null?` aria-pressed="${!!c.on}"`:''}>${c.pf?`<span class="pfi">${portrait(c.pf)}</span>`:c.i?I(c.i):''}<span>${c.t}${c.on?' <b class="ck">✓</b>':''}${c.s?`<small>${c.s}</small>`:''}</span></button>`).join('')}</div>`:'');
  clearToast();sheet.hidden=false;sheet.classList.toggle('mini',!!mini);sheet.classList.toggle('dlg',S.screen==='trip'&&!mini);scrim.hidden=!!mini;sheet.scrollTop=0;chrome();if(S.screen==='trip'&&!mini)refresh();measure()}
 function closeSheet(){sheet.hidden=true;scrim.hidden=true;chrome()}
-sheet.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||vaBusy)return;if(b.dataset.i!=null){const c=acts[+b.dataset.i];if(!c)return;if(S.screen==='trip'&&c.i&&c.fn!==go&&(S.mode==='event'||c.va)&&!/^Back/.test(c.t))playVA(c,c.fn);else c.fn()}else if(stepper&&b.dataset.k)stepper(b.dataset.k,+b.dataset.v)});
-$('mb').addEventListener('click',()=>{if(S.mode==='drive')menu()});
+sheet.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||vaBusy)return;sfx('click');if(b.dataset.i!=null){const c=acts[+b.dataset.i];if(!c)return;if(S.screen==='trip'&&c.i&&c.fn!==go&&(S.mode==='event'||c.va)&&!/^Back/.test(c.t))playVA(c,c.fn);else c.fn()}else if(stepper&&b.dataset.k)stepper(b.dataset.k,+b.dataset.v)});
+$('mb').addEventListener('click',()=>{if(S.mode==='drive'){sfx('click');menu()}});
 // pace and rations can be changed on the move from the chips under the HUD
-$('pcb').addEventListener('click',()=>{if(S.mode!=='drive')return;S.pace=(S.pace+1)%3;paceEl.classList.remove('hint');const pc=PC();hk='';hud();clearToast();toast(`Pace: <b>${pc.n}</b>. ${paceD(pc)}.`);checkpoint()});
-$('rtb').addEventListener('click',()=>{if(S.mode!=='drive')return;S.meal=(S.meal+1)%3;hk='';hud();clearToast();toast(`<b>${MEAL[S.meal].n}</b>. ${MEAL[S.meal].d}.`);checkpoint()});
+$('pcb').addEventListener('click',()=>{if(S.mode!=='drive')return;sfx('click');S.pace=(S.pace+1)%3;paceEl.classList.remove('hint');const pc=PC();hk='';hud();clearToast();toast(`Pace: <b>${pc.n}</b>. ${paceD(pc)}.`);checkpoint()});
+$('rtb').addEventListener('click',()=>{if(S.mode!=='drive')return;sfx('click');S.meal=(S.meal+1)%3;hk='';hud();clearToast();toast(`<b>${MEAL[S.meal].n}</b>. ${MEAL[S.meal].d}.`);checkpoint()});
 const cardTap=e=>{const c=e.target.closest('.cd');if(!c||(e.type==='keydown'&&e.key!=='Enter'))return;if(S.mode!=='drive'&&S.mode!=='menu')return;const p=S.fam.find(q=>q.id==c.dataset.id);if(p&&!p.out)personSheet(p,()=>menu())};$('cards').addEventListener('click',cardTap);$('cards').addEventListener('keydown',cardTap);
-const ev=(title,html,ch,a)=>{S.mode='event';ui(`<div class="art">${a?art(a):''}<h2>${title}</h2></div>${html}`,ch)};
+const ev=(title,html,ch,a)=>{if(S.mode==='drive')sfx('sting');S.mode='event';ui(`<div class="art">${a?art(a):''}<h2>${title}</h2></div>${html}`,ch)};
 const res=(html,back=go,label)=>{S.mode='event';const c=S.camp&&!S.camp.done&&back!==go;ui(`<div class="tick">${html}</div>${famBox()}`,[{t:label||(c?'Back to camp':V().go),k:'y',i:c?'fire':V().ic,fn:back}])};
 function refresh(){
  if(S.screen!=='trip')return;
@@ -734,8 +734,8 @@ function scoreBox(won){const sc0=scoreOf(won),best=store.get(BESTK),nb=!best||sc
 /* ================= screens ================= */
 function titleScreen(){S.mode='title';const sv=saved();
  ui(`<div class="logo">Dead<em>Miles</em></div><div class="tag">3,150 miles to the last safe zone</div><div class="fams">${(sv?sv.fam.filter(p=>!p.out):S.fam).map(portrait).join('')}</div>${sv?`<div class="tick">Your run is saved: <b>${dateStr(sv.t)}</b>, mile ${Math.round(sv.mi).toLocaleString()} of ${TOTAL.toLocaleString()}. The last ship leaves at noon on Day 14.</div>`:`<p>Boston is gone. A looping radio broadcast says the <b>Coronado Safe Zone</b> in San Diego is taking survivors until the evacuation ships leave at <b>noon on Day 14</b>.</p><p>You have a plated-up station wagon, a dog, room for three more, and not nearly enough of anything. Lose the car and you'll be on bikes, or on foot.</p><p class="sm">Fuel, food and bullets are scarce. Bites are a death sentence. People will die.</p>`}${(()=>{const b=store.get(BESTK);return b?`<p class="sm">Personal best: <b>${b.score.toLocaleString()}</b>${b.won?' · made it to Coronado':` · mile ${b.mi.toLocaleString()}`}</p>`:''})()}`,
-  sv?[{t:'Continue the run',s:`${dateStr(sv.t)}, ${timeStr(sv.t)} · mile ${Math.round(sv.mi).toLocaleString()} · ${sv.fam.filter(p=>!p.out).length} alive`,k:'y',i:'car',fn:()=>resume(sv,'Back on the road where you left it.')},{t:'Start a new run',s:'Throws away the saved run',i:'grave',fn:()=>confirmReset(titleScreen)},exitBtn()]
-   :[{t:'Get in the car',k:'y',i:'car',fn:bgPick},exitBtn()])}
+  sv?[{t:'Continue the run',s:`${dateStr(sv.t)}, ${timeStr(sv.t)} · mile ${Math.round(sv.mi).toLocaleString()} · ${sv.fam.filter(p=>!p.out).length} alive`,k:'y',i:'car',fn:()=>resume(sv,'Back on the road where you left it.')},{t:'Start a new run',s:'Throws away the saved run',i:'grave',fn:()=>confirmReset(titleScreen)},sndItem(titleScreen),exitBtn()]
+   :[{t:'Get in the car',k:'y',i:'car',fn:bgPick},sndItem(titleScreen),exitBtn()])}
 function bgPick(){S.mode='setup';ui(`<div class="art">${art('people')}<h2>Who were you before?</h2></div><p class="sm">Sets your starting gear and your score multiplier.</p>`,BG.map((b,i)=>({t:`${b.n} · ${b.scrap} scrap`,s:`${b.d} Score ×${b.mult}`,i:b.i,fn:()=>{S.bg=i;S.scrap=b.scrap;for(const k in BASE)S[k]=BASE[k]+(b.give[k]||0);partyPick()}})).concat({t:'Back',fn:titleScreen}))}
 function partyPick(){S.mode='setup';const sel=S.pick,full=sel.length>=3;
  ui(`<div class="art">${art('people')}<div><h2>Who's coming?</h2><div class="sm">You and the dog are in. Pick up to three more · <b>${sel.length} of 3</b></div></div></div><p class="sm">Every seat is another mouth to feed. Fewer people stretch the food, but a fight goes worse with nobody covering you.</p>`,
@@ -785,6 +785,7 @@ function menu(msg){
   isCar()&&{t:'Abandon the car',s:'Go on foot · carry what you can',i:'boot',fn:abandon},
   MB.pack(),
   {t:'Supplies & journal',s:`${S.parts} part${S.parts===1?'':'s'} · ${S.kills} dead put down`,i:'log',fn:supplies},
+  sndItem(()=>menu()),
   exitBtn(),
   {t:'Reset run',s:'Start over from Boston',i:'grave',k:'x',fn:()=>confirmReset(()=>menu())}]);checkpoint()}
 function abandon(){ev('Abandon the car?',`<p>On foot you're slow, exposed and can only carry what fits in your packs: ${8*humans().length} weight for the group, and you have ${loadW()} now, plus the fuel in the tank. But you don't need fuel.</p>`,[
@@ -906,14 +907,14 @@ function snap(p){p.st++;
  const f=Math.round(S.food*.25),a=Math.round(S.ammo*.25);S.food-=f;S.ammo-=a;gone(p,'Walked off','Walked off into the dark','people');all(q=>dM(q,-12));
  ev(`${esc(p.n)} is gone`,`<p>Sometime in the night ${N(p)} walked off with a bag of food and a box of shells. ${f} rations and ${a} rounds. Nobody blames them, exactly.</p>${famBox()}`,[{t:'Keep going',k:'y',i:V().ic,fn:go}],'people')}
 function epitaph(){const d=S.fam.filter(p=>p.out);return d.length?`<div class="epi"><b>Left on the road</b>${d.map(p=>`${esc(p.n)} · ${esc(lc1(p.why))}`).join('<br>')}</div>`:''}
-function over(title,text){S.screen='end';S.mode='over';store.del(SAVE);
+function over(title,text){S.screen='end';S.mode='over';sfx('over');store.del(SAVE);
  ui(`<div class="art">${art('skull')}<h2 style="font-size:28px">${title}</h2></div><p>${text}</p>${epitaph()}<p class="sm">Made it ${Math.round(S.mi).toLocaleString()} of ${TOTAL.toLocaleString()} miles. ${dateStr()}, ${timeStr()}.</p>${scoreBox(0)}`,[{t:'Try again',k:'y',i:'car',fn:restart},exitBtn()])}
-function win(){S.screen='end';S.mode='win';spawnProp('safezone');store.del(SAVE);const A=alive();
+function win(){S.screen='end';S.mode='win';sfx('win');spawnProp('safezone');store.del(SAVE);const A=alive();
  ui(`<div class="art">${art('gate')}<h2 style="font-size:28px">The gates open</h2></div><p>${dateStr()}, ${timeStr()}. You arrive ${{car:'in '+CS(),bike:'on bicycles',foot:'on foot, barely standing'}[S.veh]}. Floodlights, rifles, a long look at every arm and neck. Then the gates of the Coronado Safe Zone grind open.</p><p>${A.length===S.fam.length?'Somehow, everyone made it.':`${A.map(N).join(', ')} walk through. The rest are somewhere back on the road.`}</p>${famBox()}${epitaph()}${scoreBox(1)}`,[{t:'Go back out there',k:'y',i:'car',fn:restart},exitBtn()])}
 function restart(){killPack();resetStops();clearDeaths();clearToast();S=fresh();clearProps();titleScreen();buildParty()}
 
 /* ================= stops ================= */
-function arrive(st){killPack();log(`Reached ${st.n}.`);spawnProp(st.pr);
+function arrive(st){killPack();sfx('arrive');log(`Reached ${st.n}.`);spawnProp(st.pr);
  if(st.t==='block')return block(st);if(st.t==='pass')return tunnel(st);if(st.t==='raid')return raid(st);if(st.t==='ruin')return ruin(st);return post(st)}
 function post(st){
  if(st.chk&&!st.passed)return gateCheck(st);
@@ -1530,18 +1531,18 @@ function faceDir(o,dx,dz){o.rotation.y=Math.atan2(-dz,dx)}
 function groundAt(e){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,scCam);const v=new THREE.Vector3();return ray.ray.intersectPlane(gPlane,v)?v:null}
 function attack(px,pz){const s=sc;if(!s||s.cd>0)return;const dx=px-s.p.x,dz=pz-s.p.z,d=Math.hypot(dx,dz)||1;s.aim=[dx/d,dz/d];s.face=s.aim;s.aimT=.7;
  if(S.ammo<=0||d<2.4)melee();else shoot()}
-function shoot(){const s=sc,[ax,az]=s.aim;S.ammo--;s.shots++;s.cd=.3;muzzle.intensity=3;muzzle.position.set(s.p.x+ax*.9,1.3,s.p.z+az*.9);
+function shoot(){const s=sc,[ax,az]=s.aim;S.ammo--;sfx('shot');s.shots++;s.cd=.3;muzzle.intensity=3;muzzle.position.set(s.p.x+ax*.9,1.3,s.p.z+az*.9);
  let best=null,bt=16;for(const z of s.zs){if(z.st!=='walk')continue;const rx=z.x-s.p.x,rz=z.z-s.p.z,t=rx*ax+rz*az;if(t<0||t>bt)continue;const off=Math.abs(rx*az-rz*ax);if(off<(z.big?.62:.45)){best=z;bt=t}}
  tracer.visible=true;s.trT=.06;tracer.scale.x=bt;tracer.position.set(s.p.x+ax*bt/2,1.25,s.p.z+az*bt/2);tracer.rotation.y=Math.atan2(-az,ax);
  if(best){best.hp-=roleOf(s.who,'fighter')?2:1;best.x+=ax*.5;best.z+=az*.5;best.stun=Math.max(best.stun,.15);if(best.hp<=0)zDie(best);else s.msg='Hit'}else s.msg='Miss'}
-function melee(){const s=sc;s.cd=.5;s.swing=SW_T;s.hitDue=1}
+function melee(){const s=sc;s.cd=.5;sfx('swing');s.swing=SW_T;s.hitDue=1}
 // the bat connects at the contact frame of the swing, sweeping a wide arc and batting the dead off to the side
 function batHit(){const s=sc,[ax,az]=s.aim;let n=0;
  for(const z of s.zs){if(z.st!=='walk')continue;const rx=z.x-s.p.x,rz=z.z-s.p.z,d=Math.hypot(rx,rz);if(d>2||d<.01)continue;if((rx*ax+rz*az)/d<.3)continue;
   z.hp-=1;z.x+=rx/d*1.1-az*.7;z.z+=rz/d*1.1+ax*.7;z.stun=.5;n++;if(z.hp<=0)zDie(z)}
- if(n)shake=Math.max(shake,.22);
+ if(n){shake=Math.max(shake,.22);sfx('bonk',Math.min(1.6,.7+n*.3))}
  s.msg=n>2?'Triple play':n>1?'Double play':n?(S.ammo<=0?'Bat to the head':'Cracked one'):'Swing and a miss'}
-function zDie(z){z.st='dead';z.t=0;sc.kills++;sc.msg='Down';if(P(.55)){const a=RI(1,3);sc.got.ammo+=a;sc.drop+=a}const d=new THREE.Mesh(new THREE.CircleGeometry(.5,10),new THREE.MeshBasicMaterial({color:0x3a0c08,transparent:true,opacity:.6,depthWrite:false}));d.rotation.x=-Math.PI/2;d.position.set(z.x,.02,z.z);SC.add(d);z.decal=d}
+function zDie(z){z.st='dead';z.t=0;sfx('zdie');sc.kills++;sc.msg='Down';if(P(.55)){const a=RI(1,3);sc.got.ammo+=a;sc.drop+=a}const d=new THREE.Mesh(new THREE.CircleGeometry(.5,10),new THREE.MeshBasicMaterial({color:0x3a0c08,transparent:true,opacity:.6,depthWrite:false}));d.rotation.x=-Math.PI/2;d.position.set(z.x,.02,z.z);SC.add(d);z.decal=d}
 function scavFrame(dt,now){const s=sc;if(!s)return;s.el+=dt;s.sp-=dt;s.cd-=dt;s.inv-=dt;s.aimT-=dt;s.swing-=dt;
  const A=s.A,walking=s.zs.filter(z=>z.st==='walk').length,maxC=3+Math.min(4,Math.floor(s.el/6));
  if(s.q.length&&s.sp<=0&&walking<maxC){spawnScZ();s.sp=R(.8,1.6)*Math.max(.5,1-s.el*.02)}
@@ -1566,12 +1567,12 @@ function scavFrame(dt,now){const s=sc;if(!s)return;s.el+=dt;s.sp-=dt;s.cd-=dt;s.
   if(z.st==='walk'){const dx=s.p.x-z.x,dz=s.p.z-z.z,d=Math.hypot(dx,dz)||1;if(z.stun>0)z.stun-=dt;else{const sp=z.sp*(d<3.2?1.5:1);z.x+=dx/d*sp*dt;z.z+=dz/d*sp*dt}
    for(const o of s.zs){if(o===z||o.st!=='walk')continue;const ox=z.x-o.x,oz=z.z-o.z,od=Math.hypot(ox,oz);if(od<.7&&od>0){z.x+=ox/od*(.7-od)*.5;z.z+=oz/od*(.7-od)*.5}}
    pushOut(z,.35);z.g.position.set(z.x,0,z.z);faceDir(z.g,dx,dz);animZ(z,now,z.big?1.4:2);
-   if(d<.8&&s.inv<=0&&z.stun<=0){s.grabs++;s.inv=1.1;s.msg='<b>It got a hand on you</b>';hurtFx();z.x-=dx/d*1.8;z.z-=dz/d*1.8;z.stun=.9}}
+   if(d<.8&&s.inv<=0&&z.stun<=0){s.grabs++;s.inv=1.1;sfx('grab');s.msg='<b>It got a hand on you</b>';hurtFx();z.x-=dx/d*1.8;z.z-=dz/d*1.8;z.stun=.9}}
   else if(z.st==='dead'){z.g.rotation.z=Math.min(Math.PI/2,z.g.rotation.z+dt*5);z.g.position.y=0;if(z.t>2.5){z.g.position.y-=dt*.5}if(z.t>4){z.st='gone';SC.remove(z.g);if(z.decal)SC.remove(z.decal)}}}
- s.caches.forEach((c,i)=>{if(!c.open&&!s.q.some(q=>q.ci===i)&&!s.zs.some(z=>z.ci===i&&z.st==='walk')){c.open=1;s.got[c.ty]+=c.amt;c.mk.material.color.setHex(LOOTC[c.ty]);s.msg=`Stash open: +${c.amt} ${c.ty}`}
+ s.caches.forEach((c,i)=>{if(!c.open&&!s.q.some(q=>q.ci===i)&&!s.zs.some(z=>z.ci===i&&z.st==='walk')){c.open=1;sfx('stash');s.got[c.ty]+=c.amt;c.mk.material.color.setHex(LOOTC[c.ty]);s.msg=`Stash open: +${c.amt} ${c.ty}`}
   if(c.open){c.t+=dt;c.lid.rotation.x=Math.max(-1.9,c.lid.rotation.x-dt*6);c.mk.position.y=1.1+Math.min(1.2,c.t*1.5);c.mk.scale.setScalar(Math.max(.01,1.6-c.t*.6))}c.mk.rotation.y+=dt*2});
  if(s.trT>0){s.trT-=dt;if(s.trT<=0)tracer.visible=false}muzzle.intensity=Math.max(0,muzzle.intensity-dt*40);
- if(!s.clear&&!s.q.length&&!s.zs.some(z=>z.st==='walk')){s.clear=1.6;s.cleared=1;s.msg='<b>Area clear</b>'}
+ if(!s.clear&&!s.q.length&&!s.zs.some(z=>z.st==='walk')){s.clear=1.6;s.cleared=1;sfx('clear');s.msg='<b>Area clear</b>'}
  if(s.clear){s.clear-=dt;if(s.clear<=0)return endScav(0)}
  if(!s.night)scL.intensity=s.loc==='building'?1:.5;scL.position.set(s.p.x,5,s.p.z-3);
  // the flashlight swings smoothly round to the way they face
@@ -1779,7 +1780,7 @@ function world(dt,now){
  sH.setHex(0x162019).lerp(tmp.setHex(SKYH[b]),dl).lerp(tmp.setHex(0xc8382a),gl*.85);
  if(S.wx!=='clear'&&S.screen==='trip'){const wc=S.wx==='dust'?0x9a7a52:S.wx==='ash'?0x5a5652:0x5a6068;sT.lerp(tmp.setHex(wc),.5*dl);sH.lerp(tmp.setHex(wc),.4*dl)}
  if(flash>0){sT.lerp(tmp.setHex(0xd8e0ff),flash*.7);sH.lerp(tmp.setHex(0xd8e0ff),flash*.6);flash=Math.max(0,flash-dt*4)}
- else if(S.wx==='rain'&&dl<.5&&P(dt*.12))flash=1;
+ else if(S.wx==='rain'&&dl<.5&&P(dt*.12)){flash=1;if(S.screen==='trip')sfx('thunder')}
  paintSky(sT,sH);W.fog.color.copy(sH);
  hemi.intensity=.22+.42*dl+flash*.8;hemi.color.copy(sH).lerp(tmp.setHex(0xffffff),.4);sunL.intensity=.1+.55*dl;sunL.color.setHex(gl>.3?0xff9a6a:0xf0e6d0);
  const nt=dl<.4,car_=S.veh==='car';headMat.emissiveIntensity=nt?1:.15;tailMat.emissiveIntensity=nt?1:.35;spot.intensity=nt&&car_?2.4:0;beam.visible=nt;pBeam.visible=nt&&!car_;
@@ -1839,7 +1840,162 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  camUpdate(dt);
  if(!inited){inited=1;pool.forEach(g=>place(g,true));POLES.forEach((p,i)=>p.position.x=camX-hw(-6.8)-PSP+i*PSP)}
  if(S.mode==='scav'){scavFrame(dt,now);if(sc)for(const o of LG[sc.loc].userData.fl||[])animFx(o,now*.001);renderer.render(SC,scCam)}else if(S.camp&&S.screen==='trip'){campFrame(dt,now);renderer.render(CP,cpCam)}else{world(dt,now);renderer.render(W,cam)}
- hud()}
+ hud();sndFrame(dt)}
+
+/* ================= sound ================= */
+// Everything is synthesized with WebAudio, so there is nothing to download. The music is a slow, sparse fingerpicked
+// guitar (Karplus-Strong plucks rendered once per note and cached), a quiet reed-organ drone and a far-off whistle,
+// all through a long reverb with a little tape wobble. It alternates a plain D-major verse with a darker
+// borrowed-chord verse (Dm, Bb, F, C) over the same D drone, which is where the "familiar but wrong" comes from.
+// Scavenging swaps the guitar for a low drone and a heartbeat. sndMode is kept in storage: 2 music and effects,
+// 1 effects only, 0 off. The audio starts on the first tap or key (browsers block it until then); M cycles it.
+const SNDK='deadmiles.sound.v1',SNDN=['Off','Effects only','Music & effects'];
+let sndMode=(()=>{try{const v=localStorage.getItem(SNDK);return v==null?2:cl(+v||0,0,2)}catch(e){return 2}})();
+const A_={ac:null,scene:'',next:0,step:0,bar:0,sec:0,stingT:0,duckT:0,grT:2,crT:0};
+const mtf=m=>440*Math.pow(2,(m-69)/12);
+function sndInit(){if(A_.ac){if(A_.ac.state==='suspended'&&!document.hidden)A_.ac.resume().catch(()=>{});return}
+ const C=window.AudioContext||window.webkitAudioContext;if(!C)return;let ac;try{ac=new C()}catch(e){return}A_.ac=ac;
+ const comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.connect(ac.destination);
+ const master=ac.createGain();master.gain.value=.85;master.connect(comp);A_.master=master;
+ // reverb: a few seconds of decaying, darkening noise
+ const sr=ac.sampleRate,len=Math.floor(sr*3.6),ir=ac.createBuffer(2,len,sr);
+ for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<len;i++){const t=i/len,k=.25+.7*(1-t);lp+=((Math.random()*2-1)-lp)*k;d[i]=lp*Math.pow(1-t,2.6)}}
+ const rev=ac.createConvolver();rev.buffer=ir;const revOut=ac.createGain();revOut.gain.value=.9;rev.connect(revOut);revOut.connect(master);A_.rev=rev;
+ // music bus: warmth filter, then dry plus reverb
+ const mus=ac.createGain();mus.gain.value=0;const mfl=ac.createBiquadFilter();mfl.type='lowpass';mfl.frequency.value=5200;mus.connect(mfl);mfl.connect(master);
+ const mSend=ac.createGain();mSend.gain.value=.55;mfl.connect(mSend);mSend.connect(rev);A_.mus=mus;A_.mfl=mfl;
+ const sfx=ac.createGain();sfx.gain.value=0;sfx.connect(master);const sSend=ac.createGain();sSend.gain.value=.18;sfx.connect(sSend);sSend.connect(rev);A_.sfx=sfx;
+ const amb=ac.createGain();amb.gain.value=0;amb.connect(master);A_.amb=amb;
+ const n=sr*2,nb=ac.createBuffer(1,n,sr),nd=nb.getChannelData(0);for(let i=0;i<n;i++)nd[i]=Math.random()*2-1;A_.nb=nb;
+ A_.plk={};
+ // the organ drone: D and A, two slightly detuned saws each, through a soft lowpass with a slow swell
+ const dr=ac.createGain();dr.gain.value=0;const dfl=ac.createBiquadFilter();dfl.type='lowpass';dfl.frequency.value=520;dfl.Q.value=.4;dfl.connect(dr);dr.connect(mus);
+ [[38,-6],[38,5],[45,-3],[45,7],[50,2]].forEach(([m,dt],i)=>{const o=ac.createOscillator();o.type=i===4?'triangle':'sawtooth';o.frequency.value=mtf(m);o.detune.value=dt;const g=ac.createGain();g.gain.value=i===4?.5:.28;o.connect(g);g.connect(dfl);o.start()});
+ const sw=ac.createGain();sw.gain.value=.7;dfl.disconnect();dfl.connect(sw);sw.connect(dr);const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.07;lg.gain.value=.3;lfo.connect(lg);lg.connect(sw.gain);lfo.start();A_.drone=dr;
+ // the scavenging drone: a low, beating cluster with a slow filter sweep
+ const tn=ac.createGain();tn.gain.value=0;const tfl=ac.createBiquadFilter();tfl.type='lowpass';tfl.frequency.value=260;tfl.Q.value=6;tfl.connect(tn);tn.connect(mus);
+ [[26,0],[27,-8],[33,4],[38,-12]].forEach(([m,dt])=>{const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=mtf(m);o.detune.value=dt;const g=ac.createGain();g.gain.value=.3;o.connect(g);g.connect(tfl);o.start()});
+ const tl=ac.createOscillator(),tlg=ac.createGain();tl.frequency.value=.11;tlg.gain.value=160;tl.connect(tlg);tlg.connect(tfl.frequency);tl.start();A_.tense=tn;
+ // ambience: engine, wind, rain
+ const eng=ac.createOscillator();eng.type='sawtooth';eng.frequency.value=42;const ef=ac.createBiquadFilter();ef.type='lowpass';ef.frequency.value=170;ef.Q.value=2;const eg=ac.createGain();eg.gain.value=0;
+ const trem=ac.createGain();trem.gain.value=.75;const er=ac.createOscillator(),erg=ac.createGain();er.frequency.value=7;erg.gain.value=.25;er.connect(erg);erg.connect(trem.gain);
+ eng.connect(ef);ef.connect(trem);trem.connect(eg);eg.connect(amb);eng.start();er.start();A_.eng=eng;A_.engG=eg;
+ const loopN=(type,f,q)=>{const s=ac.createBufferSource();s.buffer=nb;s.loop=true;const fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=ac.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(amb);s.start(0,Math.random()*2);return{fl,g}};
+ A_.rumble=loopN('lowpass',120,.7);A_.wind=loopN('bandpass',420,.9);A_.rain=loopN('highpass',1800,.3);
+ const wl=ac.createOscillator(),wlg=ac.createGain();wl.frequency.value=.13;wlg.gain.value=180;wl.connect(wlg);wlg.connect(A_.wind.fl.frequency);wl.start();
+ A_.next=ac.currentTime+.2;sndLevels(1)}
+// bus levels from the sound setting
+function sndLevels(now){const ac=A_.ac;if(!ac)return;const t=ac.currentTime,r=now?.01:.4;
+ A_.sfx.gain.setTargetAtTime(sndMode>0?1:0,t,r);A_.amb.gain.setTargetAtTime(sndMode>0?1:0,t,r)}
+function setSnd(m){sndMode=(m+3)%3;try{localStorage.setItem(SNDK,String(sndMode))}catch(e){}sndInit();sndLevels()}
+const sndItem=back=>({t:`Sound: ${SNDN[sndMode]}`,s:'Tap to change · M on a keyboard',i:'radio',fn:()=>{setSnd(sndMode-1);back()}});
+addEventListener('pointerdown',sndInit,{passive:true});
+addEventListener('keydown',e=>{sndInit();if((e.key==='m'||e.key==='M')&&!/INPUT|TEXTAREA/.test(document.activeElement&&document.activeElement.tagName)){setSnd(sndMode-1);toast(`Sound: <b>${SNDN[sndMode]}</b>`,1)}});
+document.addEventListener('visibilitychange',()=>{const ac=A_.ac;if(!ac)return;if(document.hidden)ac.suspend().catch(()=>{});else ac.resume().catch(()=>{})});
+
+/* ---- instruments ---- */
+// a plucked string, rendered once per note (Karplus-Strong). Rounded delay lengths are tuned back with playbackRate.
+function pluckBuf(m){const P=A_.plk;if(P[m])return P[m];const ac=A_.ac,sr=ac.sampleRate,f=mtf(m),N=Math.max(2,Math.round(sr/f)),dur=m<50?6:5,n=Math.floor(sr*dur);
+ const b=ac.createBuffer(1,n,sr),d=b.getChannelData(0),ring=new Float32Array(N);for(let i=0;i<N;i++)ring[i]=Math.random()*2-1;
+ for(let k=0;k<(m<50?3:2);k++)for(let i=1;i<N;i++)ring[i]=(ring[i]+ring[i-1])*.5;
+ let mean=0;for(let i=0;i<N;i++)mean+=ring[i];mean/=N;for(let i=0;i<N;i++)ring[i]-=mean;
+ const T60=m<50?5.5:m<62?4.2:3.2,damp=Math.pow(10,-3*N/(T60*sr));let p=0;
+ for(let i=0;i<n;i++){const q=(p+1)%N;d[i]=ring[p];ring[p]=(ring[p]+ring[q])*.5*damp;p=q}
+ const fo=Math.floor(sr*.3);for(let i=0;i<fo;i++)d[n-1-i]*=i/fo;
+ return P[m]={b,rate:f/(sr/N)}}
+// slow tape wobble, in cents, so the loop never quite sits still
+const wob=t=>Math.sin(t*.83)*5+Math.sin(t*.21+1)*7;
+function pluck(m,t,v,bus=A_.mus,pan=0){const ac=A_.ac,pb=pluckBuf(m),s=ac.createBufferSource();s.buffer=pb.b;s.playbackRate.value=pb.rate*Math.pow(2,wob(t)/1200);
+ const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=m<50?1400:2600+v*1600;const g=ac.createGain();g.gain.value=v;
+ s.connect(f);f.connect(g);if(pan&&ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(bus)}else g.connect(bus);s.start(t)}
+// the whistle: a sine with a slow attack and vibrato that opens up, sent mostly into the reverb; bend glides it down at the end
+function whistle(m,t,dur,v,bend){const ac=A_.ac,o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),g2=ac.createGain(),vib=ac.createOscillator(),vg=ac.createGain(),f=mtf(m);
+ o.type='sine';o2.type='triangle';o.frequency.setValueAtTime(f,t);o2.frequency.setValueAtTime(f*2,t);
+ if(bend){o.frequency.setValueAtTime(f,t+dur*.55);o.frequency.exponentialRampToValueAtTime(f*Math.pow(2,bend/12),t+dur);o2.frequency.setValueAtTime(f*2,t+dur*.55);o2.frequency.exponentialRampToValueAtTime(f*2*Math.pow(2,bend/12),t+dur)}
+ vib.frequency.value=5.2;vg.gain.setValueAtTime(0,t);vg.gain.linearRampToValueAtTime(f*.012,t+dur*.6);vib.connect(vg);vg.connect(o.frequency);
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.18);g.gain.setValueAtTime(v,t+dur*.7);g.gain.exponentialRampToValueAtTime(.0001,t+dur+.25);
+ g2.gain.value=.06;o2.connect(g2);g2.connect(g);o.connect(g);const s=ac.createGain();s.gain.value=1.3;g.connect(A_.mus);g.connect(s);s.connect(A_.rev);
+ [o,o2,vib].forEach(x=>{x.start(t);x.stop(t+dur+.4)})}
+
+/* ---- the folk loop ---- */
+// chords: bass, alternate bass, then four upper strings. Verse A is home; verse B borrows from D minor.
+const CH={D:[38,45,50,57,62,66],G:[43,50,55,59,62,67],A:[45,52,57,61,64,69],Bm:[47,54,54,59,62,66],Dm:[38,45,50,57,62,65],Bb:[46,53,53,58,62,65],F:[41,48,53,57,60,65],C:[36,43,52,55,60,64],Gm:[43,50,55,58,62,67],As:[45,52,57,62,64,69]};
+const VERSE={A:['D','G','D','A','Bm','G','D','A'],B:['Dm','Bb','F','C','Gm','Bb','As','A']},FORM=['A','A','B','A','B','B','A','A'];
+const MEL={A:[62,64,66,69,71,74,76,78,81],B:[62,65,67,69,70,72,74,77,79]};
+function musStep(t,camp){const st=A_.step%4,sec=FORM[A_.sec%FORM.length],ch=CH[VERSE[sec][A_.bar%8]],h=()=>(Math.random()-.5)*.03,v0=camp?.5:.6,up=()=>ch[RI(3,5)],rnd=Math.random();
+ // one slow bar of four beats per chord, mostly space: a bass note to start, a note or two left to ring, then rests
+ if(st===0){pluck(ch[0],t+h(),.8*v0,A_.mus,-.15);
+  if(rnd<.45){[2,3,4].forEach((k,i)=>pluck(ch[k],t+.14+i*.16+h(),(.34-i*.04)*v0,A_.mus,.1+i*.08))}
+  else if(rnd<.8)pluck(up(),t+.45+h(),.38*v0,A_.mus,.2)}
+ else if(st===1){if(rnd<.15)pluck(up(),t+h(),.3*v0,A_.mus,.25)}
+ else if(st===2){if(rnd<.45)pluck(up(),t+h(),.36*v0,A_.mus,.2);else if(rnd<.65)pluck(ch[1],t+h(),.5*v0,A_.mus,-.15)}
+ else if(rnd<.1)pluck(ch[5],t+h(),.26*v0,A_.mus,.3);
+ // the whistle comes in rarely, a long note or two, more often on the dark verse, sometimes sagging off the note
+ if(st===0&&!camp&&A_.bar%4===2&&Math.random()<(sec==='B'?.5:.3)){const sc=MEL[sec],ct=ch.slice(2).map(x=>x+12).filter(x=>sc.includes(x)),len=RI(1,2),b=A_.dur;let tt=t+b*RI(1,2);
+  for(let i=0;i<len;i++){const m=i===0&&ct.length?pick(ct):pick(sc.slice(0,6)),d=b*pick([2,3,3]);whistle(m,tt,d,.065,sec==='B'&&i===len-1&&Math.random()<.5?-1:0);tt+=d+b*.5}}
+ A_.step++;if(st===3){A_.bar++;if(A_.bar%8===0)A_.sec++}}
+// heartbeat for scavenging
+function heart(t){[[0,.42],[.26,.28]].forEach(([d,v])=>{const ac=A_.ac,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(70,t+d);o.frequency.exponentialRampToValueAtTime(38,t+d+.15);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(v,t+d+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d+.2);o.connect(g);g.connect(A_.mus);o.start(t+d);o.stop(t+d+.25)})}
+
+/* ---- effects ---- */
+function hiss(dur,type,f0,f1,vol,att=.004,q=1,dl=0,bus){const ac=A_.ac;if(!ac||!sndMode)return;const t=ac.currentTime+dl,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+ s.buffer=A_.nb;s.loop=true;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ s.connect(f);f.connect(g);g.connect(bus||A_.sfx);s.start(t,Math.random()*1.5);s.stop(t+dur+.05)}
+function tone(f0,f1,dur,vol,type='sine',dl=0,att=.006,bus){const ac=A_.ac;if(!ac||!sndMode)return;const t=ac.currentTime+dl,o=ac.createOscillator(),g=ac.createGain();
+ o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(bus||A_.sfx);o.start(t);o.stop(t+dur+.05)}
+// a groan: a buzzy voice through a moving vowel formant, with breath
+function groan(dur,vol,f0=R(85,130),dl=0){const ac=A_.ac;if(!ac||!sndMode)return;const t=ac.currentTime+dl,o=ac.createOscillator(),f=ac.createBiquadFilter(),f2=ac.createBiquadFilter(),g=ac.createGain();
+ o.type='sawtooth';o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f0*R(1.05,1.2),t+dur*.3);o.frequency.exponentialRampToValueAtTime(f0*R(.55,.75),t+dur);
+ const j=ac.createOscillator(),jg=ac.createGain();j.frequency.value=R(9,16);jg.gain.value=f0*.08;j.connect(jg);jg.connect(o.frequency);
+ f.type='bandpass';f.Q.value=5;f.frequency.setValueAtTime(R(450,650),t);f.frequency.linearRampToValueAtTime(R(800,1000),t+dur*.4);f.frequency.linearRampToValueAtTime(R(350,500),t+dur);
+ f2.type='lowpass';f2.frequency.value=1800;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.12);g.gain.setValueAtTime(vol,t+dur*.6);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ o.connect(f);f.connect(f2);f2.connect(g);g.connect(A_.sfx);o.start(t);j.start(t);o.stop(t+dur+.05);j.stop(t+dur+.05);hiss(dur*.8,'bandpass',900,500,vol*.35,.1,2,dl)}
+function bell(m,vol,dl=0){const ac=A_.ac;if(!ac||!sndMode)return;const f=mtf(m);[[1,1,4.5],[2.01,.5,3],[2.76,.35,2.4],[5.4,.15,1.2],[.5,.4,5]].forEach(([r,a,d])=>tone(f*r,f*r*.998,d,vol*a,'sine',dl,.004))}
+function sfx(k,a){const ac=A_.ac;if(!ac||!sndMode)return;const t=ac.currentTime;
+ switch(k){
+  case'click':tone(620,380,.05,.06,'triangle');hiss(.03,'highpass',2500,2000,.03);break;
+  case'shot':hiss(.32,'lowpass',4200,260,.6,.002);hiss(.09,'highpass',3000,1800,.3,.001);tone(140,42,.18,.5,'sine',0,.002);hiss(.7,'lowpass',500,120,.09,.05,1,.08);break;
+  case'swing':hiss(.22,'bandpass',380,1500,.16,.06,2.5);break;
+  case'bonk':tone(150,58,.14,.4*(a||1),'sine',0,.002);hiss(.09,'lowpass',1200,300,.35,.002);hiss(.05,'bandpass',2200,1200,.12,.001,3);break;
+  case'whiff':hiss(.18,'bandpass',600,300,.06,.02,2);break;
+  case'zdie':groan(R(.35,.55),.12,R(70,95));tone(90,40,.25,.3,'sine',.25);hiss(.15,'lowpass',500,120,.2,.004,1,.25);break;
+  case'grab':groan(.5,.18,R(110,150));hiss(.2,'bandpass',700,250,.3,.003,3);break;
+  case'hurt':tone(95,38,.32,.45,'sine',0,.003);hiss(.22,'lowpass',700,120,.3,.003);break;
+  case'gore':hiss(.18,'bandpass',900,320,.18,.004,6);hiss(.12,'bandpass',500,220,.14,.004,8,.07);break;
+  case'stash':tone(1760,1740,.35,.06,'triangle');tone(2637,2630,.25,.04,'sine',.06);hiss(.25,'bandpass',300,500,.08,.03,4);break;
+  case'clear':[62,66,69,74].forEach((m,i)=>pluck(m,t+i*.11,.4,A_.sfx));break;
+  case'arrive':A_.stingT=t+.5;[50,57,62,66].forEach((m,i)=>pluck(m,t+i*.07,.32,A_.sfx));break;
+  case'sting':if(t<A_.stingT)return;pluck(38,t,.55,A_.sfx);pluck(75,t+.02,.12,A_.sfx);hiss(.9,'bandpass',300,1400,.07,.6,4);break;
+  case'death':A_.duckT=t+5;bell(a?33:38,.22);bell(a?45:50,.08,.01);if(a)groan(1.6,.12,70,.5);break;
+  case'over':A_.duckT=t+6;bell(38,.25);bell(41,.12,1.6);bell(33,.2,3.2);break;
+  case'win':A_.stingT=t+1;[50,57,62,66,69,74,78].forEach((m,i)=>pluck(m,t+i*.16,.4,A_.sfx));break;
+  case'thunder':hiss(3.4,'lowpass',260,50,.32,.15,1,R(.3,1.6),A_.amb);hiss(.6,'lowpass',900,200,.12,.01,1,R(.2,.5),A_.amb);break;
+  case'crackle':hiss(.03,'highpass',R(1500,4000),1200,R(.04,.11),.001);break;
+ }}
+
+/* ---- per frame: pick the scene, keep the music scheduled, move the ambience ---- */
+function sndFrame(dt){const ac=A_.ac;if(!ac||ac.state!=='running')return;const t=ac.currentTime;
+ const scav=S.mode==='scav'&&!!sc,camp=!scav&&!!S.camp&&S.screen==='trip',ov=S.mode==='over',drive=S.mode==='drive'&&S.screen==='trip',road=S.screen==='trip'&&!scav&&!camp;
+ const scene=scav?'scav':camp?'camp':ov?'over':'road';const mOn=sndMode===2,duck=t<A_.duckT?.25:1;
+ if(scene!==A_.scene){A_.scene=scene;if(scene==='scav')A_.hb=t+.4}
+ A_.mus.gain.setTargetAtTime(mOn?(scene==='scav'?1.2:scene==='camp'?1.4:scene==='over'?1:1.8)*duck:0,t,.6);
+ A_.mfl.frequency.setTargetAtTime(scene==='camp'?2200:scene==='scav'?900:5200,t,.8);
+ A_.drone.gain.setTargetAtTime(scene==='scav'?0:scene==='over'?.07:.032,t,1.2);
+ A_.tense.gain.setTargetAtTime(scene==='scav'?.09:0,t,scene==='scav'?.8:.4);
+ A_.dur=scene==='camp'?1.25:1.05;
+ if(A_.next<t-.5)A_.next=t+.05;
+ while(A_.next<t+.35){if(mOn&&(scene==='road'||scene==='camp'))musStep(A_.next,scene==='camp');A_.next+=A_.dur}
+ if(scene==='scav'&&mOn){const left=sc.q.length+sc.zs.filter(z=>z.st==='walk').length,gap=left?.82:1.4;if(A_.hb<t+.3){heart(Math.max(t,A_.hb));A_.hb+=gap}}
+ // engine, wind and rain on the road
+ const car=isCar(),eOn=drive&&car&&!ov;A_.engG.gain.setTargetAtTime(eOn?.11:0,t,eOn?.6:.25);A_.rumble.g.gain.setTargetAtTime(eOn?.1:0,t,.5);
+ A_.eng.frequency.setTargetAtTime(eOn?[36,42,52][S.pace]*(S.car<30?.92:1):30,t,1.2);
+ const wx=S.wx,wind=!road?(camp&&campKind()!=='house'&&campKind()!=='bunk'?.025:0):.035*(wx==='dust'?3:wx==='snow'||wx==='ash'?1.6:1)*(drive?1.2:.8);
+ A_.wind.g.gain.setTargetAtTime(scene==='scav'?.012:wind,t,1);A_.rain.g.gain.setTargetAtTime(road&&wx==='rain'?.06:0,t,1);
+ // walkers groan while you scavenge; the fire pops in camp
+ if(scav){A_.grT-=dt;if(A_.grT<=0){const w=sc.zs.filter(z=>z.st==='walk');if(w.length){const z=pick(w),d=Math.hypot(z.x-sc.p.x,z.z-sc.p.z);groan(R(.7,1.4),cl(.16-d*.009,.03,.15))}A_.grT=R(1.4,3.6)/Math.max(1,Math.sqrt(w.length||1))}}
+ if(camp){A_.crT-=dt;if(A_.crT<=0){sfx('crackle');A_.crT=R(.05,.5)}}}
 
 /* ================= boot ================= */
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
