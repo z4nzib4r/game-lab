@@ -159,7 +159,7 @@ a.back:hover{opacity:1;text-shadow:0 0 10px var(--cy)}
       <ul>
         <li>The screen scrolls on its own. Hold the throttle to surge forward, let go to drift back.</li>
         <li>Spin the wheel to steer around missing road. Red stripes mean a gap is coming, but not by much: learn the course to get far.</li>
-        <li>Gaps and the ground off the road drag you back hard. Orange broken-up patches slow you less.</li>
+        <li>Gaps and the ground off the road drag you back hard.</li>
         <li>Fall off the front or back of the screen, or hit a guard rail, and the run is over.</li>
         <li>Your score is how far you get. New track and fresh scores every Sunday at midnight.</li>
         <li>Crashes set off a fast colour strobe. Turn Flashing off below if flashing lights bother you.</li>
@@ -229,7 +229,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 {
 /* ============================== constants ============================== */
 const W0 = 12, CHUNK = 64, VIEW_AHEAD = 380, VIEW_BEHIND = 340;
-const G = 70, VMAX = 140, LS = 5.1, ZMAX = 30, GROUND_FAR = -62, OFF_DRAG = 0.75, RAIL_OUT = 0.8, ROUGH_DRAG = 0.4;
+const G = 70, VMAX = 140, LS = 5.1, ZMAX = 30, GROUND_FAR = -62, OFF_DRAG = 0.75, RAIL_OUT = 0.8;
 const REL_RUSH = 70, REL_BOOST = 80, REL_EASE = -55, STEER_K = 130;
 const KMH = 2.6;
 const PITCH = 28 * Math.PI / 180, FOV = 18;
@@ -285,7 +285,6 @@ class Track {
     this.obAt = []; this.shAt = []; this.boAt = []; this.RL = []; this.RR = [];
     this.px = 0; this.pz = 0; this.py = 6; this.th = Math.PI / 2; this.k = 0; this.w = W0;
     this.lastStraight = ''; this.sinceBend = 0;
-    this.RF = []; this.patches = []; // rough patches: [from, to, u0, u1], and the one at each step
     this.seg('start');
   }
   get n() { return this.X.length; }
@@ -296,14 +295,14 @@ class Track {
     this.RL.push(0); this.RR.push(0);
     this.px += 1; this.pz = z;
   }
-  // The track is a run of long, dead-straight sections on a mostly narrow road. Each holds at most one feature (road missing or broken up), and
+  // The track is a run of long, dead-straight sections on a mostly narrow road. Each holds at most one feature (a piece of road missing), and
   // where it sits, how wide and how long it is, and how far it is from the last one are all rolled separately, so no
   // rhythm builds up. Every couple of sections a bend moves the road to a new height on the screen. At speed there is less
   // warning than it takes to react, so getting far means learning the week's course.
   pick(d) {
     if (this.k < 2) return 'clear';
     if (this.sinceBend >= 3 || (this.sinceBend >= 1 && this.r() < 0.45)) return 'bend';
-    const w = { clear: 0.5 - 0.3 * d, edge: 2, hole: 1.1, beam: 0.5 + 0.6 * d, rough: 1.2, gap: this.k < 5 ? 0 : 0.6 };
+    const w = { clear: 0.5 - 0.3 * d, edge: 2, hole: 1.1, beam: 0.5 + 0.6 * d, gap: this.k < 5 ? 0 : 0.6 };
     if (w[this.lastStraight]) w[this.lastStraight] *= 0.5; // a repeat is allowed, just less likely
     let sum = 0; for (const k in w) sum += w[k];
     let x = this.r() * sum;
@@ -320,7 +319,7 @@ class Track {
     if (type !== 'start' && type !== 'bend' && (w0 === W0 || r() < 0.65)) this.w = r() < 0.12 ? span(9.5, 11) : span(lerp(6.4, 5.2, d), lerp(8.4, 7, d));
     // The road is LN lanes across; miss[j] flags the lanes missing at step j. Every feature has whole road before and after it.
     // KEEP is the fewest lanes that leave a rideable strip.
-    const W = this.w, LN = 8, TAIL = 40, KEEP = clamp(Math.ceil(lerp(15, 12, d) / (W * LS / LN)), 2, 4), miss = [], patches = [];
+    const W = this.w, LN = 8, TAIL = 40, KEEP = clamp(Math.ceil(lerp(15, 12, d) / (W * LS / LN)), 2, 4), miss = [];
     // open road before the feature: usually short, now and then long
     let L = Math.round(lerp(120, 90, d) + 280 * r() ** 2);
     const cut = (len, gone) => { const m = Array.from({ length: LN }, (_, q) => gone(q)); for (const e = L + Math.round(len); L < e; L++) miss[L] = m; };
@@ -342,12 +341,8 @@ class Track {
         const n = KEEP + int(0, 1), a = int(0, LN - n); cut(span(110, 280), q => q < a || q >= a + n); break;
       }
       case 'gap': cut(span(10, lerp(15, 22, d)), () => true); break; // the whole road drops out: carry speed across
-      case 'rough': { // broken-up surface, anywhere across the road
-        const len = Math.round(span(60, 220)), w = W * span(0.4, 0.6), u = -W / 2 + (W - w) * r();
-        patches.push([i0 + L, i0 + L + len, u * LS, (u + w) * LS]); L += len; break;
-      }
     }
-    if (miss.length || patches.length) L += TAIL;
+    if (miss.length) L += TAIL;
     // only a bend changes the road's height on the screen
     const z0 = this.pz; let z1 = z0;
     if (type === 'bend') {
@@ -367,9 +362,7 @@ class Track {
       this.push(z, th, this.py, slots, warn ? 2 : 0, !m);
     }
     this.pz = z1;
-    this.patches.push(...patches);
-    for (const p of patches) for (let i = p[0]; i < p[1]; i++) this.RF[i] = p;
-    // guard rails: only along wide, whole, straight road, never beside a cut, a patch or a bend
+    // guard rails: only along wide, whole, straight road, never beside a cut or a bend
     if (type === 'clear' && W > 9 && r() < 0.35 + 0.4 * d) {
       const both = r() < 0.2 + 0.2 * d, left = both || r() < 0.5;
       for (let i = i0 + TAPER; i < i0 + L - TAIL; i++) { if (left) this.RL[i] = 1; if (both || !left) this.RR[i] = 1; }
@@ -381,7 +374,6 @@ class Track {
     const th = this.T[i] + (this.T[i + 1] - this.T[i]) * f;
     return { x: this.X[i] + (this.X[i + 1] - this.X[i]) * f + Math.cos(th) * u, y: this.gy(s), z: this.Z[i] + (this.Z[i + 1] - this.Z[i]) * f + Math.sin(th) * u, th };
   }
-  rough(s, u) { const p = this.RF[Math.round(s)]; return !!p && u >= p[2] && u <= p[3]; }
   slotsAt(s) { return this.S[Math.round(s)] || []; }
   solid(s, u, m = 0.5) { for (const q of this.slotsAt(s)) if (q && u >= q[0] - m && u <= q[1] + m) return true; return false; }
 }
@@ -531,31 +523,6 @@ const roadMat = new THREE.ShaderMaterial({
     c+=vCol2*pulse*(0.15+0.5*lu);
     if(vMark>0.5&&vMark<1.5){ float ch=step(0.5,fract(s*0.4-abs(u)*0.3-uTime*1.5)); c=mix(c,vec3(1.0,0.5,0.03),ch*0.8); }
     if(vMark>1.5){ float hz=step(0.5,fract((s+u)*0.25)); c+=vec3(1.0,0.08,0.15)*0.16*hz; }
-    gl_FragColor=vec4(c,1.0);
-    #include <fog_fragment>
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }`
-});
-const roughMat = new THREE.ShaderMaterial({
-  uniforms: fogU(), fog: true, side: THREE.DoubleSide,
-  vertexShader: `attribute vec4 aEdge; varying vec2 vUv; varying vec4 vEdge;
-  #include <fog_pars_vertex>
-  void main(){ vUv=uv; vEdge=aEdge; vec4 mvPosition=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*mvPosition;
-    #include <fog_vertex>
-  }`,
-  fragmentShader: `varying vec2 vUv; varying vec4 vEdge;
-  #include <fog_pars_fragment>
-  float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-  void main(){
-    // cracked rubble: irregular chunks (nearest of nine jittered points), dark, with embers in some of the cracks
-    vec2 q=vUv/2.6, g=floor(q), f=fract(q), id=g; float d1=9.0, d2=9.0;
-    for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 o=vec2(float(x),float(y)), k=g+o;
-      float d=length(o+vec2(h(k),h(k+17.0))-f); if(d<d1){ d2=d1; d1=d; id=k; } else if(d<d2) d2=d; }
-    float n=h(id+5.0), e=min(min(vEdge.x,vEdge.y),min(vEdge.z,vEdge.w));
-    if(e<2.4*n) discard; // whole chunks drop out along the outline, leaving it ragged
-    float crack=1.0-smoothstep(0.05,0.13,d2-d1);
-    vec3 c=mix(vec3(0.035,0.022,0.024)+vec3(0.10,0.045,0.02)*n,vec3(0.55,0.15,0.015)*(0.35+0.65*h(id+9.0)),crack);
     gl_FragColor=vec4(c,1.0);
     #include <fog_fragment>
     #include <tonemapping_fragment>
@@ -1014,11 +981,6 @@ function buildChunk(c) {
       if (!rtt) sideRail(i, a[1], i + 1, b[1]);
     }
   }
-  // rough patches: a broken-up layer just above the road
-  const fp = [], fu = [], fe = [];
-  for (const [a, b, u0, u1] of T.patches) for (let i = Math.max(a, i0); i < Math.min(b, i1); i++) {
-    for (const [s, u] of [[i, u0], [i, u1], [i + 1, u1], [i, u0], [i + 1, u1], [i + 1, u0]]) { pv(fp, P(s, u, 0.12)); fu.push(u, s); fe.push(s - a, b - s, u - u0, u1 - u); }
-  }
   // guard rails: posts and two beams along flagged stretches of the edge
   const gp = [], gcl = [];
   const gquad = (a0, a1, b1, b0, k) => { [a0, a1, b1, a0, b1, b0].forEach(v => pv(gp, v)); for (let n = 0; n < 6; n++) pc(gcl, k, 1.6); };
@@ -1037,7 +999,6 @@ function buildChunk(c) {
   const mk = pos => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rec.geos.push(g); return g; };
   const F = (a, n) => new THREE.Float32BufferAttribute(a, n);
   if (rp.length) { const g = mk(rp); g.setAttribute('uv', F(ru, 2)); g.setAttribute('aMark', F(rm, 1)); g.setAttribute('aCol', F(rc, 3)); g.setAttribute('aCol2', F(rc2, 3)); g.setAttribute('aCtr', F(rctr, 1)); grp.add(new THREE.Mesh(g, roadMat)); }
-  if (fp.length) { const g = mk(fp); g.setAttribute('uv', F(fu, 2)); g.setAttribute('aEdge', F(fe, 4)); grp.add(new THREE.Mesh(g, roughMat)); }
   if (lp.length) { const g = mk(lp); g.setAttribute('color', F(lc, 3)); grp.add(new THREE.Mesh(g, railMat)); }
   if (gp.length) { const g = mk(gp); g.setAttribute('color', F(gcl, 3)); grp.add(new THREE.Mesh(g, railMat)); }
   if (cp.length) { const g = mk(cp); g.setAttribute('aCol', F(cc, 3)); g.setAttribute('aV', F(cv, 1)); const m = new THREE.Mesh(g, curtainMat); m.renderOrder = 2; grp.add(m); }
@@ -1169,13 +1130,12 @@ function stepRider(dt, thr, steer) {
     const relT = state === 'over' ? 0 : thr ? REL_RUSH : P.invul > 0 ? 0 : REL_EASE;
     P.rel += (relT - P.rel) * Math.min(1, (thr ? 6 : 5) * dt);
     const onRoad = T.solid(P.s, P.u, 0);
-    const rough = onRoad && T.rough(P.s, P.u);
-    P.off += ((onRoad ? rough ? ROUGH_DRAG : 0 : 1) - P.off) * Math.min(1, dt * 12);
+    P.off += ((onRoad ? 0 : 1) - P.off) * Math.min(1, dt * 12);
     P.speed = Math.max(0, scrollV + P.rel - P.off * OFF_DRAG * scrollV);
     P.z = clamp(P.z + steer, -ZMAX - 55, ZMAX + 55); P.du = steer / Math.max(dt, 1e-4);
     P.s += P.speed * dt; syncU();
     P.y = T.gy(P.s); P.vy = 0; P.grounded = true; P.air = 0;
-    if ((!onRoad || rough) && state !== 'over') { for (let n = Math.floor(dt * 70 + Math.random()); n > 0; n--) spawnDust(); if (Math.random() < dt * 4) shake = Math.max(shake, 0.25); }
+    if (!onRoad && state !== 'over') { for (let n = Math.floor(dt * 70 + Math.random()); n > 0; n--) spawnDust(); if (Math.random() < dt * 4) shake = Math.max(shake, 0.25); }
     // guard rails
     if (P.invul <= 0 && state !== 'over') {
       const i = Math.round(P.s);
@@ -1202,16 +1162,15 @@ function stepRider(dt, thr, steer) {
 /* ---------- attract-mode autopilot ---------- */
 function autopilot(dt) {
   const P = rider, T = track, look = P.s + 9;
-  // aim for the middle of the nearest clear stretch at the next cut or rough patch
+  // aim for the middle of the nearest clear stretch at the next cut
   let tu = 0;
   for (let i = Math.floor(P.s); i < P.s + 80; i++) {
-    const A = T.S[i], rf = T.RF[i], all = [];
-    if (!A || !rf && A.every(q => q) || !A.some(q => q)) continue;
-    // join neighbouring lanes, then keep the part of each run that is not rough
-    for (const [a, b] of A.filter(q => q)) { const m = all[all.length - 1]; if (m && a - m[1] < 0.1) m[1] = b; else all.push([a, b]); }
-    const runs = (rf ? all.flatMap(([a, b]) => [[a, Math.min(b, rf[2])], [Math.max(a, rf[3]), b]]) : all).filter(([a, b]) => b - a > 6);
-    if (!runs.length) continue;
-    tu = runs.map(q => (q[0] + q[1]) / 2).sort((a, b) => Math.abs(a - P.u) - Math.abs(b - P.u))[0];
+    const A = T.S[i], runs = [];
+    if (!A || A.every(q => q) || !A.some(q => q)) continue;
+    // join neighbouring lanes, then skip strips too thin to ride
+    for (const [a, b] of A.filter(q => q)) { const m = runs[runs.length - 1]; if (m && a - m[1] < 0.1) m[1] = b; else runs.push([a, b]); }
+    const wide = runs.filter(([a, b]) => b - a > 6);
+    tu = (wide.length ? wide : runs).map(q => (q[0] + q[1]) / 2).sort((a, b) => Math.abs(a - P.u) - Math.abs(b - P.u))[0];
     break;
   }
   const pl = T.pt(look, 0), tz = pl.z + tu / Math.cos(pl.th - Math.PI / 2);
