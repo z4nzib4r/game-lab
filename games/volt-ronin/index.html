@@ -160,8 +160,8 @@ a.back:hover{opacity:1;text-shadow:0 0 10px var(--cy)}
       <h2>How to play</h2>
       <ul>
         <li>The screen scrolls on its own. Hold the throttle to surge forward, let go to drift back.</li>
-        <li>Spin the wheel to follow the road as it swings up and down.</li>
-        <li>Off the road, the rough ground drags you back.</li>
+        <li>Spin the wheel to steer around missing road. Red stripes mean a gap is coming.</li>
+        <li>Gaps and the ground off the road drag you back hard. Orange broken-up patches slow you less.</li>
         <li>Fall off the front or back of the screen, or hit a guard rail, and the run is over.</li>
         <li>Your score is how far you get. New track and fresh scores every Sunday at midnight.</li>
         <li>Crashes set off a fast colour strobe. Turn Flashing off below if flashing lights bother you.</li>
@@ -231,7 +231,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 {
 /* ============================== constants ============================== */
 const W0 = 12, CHUNK = 64, VIEW_AHEAD = 380, VIEW_BEHIND = 340;
-const G = 70, VMAX = 140, LS = 5.1, ZMAX = 23, GROUND_FAR = -62, OFF_DRAG = 0.75, RAIL_OUT = 0.8, RAIL_BEND = 0.005, RAIL_TURN = 0.09, RAIL_MIN = 16;
+const G = 70, VMAX = 140, LS = 5.1, ZMAX = 23, GROUND_FAR = -62, OFF_DRAG = 0.75, RAIL_OUT = 0.8, ROUGH_DRAG = 0.4;
 const REL_RUSH = 70, REL_BOOST = 80, REL_EASE = -55, STEER_K = 130;
 const GATE_EVERY = 1900, START_TIME = 30;
 const KMH = 2.6;
@@ -240,7 +240,6 @@ const $ = id => document.getElementById(id);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-const plateau = (t, e = 0.18) => smooth(0, e, t) * (1 - smooth(1 - e, 1, t));
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 const PAL = [
@@ -267,7 +266,8 @@ const store = {
 };
 const settings = Object.assign({ invert: false, muted: false, random: false, flash: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) }, store.get('voltronin.settings', {}));
 const saveSettings = () => store.set('voltronin.settings', settings);
-const scoreKey = () => 'voltronin.dist.w' + weekInfo().week;
+// the number after dist goes up when the track generator changes, so distances from different layouts never share a table
+const scoreKey = () => 'voltronin.dist2.w' + weekInfo().week;
 const getScores = () => store.get(scoreKey(), []);
 
 /* ============================== track ============================== */
@@ -277,7 +277,8 @@ class Track {
     this.X = []; this.Y = []; this.Z = []; this.T = []; this.S = []; this.M = []; this.SAFE = []; this.ZN = [];
     this.obAt = []; this.shAt = []; this.boAt = []; this.gates = []; this.RL = []; this.RR = [];
     this.px = 0; this.pz = 0; this.py = 6; this.th = Math.PI / 2; this.k = 0; this.zone = 0;
-    this.nextGate = GATE_EVERY; this.pendingGate = null; this.last = '';
+    this.nextGate = GATE_EVERY; this.pendingGate = null; this.lastStraight = ''; this.sinceBend = 0;
+    this.RF = []; this.patches = []; // rough patches: [from, to, u0, u1], and the one at each step
     this.seg('start');
   }
   get n() { return this.X.length; }
@@ -289,169 +290,92 @@ class Track {
     this.RL.push(0); this.RR.push(0);
     this.px += 1; this.pz = z;
   }
+  // The track is a run of dead-straight sections, each at a fixed height on the screen, with pieces of road missing or
+  // broken up. Every few sections a bend moves the road to a new height.
   pick(d) {
-    const w = { open: 3, narrow: 1 + d, split: this.k < 15 ? 0 : 0.12 + 0.1 * d };
-    if (this.k < 3) return 'open';
-    delete w[this.last];
+    if (this.k < 3) return 'clear';
+    if (this.sinceBend >= 2 && (this.sinceBend >= 5 || this.r() < 0.35)) return 'bend';
+    const w = { clear: 0.7 - 0.4 * d, rough: 1.2, bites: 1.6, island: 1.1, beam: 0.7 + 0.5 * d, weave: this.k < 10 ? 0 : 0.5 + 0.9 * d, breaks: this.k < 6 ? 0 : 0.9 };
+    delete w[this.lastStraight];
     let sum = 0; for (const k in w) sum += w[k];
     let x = this.r() * sum;
     for (const k in w) { x -= w[k]; if (x <= 0) return k; }
-    return 'open';
+    return 'bites';
   }
-  addOb() { }
-  addShard() { }
-  addBoost() { }
   seg(force) {
-    const r = this.r, i0 = this.n, k = this.k++, d = Math.min(1, k / 36);
+    const r = this.r, i0 = this.n, k = this.k++, d = Math.min(1, k / 45);
     const type = force || this.pick(d);
-    this.last = type;
-    if (!force && i0 >= this.nextGate && type !== 'jump' && type !== 'pits') {
+    if (type === 'bend') this.sinceBend = 0; else { this.sinceBend++; this.lastStraight = type; }
+    if (!force && i0 >= this.nextGate) {
       this.gates.push({ s: i0 + 10, passed: false });
       this.nextGate = i0 + GATE_EVERY; this.pendingGate = i0 + 10;
     }
-    const y0 = this.py;
-    let L, slotsF, markF = () => 0, safeF = () => true, yF = null, curve = true, hill = true, post = null;
+    // The road is four lanes wide. A cut lists which lanes are missing over a length of road; a patch is rough surface.
+    // Every section starts and ends with LEAD of whole road, so there is always room to line up for the next one.
+    const LEAD = 26, link = () => Math.round(lerp(72, 48, d) + r() * 16), cuts = [], patches = [];
+    let L = LEAD;
+    const cut = (len, lanes) => { len = Math.round(len); cuts.push({ a: L, b: L + len, lanes }); L += len; };
+    const patch = (len, u0, u1) => { len = Math.round(len); patches.push([i0 + L, i0 + L + len, u0 * LS, u1 * LS]); };
+    const H = W0 / 2, LEFT = [0], LEFT2 = [0, 1], RIGHT = [3], RIGHT2 = [2, 3];
+    let side = r() < 0.5;
     switch (type) {
-      case 'start': L = 650; slotsF = () => [[-W0 / 2, W0 / 2]]; curve = hill = false; break;
-      case 'open': {
-        L = 100 + r() * 80 | 0; const bump = -3 + r() * 6;
-        const wAt = t => W0 + bump * Math.sin(Math.PI * t);
-        slotsF = t => { const w = wAt(t); return [[-w / 2, w / 2]]; };
-        post = () => {
-          const n = Math.floor(lerp(1, 5, d) * L / 130 + r()); let last = -99;
-          for (let q = 0; q < n; q++) {
-            let s = i0 + Math.round(L * (0.18 + 0.72 * r()));
-            if (Math.abs(s - last) < 14) continue; last = s;
-            const w = wAt((s - i0) / L);
-            if (d > 0.3 && r() < 0.4 * d) this.addOb({ s, u: 0, hw: 1.3, hl: 0.5, h: 1.1, amp: w / 2 - 1.6, freq: 1 + r() * 1.3, ph: r() * 6, slider: true });
-            else this.addOb({ s, u: (r() * 2 - 1) * (w / 2 - 1.2) });
-          }
-          if (r() < 0.75) { const a = r() * 3 + 1, s0 = i0 + L * 0.1; for (let j = 0; j < 7; j++) { const s = s0 + j * 6; this.addShard(s, a * Math.sin(j * 0.7 + r()), null); } }
-          if (r() < 0.35) this.addBoost(i0 + L * 0.5, (r() * 2 - 1) * 3);
-        };
-        break;
-      }
-      case 'narrow': {
-        L = 90 + r() * 60 | 0; const mw = lerp(8, 5.5, d);
-        slotsF = t => { const w = W0 - (W0 - mw) * plateau(t, 0.22); return [[-w / 2, w / 2]]; };
-        post = () => { for (let s = i0 + L * 0.3; s < i0 + L * 0.75; s += 7) this.addShard(s, 0, null); };
-        break;
-      }
-      case 'split': {
-        L = 130 + r() * 60 | 0; const hm = lerp(3, 5, d);
-        const geo = t => { const p = plateau(t, 0.25); return { w: W0 + 5 * p, h: hm * p }; };
-        slotsF = t => { const { w, h } = geo(t); return [[-w / 2, -h / 2], [h / 2, w / 2]]; };
-        post = () => {
-          if (d > 0.12) {
-            const side = r() < 0.5 ? -1 : 1, s = i0 + Math.round(L * (0.45 + 0.15 * r()));
-            const { w, h } = geo((s - i0) / L), lw = (w - h) / 2;
-            this.addOb({ s, u: side * (h / 2 + lw / 2), hw: lw / 2 - 0.15, hl: 0.5, h: 1.7, wall: true });
-            for (let j = 0; j < 5; j++) this.addShard(s - 40 + j * 6, side * (h / 2 + lw / 2), null);
-          }
-        };
-        break;
-      }
-      case 'pits': {
-        L = 110 + r() * 60 | 0;
-        const B = Math.round(lerp(16, 10, d)), sep = Math.round(lerp(9, 5, d));
-        const js = Math.round(L * 0.15), je = Math.round(L * 0.88);
-        const pat = []; for (let j = 0; j < L; j++) pat[j] = [1, 1, 1];
-        const blocks = [];
-        for (let j = js; j + B < je; j += B + sep) {
-          const m = [1, 1, 1], off = [0, 1, 2].sort(() => r() - 0.5).slice(0, r() < d * 0.6 ? 2 : 1);
-          off.forEach(o => m[o] = 0);
-          for (let q = j; q < j + B; q++) pat[q] = m;
-          blocks.push([j, m]);
+      case 'start': L = 650; break;
+      case 'bend': L = 150 + Math.round(r() * 50); break;
+      case 'clear': L = 120 + Math.round(r() * 80); break;
+      case 'rough': // broken-up surface on one side, then the other
+        for (let q = 0, n = 2 + Math.round(r() + d); q < n; q++, side = !side) {
+          const len = 34 + r() * 30, w = lerp(5, 7.5, d) + r() * 1.2;
+          patch(len, side ? -H : H - w, side ? -H + w : H); L += Math.round(len) + link();
         }
-        const wAt = t => lerp(W0, 13, plateau(t, 0.12));
-        slotsF = (t, j) => { const w = wAt(t), m = pat[j]; const e = [-w / 2, -w / 6, w / 6, w / 2]; return [0, 1, 2].map(q => m[q] ? [e[q], e[q + 1]] : null); };
-        markF = (t, j) => (j >= js && j < je) ? 2 : 0;
-        safeF = (t, j) => !(j >= js - 4 && j < je);
-        post = () => { for (const [j, m] of blocks) if (r() < 0.55) { const q = m.indexOf(1); this.addShard(i0 + j + B / 2, (q - 1) * 13 / 3, null); } };
-        hill = false;
         break;
-      }
-      case 'zigzag': {
-        L = 150 + r() * 60 | 0; const w = lerp(7, 5, d), A = lerp(3, 5.5, d), f = 1.5 + r();
-        const o = t => A * Math.sin(2 * Math.PI * f * t) * plateau(t, 0.15);
-        slotsF = t => { const ww = lerp(W0, w, plateau(t, 0.15)), c = o(t); return [[c - ww / 2, c + ww / 2]]; };
-        post = () => { for (let j = 0.15; j < 0.85; j += 0.04) this.addShard(i0 + L * j, o(j), null); };
+      case 'bites': // chunks missing from alternating edges
+        for (let q = 0, n = 2 + Math.round(r() + d); q < n; q++, side = !side) {
+          const two = r() < 0.45 + 0.5 * d;
+          if (q) L += link();
+          cut(36 + r() * 34, side ? (two ? LEFT2 : LEFT) : (two ? RIGHT2 : RIGHT));
+        }
         break;
-      }
-      case 'jump': {
-        const ap = 40, rp = 14, gp = Math.round(lerp(16, 26, d)), ld = 70;
-        L = ap + rp + gp + ld; curve = hill = false;
-        const top = y0 + 2, land = y0;
-        yF = j => j < ap ? y0 : j < ap + rp ? y0 + 2 * (j - ap) / rp : j < ap + rp + gp ? lerp(top, land, (j - ap - rp) / gp) : land;
-        slotsF = (t, j) => j < ap + rp ? [[-W0 / 2, W0 / 2]] : j < ap + rp + gp ? [null] : [[-(W0 + 1) / 2, (W0 + 1) / 2]];
-        markF = (t, j) => (j >= ap && j < ap + rp) ? 1 : 0;
-        safeF = (t, j) => j >= ap + rp + gp + 4;
-        this.py = land;
-        post = () => {
-          if (r() < 0.6) this.addBoost(i0 + 6, 0);
-          const sl = 2 / rp, v = 105;
-          for (const f of [0.15, 0.45, 0.75, 1.05]) { const x = gp * f; this.addShard(i0 + ap + rp + x, 0, top + sl * x - 0.5 * G * (x / v) ** 2 + 0.7); }
-        };
+      case 'island': // the middle is gone: take either side, one of them rough later on
+        for (let q = 0, n = 1 + Math.round(r() * (0.5 + d)); q < n; q++) {
+          if (q) L += link();
+          const len = 60 + r() * 40;
+          if (r() < 0.25 + 0.5 * d) patch(len, side ? -H : H / 2, side ? -H / 2 : H);
+          cut(len, [1, 2]); side = !side;
+        }
         break;
+      case 'beam': { // half the road is left, straight ahead
+        const at = [LEFT2, [0, 3], RIGHT2][r() * 3 | 0]; cut(80 + r() * 50, at); break;
       }
-      case 'gauntlet': {
-        L = 160 + r() * 60 | 0; const wAt = t => lerp(W0, W0 + 3, plateau(t, 0.15));
-        slotsF = t => { const w = wAt(t); return [[-w / 2, w / 2]]; };
-        post = () => {
-          const R = Math.round(lerp(24, 15, d));
-          for (let s = i0 + Math.round(L * 0.2); s < i0 + L * 0.82; s += R) {
-            const w = wAt((s - i0) / L), lane = w / 6;
-            const lanes = [0, 1, 2, 3, 4, 5].sort(() => r() - 0.5), nb = 3 + (r() < d ? 1 : 0);
-            for (let q = 0; q < nb; q++) this.addOb({ s, u: -w / 2 + lane * (lanes[q] + 0.5), hw: lane / 2 - 0.25 });
-            this.addShard(s, -w / 2 + lane * (lanes[5] + 0.5), null);
-            if (d > 0.5 && r() < 0.3) this.addOb({ s: s + R / 2, u: 0, hw: 1.3, hl: 0.5, h: 1.1, amp: w / 2 - 1.6, freq: 1.2 + r(), ph: r() * 6, slider: true });
-          }
-        };
+      case 'weave': // half the road, swapping sides
+        for (let q = 0, n = 3 + Math.round(r() * d); q < n; q++, side = !side) { if (q) L += link(); cut(44 + r() * 20, side ? LEFT2 : RIGHT2); }
         break;
-      }
+      case 'breaks': // the whole road drops out for a moment: carry speed across
+        for (let q = 0, n = 1 + Math.round(r() * (1 + d)); q < n; q++) { if (q) L += link(); cut(10 + r() * lerp(4, 10, d), [0, 1, 2, 3]); }
+        break;
     }
-    // lateral path: the road swings up and down the screen; the camera does not follow it
-    const extra = { split: 5, pits: 1, gauntlet: 3, open: 3, jump: 1 }[type] || 0;
-    const zLim = ZMAX - extra * LS / 2, z0 = clamp(this.pz, -zLim, zLim);
-    let z1 = z0, shape = 'ease';
-    if (type !== 'start') {
-      const sw = (type === 'jump' || type === 'pits') ? 0.4 : 1;
-      shape = r() < 0.5 ? 'diag' : 'ease';
-      const cap = (shape === 'diag' ? 0.17 : shape === 'zig' ? 0.11 : 0.27) * L * lerp(0.8, 1.1, d);
-      let dz = (r() * 2 - 1) * ZMAX * 1.7 * sw;
-      if (Math.abs(dz) < ZMAX * 0.5 * sw) dz = (dz < 0 ? -1 : 1) * ZMAX * 0.7 * sw;
-      dz = clamp(dz, -cap, cap);
-      z1 = clamp(z0 + dz, -zLim, zLim);
-      if (Math.abs(z1 - z0) < 6) z1 = clamp(z0 - dz, -zLim, zLim);
+    if (cuts.length || patches.length) L += LEAD;
+    // only a bend changes the road's height on the screen
+    const z0 = this.pz; let z1 = z0;
+    if (type === 'bend') {
+      const step = 14 + r() * 18, dir = r() < 0.5 ? -1 : 1;
+      z1 = z0 + dir * step; if (Math.abs(z1) > ZMAX) z1 = clamp(z0 - dir * step, -ZMAX, ZMAX);
     }
-    const zf = t => shape === 'diag' ? lerp(z0, z1, smooth(0, 1, (t - 0.08) / 0.84))
-      : shape === 'zig' ? lerp(z0, z1, Math.sin(Math.PI * t) ** 2) : lerp(z0, z1, 0.5 - 0.5 * Math.cos(Math.PI * t));
+    const zf = t => z0 + (z1 - z0) * smooth(0, 1, t), whole = [[-H, H]], lane = q => [-H + q * W0 / 4, -H + (q + 1) * W0 / 4];
     for (let j = 0; j < L; j++) {
-      const t = j / L, z = zf(t), th = Math.PI / 2 + Math.atan(zf(t + 1 / L) - z);
-      const y = yF ? yF(j) : y0;
-      this.push(z, th, y, slotsF(t, j), markF(t, j), safeF(t, j));
+      const z = zf(j / L), th = Math.PI / 2 + Math.atan(zf((j + 1) / L) - z);
+      // four lanes from one step before a cut to one step after it, so the hole's edges are drawn square
+      const c = cuts.find(c => j >= c.a - 1 && j <= c.b), open = c && j >= c.a && j < c.b;
+      const near = cuts.some(c => j >= c.a - 24 && j < c.a);
+      this.push(z, th, this.py, c ? [0, 1, 2, 3].map(q => open && c.lanes.includes(q) ? null : lane(q)) : whole, near ? 2 : 0, !open);
     }
-    if (shape === 'zig') this.pz = z0;
-    // guard rails: only on full-width straightaways, i.e. runs where the road's heading holds steady (never through a bend,
-    // never on a narrow stretch: a rail there leaves too little room to steer). Narrow stretches still draw the same
-    // random numbers, so the week's seeded track keeps the same layout.
-    if ((type === 'open' || type === 'narrow') && r() < 0.15 + 0.225 * d) {
+    this.pz = z1;
+    this.patches.push(...patches);
+    for (const p of patches) for (let i = p[0]; i < p[1]; i++) this.RF[i] = p;
+    // guard rails: only along whole, straight road, never beside a cut, a patch or a bend
+    if (type === 'clear' && r() < 0.35 + 0.4 * d) {
       const both = r() < 0.2 + 0.2 * d, left = both || r() < 0.5;
-      const end = i0 + L - 1, bend = i => Math.abs(this.T[Math.min(end, i + 1)] - this.T[Math.max(i0, i - 1)]) / 2;
-      const flag = (a, b) => {
-        // a long gentle sweep is still a turn: trim the run until its heading stays within RAIL_TURN
-        for (; b > a; a++, b--) { let lo = Infinity, hi = -Infinity; for (let i = a; i <= b; i++) { lo = Math.min(lo, this.T[i]); hi = Math.max(hi, this.T[i]); } if (hi - lo <= RAIL_TURN) break; }
-        if (type === 'narrow' || b - a + 1 < RAIL_MIN) return; for (let i = a; i <= b; i++) { if (left) this.RL[i] = 1; if (both || !left) this.RR[i] = 1; } };
-      let a = -1;
-      for (let i = i0; i <= end; i++) {
-        if (bend(i) < RAIL_BEND) { if (a < 0) a = i; }
-        else if (a >= 0) { flag(a, i - 1); a = -1; }
-      }
-      if (a >= 0) flag(a, end);
+      for (let i = i0 + LEAD; i < i0 + L - LEAD; i++) { if (left) this.RL[i] = 1; if (both || !left) this.RR[i] = 1; }
     }
-    if (post) post();
-    // shards with y=null sit 1 unit above the road
-    for (let i = i0; i < this.n; i++) for (const s of this.shAt[i] || []) if (s.y == null) s.y = this.gy(s.s) + 1.0;
   }
   gy(s) { const i = Math.floor(s), f = s - i; return this.Y[i] + (this.Y[i + 1] - this.Y[i]) * f; }
   pt(s, u = 0) {
@@ -459,6 +383,7 @@ class Track {
     const th = this.T[i] + (this.T[i + 1] - this.T[i]) * f;
     return { x: this.X[i] + (this.X[i + 1] - this.X[i]) * f + Math.cos(th) * u, y: this.gy(s), z: this.Z[i] + (this.Z[i + 1] - this.Z[i]) * f + Math.sin(th) * u, th };
   }
+  rough(s, u) { const p = this.RF[Math.round(s)]; return !!p && u >= p[2] && u <= p[3]; }
   slotsAt(s) { return this.S[Math.round(s)] || []; }
   solid(s, u, m = 0.5) { for (const q of this.slotsAt(s)) if (q && u >= q[0] - m && u <= q[1] + m) return true; return false; }
 }
@@ -607,7 +532,32 @@ const roadMat = new THREE.ShaderMaterial({
     float pulse=pow(max(0.0,sin(s*0.045-uTime*5.0)),30.0);
     c+=vCol2*pulse*(0.15+0.5*lu);
     if(vMark>0.5&&vMark<1.5){ float ch=step(0.5,fract(s*0.4-abs(u)*0.3-uTime*1.5)); c=mix(c,vec3(1.0,0.5,0.03),ch*0.8); }
-    if(vMark>1.5){ float hz=step(0.5,fract((s+u)*0.25)); c+=vec3(1.0,0.08,0.15)*0.10*hz; }
+    if(vMark>1.5){ float hz=step(0.5,fract((s+u)*0.25)); c+=vec3(1.0,0.08,0.15)*0.16*hz; }
+    gl_FragColor=vec4(c,1.0);
+    #include <fog_fragment>
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`
+});
+const roughMat = new THREE.ShaderMaterial({
+  uniforms: fogU(), fog: true, side: THREE.DoubleSide,
+  vertexShader: `attribute vec4 aEdge; varying vec2 vUv; varying vec4 vEdge;
+  #include <fog_pars_vertex>
+  void main(){ vUv=uv; vEdge=aEdge; vec4 mvPosition=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*mvPosition;
+    #include <fog_vertex>
+  }`,
+  fragmentShader: `varying vec2 vUv; varying vec4 vEdge;
+  #include <fog_pars_fragment>
+  float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+  void main(){
+    // cracked rubble: irregular chunks (nearest of nine jittered points), dark, with embers in some of the cracks
+    vec2 q=vUv/2.6, g=floor(q), f=fract(q), id=g; float d1=9.0, d2=9.0;
+    for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 o=vec2(float(x),float(y)), k=g+o;
+      float d=length(o+vec2(h(k),h(k+17.0))-f); if(d<d1){ d2=d1; d1=d; id=k; } else if(d<d2) d2=d; }
+    float n=h(id+5.0), e=min(min(vEdge.x,vEdge.y),min(vEdge.z,vEdge.w));
+    if(e<2.4*n) discard; // whole chunks drop out along the outline, leaving it ragged
+    float crack=1.0-smoothstep(0.05,0.13,d2-d1);
+    vec3 c=mix(vec3(0.035,0.022,0.024)+vec3(0.10,0.045,0.02)*n,vec3(0.55,0.15,0.015)*(0.35+0.65*h(id+9.0)),crack);
     gl_FragColor=vec4(c,1.0);
     #include <fog_fragment>
     #include <tonemapping_fragment>
@@ -1066,6 +1016,11 @@ function buildChunk(c) {
       if (!rtt) sideRail(i, a[1], i + 1, b[1]);
     }
   }
+  // rough patches: a broken-up layer just above the road
+  const fp = [], fu = [], fe = [];
+  for (const [a, b, u0, u1] of T.patches) for (let i = Math.max(a, i0); i < Math.min(b, i1); i++) {
+    for (const [s, u] of [[i, u0], [i, u1], [i + 1, u1], [i, u0], [i + 1, u1], [i + 1, u0]]) { pv(fp, P(s, u, 0.12)); fu.push(u, s); fe.push(s - a, b - s, u - u0, u1 - u); }
+  }
   // guard rails: posts and two beams along flagged stretches of the edge
   const gp = [], gcl = [];
   const gquad = (a0, a1, b1, b0, k) => { [a0, a1, b1, a0, b1, b0].forEach(v => pv(gp, v)); for (let n = 0; n < 6; n++) pc(gcl, k, 1.6); };
@@ -1084,6 +1039,7 @@ function buildChunk(c) {
   const mk = pos => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rec.geos.push(g); return g; };
   const F = (a, n) => new THREE.Float32BufferAttribute(a, n);
   if (rp.length) { const g = mk(rp); g.setAttribute('uv', F(ru, 2)); g.setAttribute('aMark', F(rm, 1)); g.setAttribute('aCol', F(rc, 3)); g.setAttribute('aCol2', F(rc2, 3)); g.setAttribute('aCtr', F(rctr, 1)); grp.add(new THREE.Mesh(g, roadMat)); }
+  if (fp.length) { const g = mk(fp); g.setAttribute('uv', F(fu, 2)); g.setAttribute('aEdge', F(fe, 4)); grp.add(new THREE.Mesh(g, roughMat)); }
   if (lp.length) { const g = mk(lp); g.setAttribute('color', F(lc, 3)); grp.add(new THREE.Mesh(g, railMat)); }
   if (gp.length) { const g = mk(gp); g.setAttribute('color', F(gcl, 3)); grp.add(new THREE.Mesh(g, railMat)); }
   if (cp.length) { const g = mk(cp); g.setAttribute('aCol', F(cc, 3)); g.setAttribute('aV', F(cv, 1)); const m = new THREE.Mesh(g, curtainMat); m.renderOrder = 2; grp.add(m); }
@@ -1226,12 +1182,13 @@ function stepRider(dt, thr, steer) {
     const relT = state === 'over' ? 0 : thr ? REL_RUSH : P.invul > 0 ? 0 : REL_EASE;
     P.rel += (relT - P.rel) * Math.min(1, (thr ? 6 : 5) * dt);
     const onRoad = T.solid(P.s, P.u, 0);
-    P.off += ((onRoad ? 0 : 1) - P.off) * Math.min(1, dt * 12);
+    const rough = onRoad && T.rough(P.s, P.u);
+    P.off += ((onRoad ? rough ? ROUGH_DRAG : 0 : 1) - P.off) * Math.min(1, dt * 12);
     P.speed = Math.max(0, scrollV + P.rel - P.off * OFF_DRAG * scrollV);
     P.z = clamp(P.z + steer, -ZMAX - 55, ZMAX + 55); P.du = steer / Math.max(dt, 1e-4);
     P.s += P.speed * dt; syncU();
     P.y = T.gy(P.s); P.vy = 0; P.grounded = true; P.air = 0;
-    if (!onRoad && state !== 'over') { for (let n = Math.floor(dt * 70 + Math.random()); n > 0; n--) spawnDust(); if (Math.random() < dt * 4) shake = Math.max(shake, 0.25); }
+    if ((!onRoad || rough) && state !== 'over') { for (let n = Math.floor(dt * 70 + Math.random()); n > 0; n--) spawnDust(); if (Math.random() < dt * 4) shake = Math.max(shake, 0.25); }
     // guard rails
     if (P.invul <= 0 && state !== 'over') {
       const i = Math.round(P.s);
@@ -1269,16 +1226,19 @@ function stepRider(dt, thr, steer) {
 /* ---------- attract-mode autopilot ---------- */
 function autopilot(dt) {
   const P = rider, T = track, look = P.s + 9;
-  let tu = P.u, bd = 1e9;
-  for (const q of T.slotsAt(look)) if (q) { const c = (q[0] + q[1]) / 2, d = Math.abs(c - P.u); if (d < bd) { bd = d; tu = c; } }
-  const si = Math.floor(P.s);
-  for (let i = si + 2; i < si + 34; i++) for (const o of T.obAt[i] || []) {
-    const ou = obU(o);
-    if (Math.abs(ou - tu) < o.hw + 2.5) {
-      const sl = T.slotsAt(o.s).find(q => q && tu >= q[0] - 1 && tu <= q[1] + 1) || [-14, 14];
-      const L = ou - o.hw - 2.5, R = ou + o.hw + 2.5;
-      tu = (L > sl[0] + 0.4 && (Math.abs(L - P.u) < Math.abs(R - P.u) || R > sl[1] - 0.4)) ? L : R;
+  // aim for the middle of the nearest clear stretch at the next cut or rough patch
+  let tu = 0;
+  for (let i = Math.floor(P.s); i < P.s + 80; i++) {
+    const A = T.S[i], rf = T.RF[i], runs = [];
+    if (!A || !rf && A.every(q => q) || !A.some(q => q)) continue;
+    for (let [a, b] of A.filter(q => q)) {
+      if (rf && rf[2] < b && rf[3] > a) { if (rf[2] <= a + 0.1) a = rf[3]; else b = rf[2]; }
+      if (b - a < 6) continue;
+      const m = runs[runs.length - 1]; if (m && a - m[1] < 0.1) m[1] = b; else runs.push([a, b]);
     }
+    if (!runs.length) continue;
+    tu = runs.map(q => (q[0] + q[1]) / 2).sort((a, b) => Math.abs(a - P.u) - Math.abs(b - P.u))[0];
+    break;
   }
   const pl = T.pt(look, 0), tz = pl.z + tu / Math.cos(pl.th - Math.PI / 2);
   return { thr: (P.s - camS) < -visHalf() * 0.15, steer: clamp(tz - P.z, -STEER_K * 1.2 * dt, STEER_K * 1.2 * dt) };
