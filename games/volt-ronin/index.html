@@ -229,7 +229,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 {
 /* ============================== constants ============================== */
 const W0 = 12, CHUNK = 64, VIEW_AHEAD = 380, VIEW_BEHIND = 340;
-const G = 70, VMAX = 140, LS = 5.1, ZMAX = 30, GROUND_FAR = -62, OFF_DRAG = 0.75, RAIL_OUT = 0.8;
+const G = 70, VMAX = 140, LS = 5.1, ZMAX = 30, GROUND_FAR = -62, GROUND_D = 170, OFF_DRAG = 0.75, RAIL_OUT = 0.8;
 const REL_RUSH = 70, REL_BOOST = 80, REL_EASE = -55, STEER_K = 130;
 const KMH = 2.6;
 const PITCH = 28 * Math.PI / 180, FOV = 18;
@@ -632,7 +632,7 @@ const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderM
 }));
 backdrop.position.set(0, 0, -3000); backdrop.renderOrder = -10; backdrop.frustumCulled = false; camera.add(backdrop);
 const floorU = Object.assign(fogU(), { uCol: { value: new THREE.Color(0x8a2bff) }, uFar: { value: GROUND_FAR } });
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(1400, 170).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(1400, GROUND_D).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
   uniforms: floorU, fog: true,
   vertexShader: `varying vec2 vW;
   #include <fog_pars_vertex>
@@ -1227,9 +1227,9 @@ function updateCamera(dt) {
 
 /* ============================== foreground ============================== */
 // Out-of-focus building shapes between the camera and the road, along the bottom of the screen. Being nearer the camera
-// they sweep past about twice as fast as the road. The tallest just overlap the lowest road edge on screen, reaching
-// FG_OVER units onto the road, and they are see-through, so they never hide where the road ends.
-const FG_D = 90, FG_CELL = 46, FG_SLOTS = 8, FG_OVER = 5, FG_W = 26, FG_H = 44;
+// they sweep past about twice as fast as the road. The tallest reach up over the ground beside the road, FG_RISE of the
+// way from the ground's lower edge (or the bottom of the screen) to the road, and never touch the road itself.
+const FG_D = 90, FG_CELL = 36, FG_SLOTS = 8, FG_RISE = 0.78, FG_W = 26, FG_H = 44;
 const fgRoot = new THREE.Group(); fgRoot.rotation.x = -PITCH; scene.add(fgRoot);
 fgRoot.visible = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const fgCol = { value: new THREE.Color() }, fgRim = { value: new THREE.Color() };
@@ -1240,10 +1240,10 @@ const fgMat = () => new THREE.ShaderMaterial({
   uniforms: { uCol: fgCol, uRim: fgRim, uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() } }, transparent: true, depthWrite: false,
   vertexShader: `varying vec2 vP; void main(){ vP=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
   fragmentShader: `uniform vec3 uCol; uniform vec3 uRim; uniform vec3 uA; uniform vec3 uB; varying vec2 vP;
-  float box(vec3 b){ return smoothstep(-2.2,2.2,b.y-abs(vP.x-b.x))*smoothstep(-1.3,1.3,b.z-vP.y); }
+  float box(vec3 b){ return smoothstep(-1.3,1.3,b.y-abs(vP.x-b.x))*smoothstep(-0.7,0.7,b.z-vP.y); }
   void main(){
     float a=1.0-(1.0-box(uA))*(1.0-box(uB)), top=max(uA.z,uB.z);
-    gl_FragColor=vec4(uCol+uRim*smoothstep(-7.0,0.0,vP.y-top),a*0.62);
+    gl_FragColor=vec4(uCol+uRim*smoothstep(-16.0,0.0,vP.y-top),a*0.9);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`
@@ -1258,9 +1258,10 @@ function updateForeground(dt, pal) {
   camera.updateMatrixWorld();
   for (let s = Math.max(1, camS - half - 10); s < camS + half * 2.2; s += 10) {
     const h = hull(T.slotsAt(s)); if (!h) continue;
-    const p = T.pt(s, h[1] - FG_OVER); low = Math.min(low, _fg.set(camera.position.x, p.y, p.z).project(camera).y);
+    const p = T.pt(s, h[1]); low = Math.min(low, _fg.set(camera.position.x, p.y, p.z).project(camera).y);
   }
-  const want = Math.max(-1.3, low);
+  const ground = Math.max(-1, _fg.set(camera.position.x, floor.position.y, floor.position.z + GROUND_D / 2).project(camera).y);
+  const want = Math.min(low - 0.05, lerp(ground, low, FG_RISE));
   fgTop = dt == null ? want : fgTop + (want - fgTop) * Math.min(1, dt * (want < fgTop ? 9 : 1.5));
   fgTop = Math.min(fgTop, want + 0.02);
   // sizes are worked out for a landscape screen; shapes shrink on a narrow one so that a few still fit across it,
@@ -1282,7 +1283,7 @@ function updateForeground(dt, pal) {
     if (r() < 0.65) u.uB.value.set(side * (w - 0.5), 2.5 + r() * 2, -3 - r() * 4); else u.uB.value.set(side, 0.8, 1.2);
     o.m.position.set((c + 0.15 + 0.7 * r()) * FG_CELL, -(r() ** 1.5) * 4, 0);
   }
-  fgCol.value.copy(pal.sky).multiplyScalar(0.7); fgRim.value.copy(pal.b).multiplyScalar(0.07);
+  fgCol.value.copy(pal.sky).multiplyScalar(0.55); fgRim.value.copy(pal.a).multiplyScalar(0.075);
 }
 
 /* ============================== input ============================== */
