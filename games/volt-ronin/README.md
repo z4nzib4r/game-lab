@@ -23,4 +23,4 @@ The top ten distances for the week, with three initials each, are saved in the b
 
 ## Tech
 
-One self-contained `index.html`: three.js 0.160 (from jsDelivr, through an import map) with bloom post-processing, custom shaders for the road, towers and sky, neon rooftops and signs that sweep past in front of the road (held below it so they never cover the track; hidden when the system asks for reduced motion), and a soundtrack synthesized live with the Web Audio API. If the frame rate drops, it lowers the pixel ratio and then turns bloom off.
+One self-contained `index.html`: three.js 0.160 (from jsDelivr, through an import map) with bloom post-processing, custom shaders for the road, towers and sky, blurred, see-through building shapes that sweep past in front of the road's lower edge (hidden when the system asks for reduced motion), and a soundtrack synthesized live with the Web Audio API. If the frame rate drops, it lowers the pixel ratio and then turns bloom off.
