@@ -1225,6 +1225,92 @@ function updateCamera(dt) {
   _hz.set(camera.position.x, 6, GROUND_FAR).project(camera); bdU.uH.value = clamp((_hz.y + 1) / 2, 0.5, 1.2);
 }
 
+/* ============================== foreground ============================== */
+// Rooftops, signs and pylons between the camera and the road, along the bottom of the screen. Being nearer the camera
+// they sweep past two to three times as fast as the road. Each frame the whole layer is held below the lowest road edge
+// on screen, so nothing ever covers the track.
+const FG_LAYERS = [{ d: 112, cell: 46, seed: 3 }, { d: 74, cell: 74, seed: 8 }], FG_SLOTS = 8, FG_TOP = -0.5;
+const fgRoot = new THREE.Group(); scene.add(fgRoot);
+fgRoot.visible = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const fgMats = ['a', 'b', 'c'].map(k => ({ k, m: new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }) }));
+const fgProtos = (() => {
+  // each is a list of boxes [x, top, z, w, h, d, brightness], with the highest point at y = 0 and the foot far off screen
+  const deep = 60, N = 1.1, B = 0.035, lit = 0.4;
+  const block = (x, y, w, d) => { // a rooftop with neon along its edges
+    const o = [[x, y, 0, w, deep, d, B]], e = 0.22;
+    o.push([x, y + e, d / 2, w, e, e, N], [x, y + e, -d / 2, w, e, e, N * 0.6]);
+    for (const q of [-1, 1]) o.push([x + q * w / 2, y + e, 0, e, e, d, N * 0.7], [x + q * w / 2, y, d / 2, e, deep, e, N * 0.6]);
+    for (let r = 0; r < 5; r++) for (let c = 0; c < w / 1.6 - 1; c++) if ((r * 7 + c * 5) % 4 < 2) o.push([x - w / 2 + 1.2 + c * 1.6, y - 1.4 - r * 1.7, d / 2 + 0.05, 0.8, 0.7, 0.1, lit]);
+    return o;
+  };
+  const protos = [
+    [...block(0, -2.6, 13, 6), [-3.4, 0, 0, 3.2, 2.6, 3, B], [-3.4, 0.15, 1.5, 3.2, 0.2, 0.2, N], [3.6, -0.6, 0, 0.25, 2.2, 0.25, N]], // roof with a tank
+    [...block(-3, -1.2, 7, 5), ...block(4, -4, 8, 6), [-4.6, 0, 0, 0.2, 1.4, 0.2, N]], // stepped roofs
+    [[0, 0, 0, 0.45, deep, 0.45, 0.3], [0, -1.4, 0, 7, 0.3, 0.3, N], [0, -3.2, 0, 10, 0.3, 0.3, N], [-4.6, -2.7, 0, 0.3, 0.6, 0.3, N], [4.6, -2.7, 0, 0.3, 0.6, 0.3, N]], // pylon
+    [[0, 0, 0, 15, 0.8, 1, N * 0.8], [0, -2.2, 0, 11.5, 0.5, 0.7, N * 0.6], [-4.4, -0.8, 0, 0.9, deep, 0.9, N * 0.45], [4.4, -0.8, 0, 0.9, deep, 0.9, N * 0.45]], // torii
+    [[0, 0, 0, 4.4, 13, 0.7, B], [0, 0.2, 0.3, 4.4, 0.22, 0.3, N], [-2.2, 0, 0.3, 0.22, 13, 0.3, N], [2.2, 0, 0.3, 0.22, 13, 0.3, N], [0, -13, 0, 0.6, deep, 0.6, B]], // hanging sign
+  ];
+  return protos.map((list, n) => {
+    const pos = [], col = [];
+    for (const [x, y, z, w, h, d, v] of list) {
+      const g = new THREE.BoxGeometry(w, h, d).translate(x, y - h / 2, z).toNonIndexed(), a = g.attributes.position.array;
+      // dark walls get a touch more light on the faces turned to the camera
+      for (let i = 0; i < a.length; i += 3) { pos.push(a[i], a[i + 1], a[i + 2]); const f = v <= B ? (g.attributes.normal.array[i + 1] > 0.5 ? 1.6 : 1) : 1; col.push(v * f, v * f, v * f); }
+      g.dispose();
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    return { geo, sign: n === 4 };
+  });
+})();
+const fgSignMats = ['ボルト', '浪人', '電光'].map(t => {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 384; const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 104px sans-serif';
+  [...t].forEach((ch, i) => x.fillText(ch, 64, 384 * (i + 0.5) / t.length));
+  return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, fog: false, depthWrite: false });
+});
+const fgSignGeo = new THREE.PlaneGeometry(3.8, 11.4).translate(0, -6.4, 0.5);
+for (const L of FG_LAYERS) {
+  L.g = new THREE.Group(); fgRoot.add(L.g);
+  L.slots = Array.from({ length: FG_SLOTS }, () => { const m = new THREE.Mesh(fgProtos[0].geo, fgMats[0].m), sign = new THREE.Mesh(fgSignGeo, fgSignMats[0]); m.add(sign); m.frustumCulled = sign.frustumCulled = false; L.g.add(m); return { m, sign, key: null }; });
+}
+let fgTop = FG_TOP;
+const _fg = new THREE.Vector3();
+function updateForeground(dt, pal) {
+  if (!fgRoot.visible) return;
+  // lowest point of the road on screen, looking a little ahead so the layer is already down when a low stretch arrives
+  const half = visHalf(), T = track; let low = 1;
+  camera.updateMatrixWorld();
+  for (let s = Math.max(1, camS - half - 10); s < camS + half * 2.2; s += 10) {
+    const h = hull(T.slotsAt(s)); if (!h) continue;
+    const p = T.pt(s, h[1]); low = Math.min(low, _fg.set(camera.position.x, p.y - 2, p.z).project(camera).y);
+  }
+  const want = Math.min(camera.aspect < 0.8 ? -0.3 : FG_TOP, low - 0.07);
+  fgTop = dt == null ? want : fgTop + (want - fgTop) * Math.min(1, dt * (want < fgTop ? 9 : 2));
+  fgTop = Math.min(fgTop, Math.max(want, -1.4) + 0.05);
+  // sizes are worked out for a landscape screen; objects shrink on a narrow one so that a few still fit across it,
+  // and everything is scaled by how far back the camera sits
+  const tan = Math.tan(FOV * Math.PI / 360), k = Math.max(190, 100 / (2 * tan * camera.aspect)) / 190, sp = Math.sin(PITCH), cp = Math.cos(PITCH), z = clamp(camera.aspect / 1.2, 0.35, 1);
+  for (const L of FG_LAYERS) {
+    const up = fgTop * L.d * tan;
+    L.g.scale.setScalar(k * z);
+    L.g.position.set(0, camera.position.y + k * (-sp * L.d + cp * up), camera.position.z + k * (-cp * L.d - sp * up));
+    const x = camera.position.x / (k * z), reach = L.d * tan * camera.aspect / z + 12, c0 = Math.floor((x - reach) / L.cell);
+    for (let c = c0; c < c0 + FG_SLOTS; c++) {
+      const o = L.slots[((c % FG_SLOTS) + FG_SLOTS) % FG_SLOTS], key = seed + ':' + c;
+      if (o.key === key) continue;
+      o.key = key;
+      // the same week always has the same scenery, so it can serve as landmarks
+      const r = mulberry32(seed * 13 + c * 977 + L.seed * 7919); r();
+      const pr = fgProtos[r() * fgProtos.length | 0];
+      o.m.visible = r() < 0.85;
+      o.m.geometry = pr.geo; o.m.material = fgMats[r() * 3 | 0].m; o.sign.visible = pr.sign; o.sign.material = fgSignMats[r() * 3 | 0];
+      o.m.position.set((c + 0.15 + 0.7 * r()) * L.cell, -r() * 0.28 * L.d * tan, 0);
+    }
+  }
+  for (const { k: c, m } of fgMats) m.color.copy(pal[c]);
+}
+
 /* ============================== input ============================== */
 const keys = new Set();
 const input = { wheel: 0, mouse: 0, touch: 0, mouseThr: false, touchThr: false, padThr: false, padSteer: 0, keySteerV: 0 };
@@ -1515,6 +1601,7 @@ function frame(now) {
   // course colours
   const pal = palAt(rider.s);
   bdU.uHor.value.lerp(pal.sky, dt * 1.2); bdU.uEdge.value.lerp(pal.b, dt * 1.2); bdU.uEdge2.value.lerp(pal.a, dt * 1.2); scene.fog.color.lerp(pal.fog, dt * 1.2); floorU.uCol.value.lerp(pal.b, dt * 1.2);
+  updateForeground(dt, pal);
   trailMat.uniforms.uCol.value.lerp(pal.b, dt * 2);
   AudioSys.target = state === 'title' ? 0.45 : state === 'over' ? 0.2 : 0.35 + 0.65 * Math.min(1, rider.speed / VMAX);
   AudioSys.update(rider.speed, thr ? 1 : 0, active && rider.mode === 'ride');
