@@ -267,7 +267,7 @@ const store = {
 const settings = Object.assign({ invert: false, muted: false, random: false, flash: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) }, store.get('voltronin.settings', {}));
 const saveSettings = () => store.set('voltronin.settings', settings);
 // the number after dist goes up when the track generator changes, so distances from different layouts never share a table
-const scoreKey = () => 'voltronin.dist2.w' + weekInfo().week;
+const scoreKey = () => 'voltronin.dist3.w' + weekInfo().week;
 const getScores = () => store.get(scoreKey(), []);
 
 /* ============================== track ============================== */
@@ -290,83 +290,70 @@ class Track {
     this.RL.push(0); this.RR.push(0);
     this.px += 1; this.pz = z;
   }
-  // The track is a run of dead-straight sections, each at a fixed height on the screen, with pieces of road missing or
-  // broken up. Every few sections a bend moves the road to a new height.
+  // The track is a run of long, dead-straight sections. Each holds at most one feature (road missing or broken up), and
+  // where it sits, how wide and how long it is, and how far it is from the last one are all rolled separately, so no
+  // rhythm builds up. Every few sections a bend moves the road to a new height on the screen.
   pick(d) {
-    if (this.k < 3) return 'clear';
-    if (this.sinceBend >= 2 && (this.sinceBend >= 5 || this.r() < 0.35)) return 'bend';
-    const w = { clear: 0.7 - 0.4 * d, rough: 1.2, bites: 1.6, island: 1.1, beam: 0.7 + 0.5 * d, weave: this.k < 10 ? 0 : 0.5 + 0.9 * d, breaks: this.k < 6 ? 0 : 0.9 };
-    delete w[this.lastStraight];
+    if (this.k < 2) return 'clear';
+    if (this.sinceBend >= 4 || (this.sinceBend >= 1 && this.r() < 0.28)) return 'bend';
+    const w = { clear: 0.8 - 0.4 * d, edge: 2, hole: 1.1, beam: 0.5 + 0.6 * d, rough: 1.2, gap: this.k < 5 ? 0 : 0.6 };
+    if (w[this.lastStraight]) w[this.lastStraight] *= 0.5; // a repeat is allowed, just less likely
     let sum = 0; for (const k in w) sum += w[k];
     let x = this.r() * sum;
     for (const k in w) { x -= w[k]; if (x <= 0) return k; }
-    return 'bites';
+    return 'edge';
   }
   seg(force) {
-    const r = this.r, i0 = this.n, k = this.k++, d = Math.min(1, k / 45);
-    const type = force || this.pick(d);
+    const r = this.r, i0 = this.n, d = Math.min(1, i0 / 11000);
+    const type = force || this.pick(d); this.k++;
     if (type === 'bend') this.sinceBend = 0; else { this.sinceBend++; this.lastStraight = type; }
     if (!force && i0 >= this.nextGate) {
       this.gates.push({ s: i0 + 10, passed: false });
       this.nextGate = i0 + GATE_EVERY; this.pendingGate = i0 + 10;
     }
-    // The road is four lanes wide. A cut lists which lanes are missing over a length of road; a patch is rough surface.
-    // Every section starts and ends with LEAD of whole road, so there is always room to line up for the next one.
-    const LEAD = 26, link = () => Math.round(lerp(72, 48, d) + r() * 16), cuts = [], patches = [];
-    let L = LEAD;
-    const cut = (len, lanes) => { len = Math.round(len); cuts.push({ a: L, b: L + len, lanes }); L += len; };
-    const patch = (len, u0, u1) => { len = Math.round(len); patches.push([i0 + L, i0 + L + len, u0 * LS, u1 * LS]); };
-    const H = W0 / 2, LEFT = [0], LEFT2 = [0, 1], RIGHT = [3], RIGHT2 = [2, 3];
-    let side = r() < 0.5;
+    // The road is LN lanes wide; miss[j] flags the lanes missing at step j. Every feature has whole road before and after it.
+    const LN = 8, LW = W0 / LN, H = W0 / 2, TAIL = 40, miss = [], patches = [];
+    const span = (a, b) => a + (b - a) * r(), int = (a, b) => a + Math.floor(r() * (b - a + 1));
+    // open road before the feature: usually medium, now and then very long
+    let L = Math.round(lerp(150, 120, d) + 380 * r() ** 2);
+    const cut = (len, gone) => { const m = Array.from({ length: LN }, (_, q) => gone(q)); for (const e = L + Math.round(len); L < e; L++) miss[L] = m; };
     switch (type) {
       case 'start': L = 650; break;
-      case 'bend': L = 150 + Math.round(r() * 50); break;
-      case 'clear': L = 120 + Math.round(r() * 80); break;
-      case 'rough': // broken-up surface on one side, then the other
-        for (let q = 0, n = 2 + Math.round(r() + d); q < n; q++, side = !side) {
-          const len = 34 + r() * 30, w = lerp(5, 7.5, d) + r() * 1.2;
-          patch(len, side ? -H : H - w, side ? -H + w : H); L += Math.round(len) + link();
-        }
+      case 'bend': L = Math.round(span(170, 340)); break;
+      case 'clear': L = Math.round(span(240, 520)); break;
+      case 'edge': { // one side falls away, sometimes stepping wider or narrower part way along
+        const left = r() < 0.5, side = n => q => left ? q < n : q >= LN - n, n = int(2, d < 0.4 ? 4 : 5);
+        cut(span(60, 220), side(n));
+        if (r() < 0.4) cut(span(50, 150), side(clamp(n + (r() < 0.5 ? -1 : 1) * int(1, 2), 1, 5)));
         break;
-      case 'bites': // chunks missing from alternating edges
-        for (let q = 0, n = 2 + Math.round(r() + d); q < n; q++, side = !side) {
-          const two = r() < 0.45 + 0.5 * d;
-          if (q) L += link();
-          cut(36 + r() * 34, side ? (two ? LEFT2 : LEFT) : (two ? RIGHT2 : RIGHT));
-        }
-        break;
-      case 'island': // the middle is gone: take either side, one of them rough later on
-        for (let q = 0, n = 1 + Math.round(r() * (0.5 + d)); q < n; q++) {
-          if (q) L += link();
-          const len = 60 + r() * 40;
-          if (r() < 0.25 + 0.5 * d) patch(len, side ? -H : H / 2, side ? -H / 2 : H);
-          cut(len, [1, 2]); side = !side;
-        }
-        break;
-      case 'beam': { // half the road is left, straight ahead
-        const at = [LEFT2, [0, 3], RIGHT2][r() * 3 | 0]; cut(80 + r() * 50, at); break;
       }
-      case 'weave': // half the road, swapping sides
-        for (let q = 0, n = 3 + Math.round(r() * d); q < n; q++, side = !side) { if (q) L += link(); cut(44 + r() * 20, side ? LEFT2 : RIGHT2); }
-        break;
-      case 'breaks': // the whole road drops out for a moment: carry speed across
-        for (let q = 0, n = 1 + Math.round(r() * (1 + d)); q < n; q++) { if (q) L += link(); cut(10 + r() * lerp(4, 10, d), [0, 1, 2, 3]); }
-        break;
+      case 'hole': { // a hole inside the road, rarely dead centre
+        const n = int(2, 4), a = int(1, LN - 1 - n); cut(span(50, 190), q => q >= a && q < a + n); break;
+      }
+      case 'beam': { // only a strip of road is left
+        const n = d < 0.5 || r() < 0.5 ? 4 : 3, a = int(0, LN - n); cut(span(110, 280), q => q < a || q >= a + n); break;
+      }
+      case 'gap': cut(span(10, lerp(15, 22, d)), () => true); break; // the whole road drops out: carry speed across
+      case 'rough': { // broken-up surface, anywhere across the road
+        const len = Math.round(span(60, 220)), w = span(4, lerp(6.5, 8, d)), u = -H + (W0 - w) * r();
+        patches.push([i0 + L, i0 + L + len, u * LS, (u + w) * LS]); L += len; break;
+      }
     }
-    if (cuts.length || patches.length) L += LEAD;
+    if (miss.length || patches.length) L += TAIL;
     // only a bend changes the road's height on the screen
     const z0 = this.pz; let z1 = z0;
     if (type === 'bend') {
-      const step = 14 + r() * 18, dir = r() < 0.5 ? -1 : 1;
+      const step = 10 + r() * 28, dir = r() < 0.5 ? -1 : 1;
       z1 = z0 + dir * step; if (Math.abs(z1) > ZMAX) z1 = clamp(z0 - dir * step, -ZMAX, ZMAX);
     }
-    const zf = t => z0 + (z1 - z0) * smooth(0, 1, t), whole = [[-H, H]], lane = q => [-H + q * W0 / 4, -H + (q + 1) * W0 / 4];
+    const zf = t => z0 + (z1 - z0) * smooth(0, 1, t), whole = [[-H, H]];
     for (let j = 0; j < L; j++) {
-      const z = zf(j / L), th = Math.PI / 2 + Math.atan(zf((j + 1) / L) - z);
-      // four lanes from one step before a cut to one step after it, so the hole's edges are drawn square
-      const c = cuts.find(c => j >= c.a - 1 && j <= c.b), open = c && j >= c.a && j < c.b;
-      const near = cuts.some(c => j >= c.a - 24 && j < c.a);
-      this.push(z, th, this.py, c ? [0, 1, 2, 3].map(q => open && c.lanes.includes(q) ? null : lane(q)) : whole, near ? 2 : 0, !open);
+      const z = zf(j / L), th = Math.PI / 2 + Math.atan(zf((j + 1) / L) - z), m = miss[j];
+      // split into lanes from one step before a cut to one step after it, so the hole's edges are drawn square
+      const split = m || miss[j + 1] || miss[j - 1], warn = !m && miss.slice(j, j + 25).some(q => q);
+      let slots = whole;
+      if (split) { slots = []; for (let q = 0; q < LN; q++) slots.push(m && m[q] ? null : [-H + q * LW, -H + (q + 1) * LW]); }
+      this.push(z, th, this.py, slots, warn ? 2 : 0, !m);
     }
     this.pz = z1;
     this.patches.push(...patches);
@@ -374,7 +361,7 @@ class Track {
     // guard rails: only along whole, straight road, never beside a cut, a patch or a bend
     if (type === 'clear' && r() < 0.35 + 0.4 * d) {
       const both = r() < 0.2 + 0.2 * d, left = both || r() < 0.5;
-      for (let i = i0 + LEAD; i < i0 + L - LEAD; i++) { if (left) this.RL[i] = 1; if (both || !left) this.RR[i] = 1; }
+      for (let i = i0 + TAIL; i < i0 + L - TAIL; i++) { if (left) this.RL[i] = 1; if (both || !left) this.RR[i] = 1; }
     }
   }
   gy(s) { const i = Math.floor(s), f = s - i; return this.Y[i] + (this.Y[i + 1] - this.Y[i]) * f; }
@@ -993,6 +980,8 @@ function buildChunk(c) {
     const p0 = P(i, a), p1 = P(i, b), q0 = P(i, a, 0.3), q1 = P(i, b, 0.3);
     [p0, p1, q1, p0, q1, q0].forEach(v => pv(lp, v)); for (let n = 0; n < 6; n++) pc(lc, pal(i).c, 1.3);
   };
+  // middle of the unbroken run of lanes that lane k belongs to, where the centre dashes go
+  const mid = (S, k) => { let a = k, b = k; while (S[a - 1]) a--; while (S[b + 1]) b++; return (S[a][0] + S[b][1]) / 2; };
   for (let i = i0; i < i1; i++) {
     const A = T.S[i], B = T.S[i + 1];
     let pairs;
@@ -1006,7 +995,7 @@ function buildChunk(c) {
       [v0, v1, v2, v0, v2, v3].forEach(v => pv(rp, v));
       ru.push(a[0], i, a[1], i, b[1], i + 1, a[0], i, b[1], i + 1, b[0], i + 1);
       const ma = T.M[i], mb = T.M[i + 1]; rm.push(ma, ma, mb, ma, mb, mb);
-      const ca = (a[0] + a[1]) / 2, cb = (b[0] + b[1]) / 2; rctr.push(ca, ca, cb, ca, cb, cb);
+      const ca = k < 0 ? (a[0] + a[1]) / 2 : mid(A, k), cb = k < 0 ? (b[0] + b[1]) / 2 : mid(B, k); rctr.push(ca, ca, cb, ca, cb, cb);
       const pa = pal(i), pb = pal(i + 1);
       [pa, pa, pb, pa, pb, pb].forEach(p => { pc(rc, p.a); pc(rc2, p.b); });
       const touch = (S, x, side, kk) => S.some((o, m) => m !== kk && o && Math.abs(o[side] - x) < 0.01);

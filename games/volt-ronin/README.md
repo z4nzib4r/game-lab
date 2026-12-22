@@ -14,7 +14,7 @@ A side-scrolling 3D endless runner. You ride a neon light bike left to right alo
 
 ## Weekly track
 
-The track is a chain of dead-straight sections: clear road, chunks bitten out of the edges, a missing middle, half-width beams, short full breaks and rough patches. Every few sections a bend moves the road up or down the screen. Sections are built in `Track.seg()`; if you change them, bump the number in `scoreKey()` so old distances don't share a table with the new layout.
+The track is a chain of long, dead-straight sections. Each has at most one feature: an edge that falls away, a hole, a narrow strip, a short full break or a rough patch. Its position, width, length and distance from the last one are all random. Every few sections a bend moves the road up or down the screen. Sections are built in `Track.seg()`; if you change them, bump the number in `scoreKey()` so old distances don't share a table with the new layout.
 
 The track is generated from a seed tied to the week, so everyone gets the same track until Sunday at midnight, when a new one and a fresh high-score table arrive. The How to play screen can switch to a random practice track (no scores) and has options to invert the wheel, mute the sound and turn off the crash strobe (it is off by default when the system asks for reduced motion).
 
