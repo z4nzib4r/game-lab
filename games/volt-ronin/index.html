@@ -61,10 +61,8 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-ac
 .time small{font-size:.5em;margin-left:.2em}
 .time.warn{color:#ff4466;text-shadow:0 0 16px #ff2244,0 0 30px #ff2244;animation:pulse .5s infinite alternate}
 @keyframes pulse{to{transform:scale(1.08)}}
-.cpbar,.sbar,.wbar{height:6px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden;margin-top:6px}
-.cpbar{width:200px;margin:8px auto 0}
-.tl .cpbar{width:140px;margin:6px 0 0}
-.cpbar i,.sbar i,.wbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cy),var(--mag));box-shadow:0 0 10px var(--cy)}
+.sbar,.wbar{height:6px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden;margin-top:6px}
+.sbar i,.wbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cy),var(--mag));box-shadow:0 0 10px var(--cy)}
 .spd{font:400 46px/1 "Zen Dots";color:#fff;text-shadow:0 0 14px var(--mag)}
 .sbar{width:180px}.wbar{width:140px;margin-left:auto}
 .wbar i{background:linear-gradient(90deg,#9ff,#fff)}
@@ -74,11 +72,11 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-ac
 @keyframes flash{0%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
 #sub.flash{animation:flash2 1.3s ease-out forwards}
 @keyframes flash2{0%{opacity:0}15%{opacity:1}75%{opacity:1}100%{opacity:0}}
-@media(max-width:600px){.big{font-size:24px}.time{font-size:clamp(22px,7.4vw,38px)}.tl .cpbar{width:min(140px,25vw)}.spd{font-size:32px}.sbar{width:120px}.wbar{width:90px}.cpbar{width:130px}.mid{font-size:17px}}
+@media(max-width:600px){.big{font-size:24px}.time{font-size:clamp(22px,7.4vw,38px)}.spd{font-size:32px}.sbar{width:120px}.wbar{width:90px}.mid{font-size:17px}}
 </style>
 <div id="wind"></div><div id="edgeL"></div><div id="edgeR"></div><div id="flash"></div><canvas id="fx" hidden></canvas>
 <div id="hud" hidden>
-  <div class="tl"><div class="lbl" id="zone">Zone 1</div><div class="cpbar"><i id="cp"></i></div></div>
+  <div class="tl"></div>
   <div class="tc"><div class="lbl">Distance</div><div class="time"><span id="time">0</span><small>m</small></div></div>
   <div class="tr"><div class="lbl" id="bestl">Weekly best</div><div id="best" class="mid">0</div></div>
   <div class="bl"><div id="spd" class="spd">0</div><div class="lbl">km/h</div><div class="sbar"><i id="sb"></i></div></div>
@@ -160,8 +158,8 @@ a.back:hover{opacity:1;text-shadow:0 0 10px var(--cy)}
       <h2>How to play</h2>
       <ul>
         <li>The screen scrolls on its own. Hold the throttle to surge forward, let go to drift back.</li>
-        <li>Spin the wheel to steer around missing road. Red stripes mean a gap is coming.</li>
-        <li>Gaps and the ground off the road drag you back hard. Orange broken-up patches slow you less.</li>
+        <li>Spin the wheel to steer around missing road. Red stripes mean a gap is coming, but not by much: learn the course to get far.</li>
+        <li>Gaps and the ground off the road drag you back hard.</li>
         <li>Fall off the front or back of the screen, or hit a guard rail, and the run is over.</li>
         <li>Your score is how far you get. New track and fresh scores every Sunday at midnight.</li>
         <li>Crashes set off a fast colour strobe. Turn Flashing off below if flashing lights bother you.</li>
@@ -231,9 +229,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 {
 /* ============================== constants ============================== */
 const W0 = 12, CHUNK = 64, VIEW_AHEAD = 380, VIEW_BEHIND = 340;
-const G = 70, VMAX = 140, LS = 5.1, ZMAX = 23, GROUND_FAR = -62, OFF_DRAG = 0.75, RAIL_OUT = 0.8, ROUGH_DRAG = 0.4;
+const G = 70, VMAX = 140, LS = 5.1, ZMAX = 30, GROUND_FAR = -62, OFF_DRAG = 0.75, RAIL_OUT = 0.8;
 const REL_RUSH = 70, REL_BOOST = 80, REL_EASE = -55, STEER_K = 130;
-const GATE_EVERY = 1900, START_TIME = 30;
 const KMH = 2.6;
 const PITCH = 28 * Math.PI / 180, FOV = 18;
 const $ = id => document.getElementById(id);
@@ -251,6 +248,16 @@ const PAL = [
   { a: 0xb06bff, b: 0x00f0ff, c: 0xff2bd6, sky: 0x220a4a, fog: 0x100528 },
 ].map(p => { const o = {}; for (const k in p) o[k] = new THREE.Color(p[k]); return o; });
 
+// The course is one long run: its colours drift slowly from one palette to the next, with no stages.
+const PAL_LEN = 3800, palCache = new Map();
+const palFade = s => { const t = Math.max(0, s) / PAL_LEN, i = Math.floor(t); return [i % PAL.length, (i + 1) % PAL.length, smooth(0.5, 1, t - i)]; };
+const palIdx = s => { const [a, b, f] = palFade(s); return f > 0.5 ? b : a; };
+function palAt(s) {
+  const key = Math.floor(s / 20) % (PAL_LEN * PAL.length / 20); let o = palCache.get(key);
+  if (!o) { const [a, b, f] = palFade(key * 20); o = {}; for (const k in PAL[a]) o[k] = PAL[a][k].clone().lerp(PAL[b][k], f); palCache.set(key, o); }
+  return o;
+}
+
 /* ============================== week / storage ============================== */
 function weekInfo() {
   const now = new Date();
@@ -267,36 +274,35 @@ const store = {
 const settings = Object.assign({ invert: false, muted: false, random: false, flash: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) }, store.get('voltronin.settings', {}));
 const saveSettings = () => store.set('voltronin.settings', settings);
 // the number after dist goes up when the track generator changes, so distances from different layouts never share a table
-const scoreKey = () => 'voltronin.dist3.w' + weekInfo().week;
+const scoreKey = () => 'voltronin.dist4.w' + weekInfo().week;
 const getScores = () => store.get(scoreKey(), []);
 
 /* ============================== track ============================== */
 class Track {
   constructor(seed) {
     this.r = mulberry32(seed * 9301 + 49297);
-    this.X = []; this.Y = []; this.Z = []; this.T = []; this.S = []; this.M = []; this.SAFE = []; this.ZN = [];
-    this.obAt = []; this.shAt = []; this.boAt = []; this.gates = []; this.RL = []; this.RR = [];
-    this.px = 0; this.pz = 0; this.py = 6; this.th = Math.PI / 2; this.k = 0; this.zone = 0;
-    this.nextGate = GATE_EVERY; this.pendingGate = null; this.lastStraight = ''; this.sinceBend = 0;
-    this.RF = []; this.patches = []; // rough patches: [from, to, u0, u1], and the one at each step
+    this.X = []; this.Y = []; this.Z = []; this.T = []; this.S = []; this.M = []; this.SAFE = [];
+    this.obAt = []; this.shAt = []; this.boAt = []; this.RL = []; this.RR = [];
+    this.px = 0; this.pz = 0; this.py = 6; this.th = Math.PI / 2; this.k = 0; this.w = W0;
+    this.lastStraight = ''; this.sinceBend = 0;
     this.seg('start');
   }
   get n() { return this.X.length; }
   ensure(n) { while (this.n < n) this.seg(); }
   push(z, th, y, slots, mark, safe) {
-    if (this.pendingGate != null && this.n >= this.pendingGate) { this.zone++; this.pendingGate = null; }
     this.X.push(this.px); this.Z.push(z); this.Y.push(y); this.T.push(th);
-    this.S.push(slots.map(q => q && [q[0] * LS, q[1] * LS])); this.M.push(mark); this.SAFE.push(safe); this.ZN.push(this.zone);
+    this.S.push(slots.map(q => q && [q[0] * LS, q[1] * LS])); this.M.push(mark); this.SAFE.push(safe);
     this.RL.push(0); this.RR.push(0);
     this.px += 1; this.pz = z;
   }
-  // The track is a run of long, dead-straight sections. Each holds at most one feature (road missing or broken up), and
+  // The track is a run of long, dead-straight sections on a mostly narrow road. Each holds at most one feature (a piece of road missing), and
   // where it sits, how wide and how long it is, and how far it is from the last one are all rolled separately, so no
-  // rhythm builds up. Every few sections a bend moves the road to a new height on the screen.
+  // rhythm builds up. Every couple of sections a bend moves the road to a new height on the screen. At speed there is less
+  // warning than it takes to react, so getting far means learning the week's course.
   pick(d) {
     if (this.k < 2) return 'clear';
-    if (this.sinceBend >= 4 || (this.sinceBend >= 1 && this.r() < 0.28)) return 'bend';
-    const w = { clear: 0.8 - 0.4 * d, edge: 2, hole: 1.1, beam: 0.5 + 0.6 * d, rough: 1.2, gap: this.k < 5 ? 0 : 0.6 };
+    if (this.sinceBend >= 3 || (this.sinceBend >= 1 && this.r() < 0.45)) return 'bend';
+    const w = { clear: 0.5 - 0.3 * d, edge: 2, hole: 1.1, beam: 0.5 + 0.6 * d, gap: this.k < 5 ? 0 : 0.6 };
     if (w[this.lastStraight]) w[this.lastStraight] *= 0.5; // a repeat is allowed, just less likely
     let sum = 0; for (const k in w) sum += w[k];
     let x = this.r() * sum;
@@ -307,61 +313,59 @@ class Track {
     const r = this.r, i0 = this.n, d = Math.min(1, i0 / 11000);
     const type = force || this.pick(d); this.k++;
     if (type === 'bend') this.sinceBend = 0; else { this.sinceBend++; this.lastStraight = type; }
-    if (!force && i0 >= this.nextGate) {
-      this.gates.push({ s: i0 + 10, passed: false });
-      this.nextGate = i0 + GATE_EVERY; this.pendingGate = i0 + 10;
-    }
-    // The road is LN lanes wide; miss[j] flags the lanes missing at step j. Every feature has whole road before and after it.
-    const LN = 8, LW = W0 / LN, H = W0 / 2, TAIL = 40, miss = [], patches = [];
     const span = (a, b) => a + (b - a) * r(), int = (a, b) => a + Math.floor(r() * (b - a + 1));
-    // open road before the feature: usually medium, now and then very long
-    let L = Math.round(lerp(150, 120, d) + 380 * r() ** 2);
+    // road width: mostly narrow, now and then a wide stretch; it changes over the first TAPER steps of a straight
+    const TAPER = 50, w0 = this.w;
+    if (type !== 'start' && type !== 'bend' && (w0 === W0 || r() < 0.65)) this.w = r() < 0.12 ? span(9.5, 11) : span(lerp(6.4, 5.2, d), lerp(8.4, 7, d));
+    // The road is LN lanes across; miss[j] flags the lanes missing at step j. Every feature has whole road before and after it.
+    // KEEP is the fewest lanes that leave a rideable strip.
+    const W = this.w, LN = 8, TAIL = 40, KEEP = clamp(Math.ceil(lerp(15, 12, d) / (W * LS / LN)), 2, 4), miss = [];
+    // open road before the feature: usually short, now and then long
+    let L = Math.round(lerp(120, 90, d) + 280 * r() ** 2);
     const cut = (len, gone) => { const m = Array.from({ length: LN }, (_, q) => gone(q)); for (const e = L + Math.round(len); L < e; L++) miss[L] = m; };
     switch (type) {
       case 'start': L = 650; break;
-      case 'bend': L = Math.round(span(170, 340)); break;
-      case 'clear': L = Math.round(span(240, 520)); break;
+      case 'bend': break; // sized below
+      case 'clear': L = Math.round(span(200, 420)); break;
       case 'edge': { // one side falls away, sometimes stepping wider or narrower part way along
-        const left = r() < 0.5, side = n => q => left ? q < n : q >= LN - n, n = int(2, d < 0.4 ? 4 : 5);
+        const left = r() < 0.5, side = n => q => left ? q < n : q >= LN - n, n = int(3, LN - KEEP);
         cut(span(60, 220), side(n));
-        if (r() < 0.4) cut(span(50, 150), side(clamp(n + (r() < 0.5 ? -1 : 1) * int(1, 2), 1, 5)));
+        if (r() < 0.4) cut(span(50, 150), side(clamp(n + (r() < 0.5 ? -1 : 1) * int(1, 2), 1, LN - KEEP)));
         break;
       }
-      case 'hole': { // a hole inside the road, rarely dead centre
-        const n = int(2, 4), a = int(1, LN - 1 - n); cut(span(50, 190), q => q >= a && q < a + n); break;
+      case 'hole': { // a hole inside the road, rarely dead centre; at least one side is wide enough to ride
+        const n = int(2, 3); let a = int(1, LN - 1 - n); if (Math.max(a, LN - a - n) < KEEP) a = 1;
+        cut(span(50, 190), q => q >= a && q < a + n); break;
       }
       case 'beam': { // only a strip of road is left
-        const n = d < 0.5 || r() < 0.5 ? 4 : 3, a = int(0, LN - n); cut(span(110, 280), q => q < a || q >= a + n); break;
+        const n = KEEP + int(0, 1), a = int(0, LN - n); cut(span(110, 280), q => q < a || q >= a + n); break;
       }
       case 'gap': cut(span(10, lerp(15, 22, d)), () => true); break; // the whole road drops out: carry speed across
-      case 'rough': { // broken-up surface, anywhere across the road
-        const len = Math.round(span(60, 220)), w = span(4, lerp(6.5, 8, d)), u = -H + (W0 - w) * r();
-        patches.push([i0 + L, i0 + L + len, u * LS, (u + w) * LS]); L += len; break;
-      }
     }
-    if (miss.length || patches.length) L += TAIL;
+    if (miss.length) L += TAIL;
     // only a bend changes the road's height on the screen
     const z0 = this.pz; let z1 = z0;
     if (type === 'bend') {
-      const step = 10 + r() * 28, dir = r() < 0.5 ? -1 : 1;
+      const step = span(16, 46), dir = r() < 0.5 ? -1 : 1;
       z1 = z0 + dir * step; if (Math.abs(z1) > ZMAX) z1 = clamp(z0 - dir * step, -ZMAX, ZMAX);
+      // never steeper than the keys can steer at top speed
+      L = Math.round(Math.max(90, Math.abs(z1 - z0) * lerp(5.6, 4.6, d)) * span(1, 1.5));
     }
-    const zf = t => z0 + (z1 - z0) * smooth(0, 1, t), whole = [[-H, H]];
+    const zf = t => z0 + (z1 - z0) * smooth(0, 1, t);
     for (let j = 0; j < L; j++) {
       const z = zf(j / L), th = Math.PI / 2 + Math.atan(zf((j + 1) / L) - z), m = miss[j];
       // split into lanes from one step before a cut to one step after it, so the hole's edges are drawn square
       const split = m || miss[j + 1] || miss[j - 1], warn = !m && miss.slice(j, j + 25).some(q => q);
-      let slots = whole;
+      const wj = lerp(w0, W, smooth(0, TAPER, j)), H = wj / 2, LW = wj / LN;
+      let slots = [[-H, H]];
       if (split) { slots = []; for (let q = 0; q < LN; q++) slots.push(m && m[q] ? null : [-H + q * LW, -H + (q + 1) * LW]); }
       this.push(z, th, this.py, slots, warn ? 2 : 0, !m);
     }
     this.pz = z1;
-    this.patches.push(...patches);
-    for (const p of patches) for (let i = p[0]; i < p[1]; i++) this.RF[i] = p;
-    // guard rails: only along whole, straight road, never beside a cut, a patch or a bend
-    if (type === 'clear' && r() < 0.35 + 0.4 * d) {
+    // guard rails: only along wide, whole, straight road, never beside a cut or a bend
+    if (type === 'clear' && W > 9 && r() < 0.35 + 0.4 * d) {
       const both = r() < 0.2 + 0.2 * d, left = both || r() < 0.5;
-      for (let i = i0 + TAIL; i < i0 + L - TAIL; i++) { if (left) this.RL[i] = 1; if (both || !left) this.RR[i] = 1; }
+      for (let i = i0 + TAPER; i < i0 + L - TAIL; i++) { if (left) this.RL[i] = 1; if (both || !left) this.RR[i] = 1; }
     }
   }
   gy(s) { const i = Math.floor(s), f = s - i; return this.Y[i] + (this.Y[i + 1] - this.Y[i]) * f; }
@@ -370,7 +374,6 @@ class Track {
     const th = this.T[i] + (this.T[i + 1] - this.T[i]) * f;
     return { x: this.X[i] + (this.X[i + 1] - this.X[i]) * f + Math.cos(th) * u, y: this.gy(s), z: this.Z[i] + (this.Z[i + 1] - this.Z[i]) * f + Math.sin(th) * u, th };
   }
-  rough(s, u) { const p = this.RF[Math.round(s)]; return !!p && u >= p[2] && u <= p[3]; }
   slotsAt(s) { return this.S[Math.round(s)] || []; }
   solid(s, u, m = 0.5) { for (const q of this.slotsAt(s)) if (q && u >= q[0] - m && u <= q[1] + m) return true; return false; }
 }
@@ -520,31 +523,6 @@ const roadMat = new THREE.ShaderMaterial({
     c+=vCol2*pulse*(0.15+0.5*lu);
     if(vMark>0.5&&vMark<1.5){ float ch=step(0.5,fract(s*0.4-abs(u)*0.3-uTime*1.5)); c=mix(c,vec3(1.0,0.5,0.03),ch*0.8); }
     if(vMark>1.5){ float hz=step(0.5,fract((s+u)*0.25)); c+=vec3(1.0,0.08,0.15)*0.16*hz; }
-    gl_FragColor=vec4(c,1.0);
-    #include <fog_fragment>
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }`
-});
-const roughMat = new THREE.ShaderMaterial({
-  uniforms: fogU(), fog: true, side: THREE.DoubleSide,
-  vertexShader: `attribute vec4 aEdge; varying vec2 vUv; varying vec4 vEdge;
-  #include <fog_pars_vertex>
-  void main(){ vUv=uv; vEdge=aEdge; vec4 mvPosition=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*mvPosition;
-    #include <fog_vertex>
-  }`,
-  fragmentShader: `varying vec2 vUv; varying vec4 vEdge;
-  #include <fog_pars_fragment>
-  float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-  void main(){
-    // cracked rubble: irregular chunks (nearest of nine jittered points), dark, with embers in some of the cracks
-    vec2 q=vUv/2.6, g=floor(q), f=fract(q), id=g; float d1=9.0, d2=9.0;
-    for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 o=vec2(float(x),float(y)), k=g+o;
-      float d=length(o+vec2(h(k),h(k+17.0))-f); if(d<d1){ d2=d1; d1=d; id=k; } else if(d<d2) d2=d; }
-    float n=h(id+5.0), e=min(min(vEdge.x,vEdge.y),min(vEdge.z,vEdge.w));
-    if(e<2.4*n) discard; // whole chunks drop out along the outline, leaving it ragged
-    float crack=1.0-smoothstep(0.05,0.13,d2-d1);
-    vec3 c=mix(vec3(0.035,0.022,0.024)+vec3(0.10,0.045,0.02)*n,vec3(0.55,0.15,0.015)*(0.35+0.65*h(id+9.0)),crack);
     gl_FragColor=vec4(c,1.0);
     #include <fog_fragment>
     #include <tonemapping_fragment>
@@ -935,8 +913,6 @@ const shardMat = new THREE.MeshBasicMaterial({ color: 0xffe14d }); shardMat.colo
 const obDark = new THREE.MeshBasicMaterial({ color: 0x14000a, transparent: true, opacity: 0.85 });
 const obLine = new THREE.LineBasicMaterial({ color: 0xff2255 }); obLine.color.multiplyScalar(2.5);
 const sliderLine = new THREE.LineBasicMaterial({ color: 0xff2255 });
-const gateMats = PAL.map(p => { const m = new THREE.MeshBasicMaterial({ color: p.b }); m.color.multiplyScalar(2); return m; });
-const scanMats = PAL.map(p => new THREE.MeshBasicMaterial({ color: p.a, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
 const boostTex = (() => {
   const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d');
   x.strokeStyle = '#fff'; x.lineWidth = 9; x.lineJoin = 'miter';
@@ -962,10 +938,10 @@ const chunks = new Map();
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 function buildChunk(c) {
   const T = track, i0 = c * CHUNK, i1 = Math.min(i0 + CHUNK, T.n - 1);
-  const grp = new THREE.Group(), rec = { grp, sliders: [], spin: [], gates: [], geos: [] };
+  const grp = new THREE.Group(), rec = { grp, sliders: [], spin: [], geos: [] };
   const rp = [], ru = [], rm = [], rc = [], rc2 = [], rctr = [], lp = [], lc = [], cp = [], cc = [], cv = [];
   const P = (i, u, dy = 0) => { const th = T.T[i]; return [T.X[i] + Math.cos(th) * u, T.Y[i] + dy, T.Z[i] + Math.sin(th) * u]; };
-  const pal = i => PAL[T.ZN[i] % PAL.length];
+  const pal = palAt;
   const pv = (arr, v) => arr.push(v[0], v[1], v[2]);
   const pc = (arr, k, s = 1) => arr.push(k.r * s, k.g * s, k.b * s);
   const sideRail = (i, ua, j, ub) => {
@@ -1005,11 +981,6 @@ function buildChunk(c) {
       if (!rtt) sideRail(i, a[1], i + 1, b[1]);
     }
   }
-  // rough patches: a broken-up layer just above the road
-  const fp = [], fu = [], fe = [];
-  for (const [a, b, u0, u1] of T.patches) for (let i = Math.max(a, i0); i < Math.min(b, i1); i++) {
-    for (const [s, u] of [[i, u0], [i, u1], [i + 1, u1], [i, u0], [i + 1, u1], [i + 1, u0]]) { pv(fp, P(s, u, 0.12)); fu.push(u, s); fe.push(s - a, b - s, u - u0, u1 - u); }
-  }
   // guard rails: posts and two beams along flagged stretches of the edge
   const gp = [], gcl = [];
   const gquad = (a0, a1, b1, b0, k) => { [a0, a1, b1, a0, b1, b0].forEach(v => pv(gp, v)); for (let n = 0; n < 6; n++) pc(gcl, k, 1.6); };
@@ -1028,7 +999,6 @@ function buildChunk(c) {
   const mk = pos => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rec.geos.push(g); return g; };
   const F = (a, n) => new THREE.Float32BufferAttribute(a, n);
   if (rp.length) { const g = mk(rp); g.setAttribute('uv', F(ru, 2)); g.setAttribute('aMark', F(rm, 1)); g.setAttribute('aCol', F(rc, 3)); g.setAttribute('aCol2', F(rc2, 3)); g.setAttribute('aCtr', F(rctr, 1)); grp.add(new THREE.Mesh(g, roadMat)); }
-  if (fp.length) { const g = mk(fp); g.setAttribute('uv', F(fu, 2)); g.setAttribute('aEdge', F(fe, 4)); grp.add(new THREE.Mesh(g, roughMat)); }
   if (lp.length) { const g = mk(lp); g.setAttribute('color', F(lc, 3)); grp.add(new THREE.Mesh(g, railMat)); }
   if (gp.length) { const g = mk(gp); g.setAttribute('color', F(gcl, 3)); grp.add(new THREE.Mesh(g, railMat)); }
   if (cp.length) { const g = mk(cp); g.setAttribute('aCol', F(cc, 3)); g.setAttribute('aV', F(cv, 1)); const m = new THREE.Mesh(g, curtainMat); m.renderOrder = 2; grp.add(m); }
@@ -1050,17 +1020,6 @@ function buildChunk(c) {
       const m = new THREE.Mesh(boostGeo, boostMat); const p = T.pt(bo.s + bo.len / 2, bo.u); m.position.set(p.x, p.y + 0.05, p.z); m.rotation.y = -p.th; m.scale.x = bo.hw / 1.6; grp.add(m);
     }
   }
-  for (const gt of T.gates) if (gt.s >= i0 && gt.s < i1) {
-    const p = T.pt(gt.s, 0), h = hull(T.slotsAt(gt.s)) || [-6, 6], z = T.ZN[gt.s] % PAL.length;
-    const g = new THREE.Group(), mat = gateMats[z], half = (h[1] - h[0]) / 2 + 1.6, cu = (h[0] + h[1]) / 2;
-    for (const sx of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.7, 9, 0.7), mat); post.position.set(cu + sx * half, 4.5, 0); g.add(post); rec.geos.push(post.geometry); }
-    const kasagi = new THREE.Mesh(new THREE.BoxGeometry(half * 2 + 5, 0.8, 1.0), mat); kasagi.position.set(cu, 9.2, 0); g.add(kasagi);
-    const nuki = new THREE.Mesh(new THREE.BoxGeometry(half * 2 + 1.5, 0.45, 0.6), mat); nuki.position.set(cu, 7.4, 0); g.add(nuki);
-    for (const sx of [-1, 1]) { const tip = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 1.0), mat); tip.position.set(cu + sx * (half + 3.1), 9.55, 0); tip.rotation.z = sx * 0.25; g.add(tip); rec.geos.push(tip.geometry); }
-    const scan = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, 7.4), scanMats[z]); scan.position.set(cu, 3.7, 0); g.add(scan);
-    rec.geos.push(kasagi.geometry, nuki.geometry, scan.geometry);
-    g.position.set(p.x, p.y, p.z); g.rotation.y = -p.th; grp.add(g); rec.gates.push({ gt, g, scan });
-  }
 
   // city
   const rr = mulberry32(seed * 7 + c * 131 + 17);
@@ -1072,7 +1031,7 @@ function buildChunk(c) {
     const sx = mega ? 22 + rr() * 26 : 5 + rr() * 16, sz = mega ? 22 + rr() * 26 : 5 + rr() * 16;
     const ry = T.Y[i];
     const top = sky ? (mega ? ry + 90 + rr() * 150 : ry + (rr() * 1.8 - 0.6) * 70) : ry - 60 - rr() * 90;
-    const pl = PAL[T.ZN[i] % PAL.length];
+    const pl = PAL[palIdx(i)];
     items.push({ x: T.X[i] + rr() * 4, z, sx, sz, h: Math.max(10, top + 220), rot: rr() < 0.3 ? rr() * 0.8 : 0, col: [pl.a, pl.b, pl.c][rr() * 3 | 0], seed: rr() });
   }
   if (items.length) {
@@ -1089,7 +1048,7 @@ function buildChunk(c) {
   }
   if (rr() < 0.4) {
     const p = { x: T.X[i0 + 32], z: -(170 + rr() * 220) };
-    const m = new THREE.Mesh(floatGeos[rr() * floatGeos.length | 0], floatMats[T.ZN[i0] % PAL.length]);
+    const m = new THREE.Mesh(floatGeos[rr() * floatGeos.length | 0], floatMats[palIdx(i0)]);
     const s = 10 + rr() * 26; m.scale.setScalar(s); m.position.set(p.x, T.Y[i0] + 25 + rr() * 60, p.z);
     m.userData.rs = (rr() - 0.5) * 0.6; grp.add(m); rec.spin.push(m);
   }
@@ -1112,12 +1071,13 @@ function clearChunks() { for (const rec of chunks.values()) disposeChunk(rec); c
 
 /* ============================== game state ============================== */
 const rider = { off: 0, z: 0, vz: 0, rel: 0, thr: false, wh: 0, s: 20, u: 0, y: 0, vy: 0, speed: 0, mode: 'ride', grounded: true, air: 0, ft: 0, ct: 0, invul: 0, boost: 0, lean: 0, du: 0 };
-let state = 'title', paused = false, score = 0, startS = 0, zone = 0, gatesPassed = 0, topSpeed = 0, nextGateIdx = 0;
+let state = 'title', paused = false, score = 0, startS = 0, topSpeed = 0;
 let camS = 0, scrollV = 0, countdown = 0, overT = 0, shake = 0, wind = 0, gameT = 0, lastCountShown = -1;
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 const skyTarget = { hor: new THREE.Color(), fog: new THREE.Color() };
 
-const scrollBase = () => Math.min(290, 211 + zone * 6.6);
+// the screen speeds up steadily with distance, reaching its top speed after about two minutes
+const scrollBase = () => Math.min(330, 211 + rider.s * 0.0035);
 function visHalf() { return camLayout().D * Math.tan(FOV * Math.PI / 360) * camera.aspect; }
 function syncU() { const p = track.pt(rider.s, 0); rider.u = (rider.z - p.z) * Math.cos(p.th - Math.PI / 2); }
 function obU(o) { return o.amp ? o.u + o.amp * Math.sin(gameT * o.freq + o.ph) : o.u; }
@@ -1127,7 +1087,7 @@ function newTrack() {
 }
 function resetRider() {
   Object.assign(rider, { off: 0, z: 0, vz: 0, rel: 0, s: 20, u: 0, vy: 0, speed: 0, mode: 'ride', grounded: true, air: 0, ft: 0, ct: 0, invul: 0, boost: 0, lean: 0, du: 0 });
-  rider.z = track.pt(rider.s, 0).z; rider.y = track.gy(rider.s); nextGateIdx = 0; zone = 0; scrollV = 0; camS = rider.s + visHalf() * 0.4;
+  rider.z = track.pt(rider.s, 0).z; rider.y = track.gy(rider.s); scrollV = 0; camS = rider.s + visHalf() * 0.4;
   bike.visible = true; trailMat.uniforms.uOp.value = 1;
   manageChunks(true); placeCameraNow(); updateBike(0); updateTrails(true);
 }
@@ -1162,7 +1122,6 @@ function respawn() {
   camS = j + visHalf() * 0.35; scrollV = scrollBase() * 0.45; rider.rel = 0;
   rider.speed = scrollV; rider.mode = 'ride'; rider.grounded = true; rider.invul = 1.8; rider.air = 0; rider.boost = 0;
   bike.visible = true; updateBike(0); updateTrails(true); placeCameraNow();
-  for (let g = 0; g < T.gates.length; g++) if (T.gates[g].s > rider.s) { nextGateIdx = Math.min(nextGateIdx, g); break; }
 }
 function stepRider(dt, thr, steer) {
   const P = rider, T = track;
@@ -1171,30 +1130,18 @@ function stepRider(dt, thr, steer) {
     const relT = state === 'over' ? 0 : thr ? REL_RUSH : P.invul > 0 ? 0 : REL_EASE;
     P.rel += (relT - P.rel) * Math.min(1, (thr ? 6 : 5) * dt);
     const onRoad = T.solid(P.s, P.u, 0);
-    const rough = onRoad && T.rough(P.s, P.u);
-    P.off += ((onRoad ? rough ? ROUGH_DRAG : 0 : 1) - P.off) * Math.min(1, dt * 12);
+    P.off += ((onRoad ? 0 : 1) - P.off) * Math.min(1, dt * 12);
     P.speed = Math.max(0, scrollV + P.rel - P.off * OFF_DRAG * scrollV);
     P.z = clamp(P.z + steer, -ZMAX - 55, ZMAX + 55); P.du = steer / Math.max(dt, 1e-4);
     P.s += P.speed * dt; syncU();
     P.y = T.gy(P.s); P.vy = 0; P.grounded = true; P.air = 0;
-    if ((!onRoad || rough) && state !== 'over') { for (let n = Math.floor(dt * 70 + Math.random()); n > 0; n--) spawnDust(); if (Math.random() < dt * 4) shake = Math.max(shake, 0.25); }
+    if (!onRoad && state !== 'over') { for (let n = Math.floor(dt * 70 + Math.random()); n > 0; n--) spawnDust(); if (Math.random() < dt * 4) shake = Math.max(shake, 0.25); }
     // guard rails
     if (P.invul <= 0 && state !== 'over') {
       const i = Math.round(P.s);
       for (let k = i - 1; k <= i + 1; k++) {
         const sl = T.S[k]; if (!sl || sl.length !== 1 || !sl[0]) continue;
         if ((T.RL[k] && Math.abs(P.u - (sl[0][0] - RAIL_OUT)) < 1.7) || (T.RR[k] && Math.abs(P.u - (sl[0][1] + RAIL_OUT)) < 1.7)) { crash('rail'); return; }
-      }
-    }
-    // gates
-    const gt = T.gates[nextGateIdx];
-    if (gt && P.s >= gt.s) {
-      nextGateIdx++;
-      if (!gt.passed) {
-        gt.passed = true; gatesPassed += state === 'play' ? 1 : 0; zone++;
-        const bonus = Math.max(7, Math.round(13 - zone * 0.5));
-        if (state === 'play') flash('ZONE ' + (zone + 1), 'faster', '#5dffb0');
-        AudioSys.chord();
       }
     }
     if ((state === 'play' || state === 'title') && P.mode === 'ride') {
@@ -1215,18 +1162,15 @@ function stepRider(dt, thr, steer) {
 /* ---------- attract-mode autopilot ---------- */
 function autopilot(dt) {
   const P = rider, T = track, look = P.s + 9;
-  // aim for the middle of the nearest clear stretch at the next cut or rough patch
+  // aim for the middle of the nearest clear stretch at the next cut
   let tu = 0;
   for (let i = Math.floor(P.s); i < P.s + 80; i++) {
-    const A = T.S[i], rf = T.RF[i], runs = [];
-    if (!A || !rf && A.every(q => q) || !A.some(q => q)) continue;
-    for (let [a, b] of A.filter(q => q)) {
-      if (rf && rf[2] < b && rf[3] > a) { if (rf[2] <= a + 0.1) a = rf[3]; else b = rf[2]; }
-      if (b - a < 6) continue;
-      const m = runs[runs.length - 1]; if (m && a - m[1] < 0.1) m[1] = b; else runs.push([a, b]);
-    }
-    if (!runs.length) continue;
-    tu = runs.map(q => (q[0] + q[1]) / 2).sort((a, b) => Math.abs(a - P.u) - Math.abs(b - P.u))[0];
+    const A = T.S[i], runs = [];
+    if (!A || A.every(q => q) || !A.some(q => q)) continue;
+    // join neighbouring lanes, then skip strips too thin to ride
+    for (const [a, b] of A.filter(q => q)) { const m = runs[runs.length - 1]; if (m && a - m[1] < 0.1) m[1] = b; else runs.push([a, b]); }
+    const wide = runs.filter(([a, b]) => b - a > 6);
+    tu = (wide.length ? wide : runs).map(q => (q[0] + q[1]) / 2).sort((a, b) => Math.abs(a - P.u) - Math.abs(b - P.u))[0];
     break;
   }
   const pl = T.pt(look, 0), tz = pl.z + tu / Math.cos(pl.th - Math.PI / 2);
@@ -1407,7 +1351,7 @@ function startRun() {
   fxT = -1; fxc.hidden = true;
   newTrack(); resetRider();
   state = 'countdown'; countdown = 3.2; lastCountShown = -1;
-  score = 0; gatesPassed = 0; startS = rider.s; topSpeed = 0; gameT = 0; paused = false;
+  score = 0; startS = rider.s; topSpeed = 0; gameT = 0; paused = false;
   $('title').hidden = true; $('howto').hidden = true; $('hs').hidden = true; $('over').hidden = true; $('pause').hidden = true; $('hud').hidden = false; showTouchHint();
   const best = getScores()[0];
   $('bestl').textContent = settings.random ? 'Random track' : 'Weekly best';
@@ -1506,11 +1450,8 @@ const setT = (id, v) => { if (hudCache[id] !== v) { hudCache[id] = v; $(id).text
 const setW = (id, v) => { v = Math.round(v * 100); if (hudCache[id] !== v) { hudCache[id] = v; $(id).style.width = v + '%'; } };
 function updateHUD() {
   setT('time', (state === 'countdown' ? 0 : rider.mode === 'crashed' ? score : distM()).toLocaleString());
-  setT('zone', 'Zone ' + (zone + 1));
   setT('spd', String(Math.round(rider.speed * KMH)));
-  setW('sb', rider.speed / 360); setW('wb', wind);
-  const gt = track.gates[nextGateIdx], prev = nextGateIdx > 0 ? track.gates[nextGateIdx - 1].s : 0;
-  setW('cp', gt ? clamp((rider.s - prev) / (gt.s - prev), 0, 1) : clamp(rider.s / GATE_EVERY, 0, 1));
+  setW('sb', rider.speed / 400); setW('wb', wind);
   const rel = rider.s - camS, half = visHalf(), live = state === 'play' && rider.mode === 'ride';
   const eL = live ? clamp((-rel - (half - 14)) / 19, 0, 1) : 0, eR = live ? clamp((rel - (half - 14)) / 19, 0, 1) : 0;
   if (hudCache.eL !== eL.toFixed(2)) { hudCache.eL = eL.toFixed(2); $('edgeL').style.opacity = hudCache.eL; }
@@ -1561,7 +1502,6 @@ function frame(now) {
   for (const rec of chunks.values()) {
     for (const { o, m } of rec.sliders) { const p = track.pt(o.s, obU(o)); m.position.x = p.x; m.position.z = p.z; }
     for (const m of rec.spin) { if (m.userData.rs != null) { m.rotation.y += m.userData.rs * dt; m.rotation.x += m.userData.rs * 0.5 * dt; } else { m.rotation.y += dt * 2.5; m.position.y = m.userData.y + Math.sin(gameT * 3 + m.userData.ph) * 0.15; } }
-    for (const g of rec.gates) g.scan.material.opacity = g.gt.passed ? 0.03 : 0.08 + 0.05 * Math.sin(gameT * 4);
   }
   sliderLine.color.setRGB(2.5, 0.2 + 0.3 * Math.sin(gameT * 10), 0.5);
   updateBike(dt);
@@ -1572,8 +1512,8 @@ function frame(now) {
   const wTarget = (active || state === 'title') && rider.mode === 'ride' ? (thr ? 1 : 0.25) * Math.min(1, rider.speed / VMAX) : 0;
   wind += (wTarget - wind) * Math.min(1, dt * 3);
   updateCamera(dt);
-  // zone colours
-  const pal = PAL[track.ZN[Math.floor(rider.s)] % PAL.length];
+  // course colours
+  const pal = palAt(rider.s);
   bdU.uHor.value.lerp(pal.sky, dt * 1.2); bdU.uEdge.value.lerp(pal.b, dt * 1.2); bdU.uEdge2.value.lerp(pal.a, dt * 1.2); scene.fog.color.lerp(pal.fog, dt * 1.2); floorU.uCol.value.lerp(pal.b, dt * 1.2);
   trailMat.uniforms.uCol.value.lerp(pal.b, dt * 2);
   AudioSys.target = state === 'title' ? 0.45 : state === 'over' ? 0.2 : 0.35 + 0.65 * Math.min(1, rider.speed / VMAX);
