@@ -76,6 +76,10 @@ The lab is served at https://arcade.reidsoftware.com, and each game at `https://
 
 Pages deploys from the `main` branch, `/ (root)`, so pushing to `main` publishes. The `CNAME` file holds the custom domain, and DNS has a `CNAME` record pointing `arcade` at `z4nzib4r.github.io`. The `.nojekyll` file tells Pages to serve the files as they are, without running Jekyll.
 
+## Shared high scores
+
+GitHub Pages can't store anything, so shared high scores live in a small Cloudflare Worker with a D1 database, in [`server/scores`](server/scores). It is deployed by hand, separately from the site. Volt Rōnin is the only game using it so far.
+
 ## Dependencies
 
 Most games load three.js from a CDN (jsDelivr or cdnjs), pinned to an exact version in each game's `index.html`. Fonts come from Google Fonts. Offline, the games fall back to system fonts but still need the CDN for three.js.
