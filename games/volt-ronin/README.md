@@ -4,14 +4,17 @@ A side-scrolling 3D endless runner. You ride a neon light bike left to right alo
 
 ## How to play
 
-- **Steer:** mouse wheel or trackpad scroll, ↑ ↓ or W S, mouse movement after you click, or drag on the left half of a touch screen. The road swings up and down the screen; follow it.
+- **Steer:** mouse wheel or trackpad scroll, ↑ ↓ or W S, mouse movement after you click, or drag on the left half of a touch screen. The road runs straight, with pieces missing; steer around them.
 - **Throttle:** Space, →, D, the left mouse button, or hold the right half of a touch screen. Hold it to surge forward; let go and you drift back.
 - **Gamepad:** left stick steers, right trigger or A is the throttle.
 - **Keys:** M toggles sound, P (or Esc) pauses.
-- Off the road, the rough ground drags you back. Fall off the front or back of the screen, or hit a guard rail, and the run is over.
+- Red stripes on the road mean a gap is coming. Gaps and the ground off the road drag you back hard; orange broken-up patches slow you less.
+- Fall off the front or back of the screen, or hit a guard rail, and the run is over.
 - Every so often you ride under a gate into the next zone: new colours, and the screen scrolls a little faster.
 
 ## Weekly track
+
+The track is a chain of dead-straight sections: clear road, chunks bitten out of the edges, a missing middle, half-width beams, short full breaks and rough patches. Every few sections a bend moves the road up or down the screen. Sections are built in `Track.seg()`; if you change them, bump the number in `scoreKey()` so old distances don't share a table with the new layout.
 
 The track is generated from a seed tied to the week, so everyone gets the same track until Sunday at midnight, when a new one and a fresh high-score table arrive. The How to play screen can switch to a random practice track (no scores) and has options to invert the wheel, mute the sound and turn off the crash strobe (it is off by default when the system asks for reduced motion).
 
