@@ -327,7 +327,7 @@ function openPairs(list){const P=list.filter(b=>b.owner>=0),G=[SUN,...list.filte
 // Every body, and the asteroid belt, gets a lane of its own, spaced so neighbours can never touch as the orbits drift. The lanes are shuffled
 // and the spare room is shared out unevenly. Players start far apart, and the neutral bodies are strung along the route between them at
 // different offsets, so a shot crosses several wells rather than going around one.
-const SYS_R=35;
+const SYS_R=27,MOON_D=1.3; // system radius (four players get 3 more); moon distance above its planet's surface
 function segT(px,pz,ax,az,bx,bz){const dx=bx-ax,dz=bz-az;return((px-ax)*dx+(pz-az)*dz)/(dx*dx+dz*dz)}
 function layout(n,R){
   const rnd=(a,b)=>a+R()*(b-a),mk=o=>({...o,alive:true,craters:[],seed:R()*1e9|0});
@@ -339,15 +339,15 @@ function layout(n,R){
   // every neutral gets its own colour from its kind's palette; the giant is ringed half the time
   {const pick=k=>NPC_COL[k].slice().sort(()=>R()-.5),gc=pick('giant'),rc=pick('rock'),G=neut.filter(b=>b.kind==='giant'),ring=R()<.5;
     G.forEach((b,i)=>{b.col=gc[i];b.ring=i?!ring:ring});neut.filter(b=>b.kind==='rock').forEach((b,i)=>b.col=rc[i%rc.length])}
-  const lane=b=>b.kind==='belt'?1.3:b.moon?b.r+2.2:b.r;
+  const lane=b=>b.kind==='belt'?1.3:b.moon?b.r+MOON_D+.5:b.r;
   let own=[...P,...neut,{kind:'belt'}].sort(()=>R()-.5),room;const shared=[];
   // too crowded: dead worlds give up their lane and share a ring with another body (same orbit, so they never meet), or a moon goes
-  for(;;){room=SYS_R-lane(own[own.length-1])-6-lane(own[0]);for(let i=1;i<own.length;i++)room-=lane(own[i-1])+lane(own[i])+.5;
+  for(;;){room=SYS_R+(n>3?3:0)-lane(own[own.length-1])-5-lane(own[0]);for(let i=1;i<own.length;i++)room-=lane(own[i-1])+lane(own[i])+.5;
     if(room>=0)break;const rk=own.filter(b=>b.kind==='rock'),mn=own.find(b=>b.moon);
-    if(rk.length&&(!mn||R()<.6)){own=own.filter(b=>b!==rk[0]);shared.push(rk[0])}else if(mn)mn.moon=false;else return null}
-  const w=own.map(()=>R()**2),ws=w.reduce((a,b)=>a+b,R()**2);let o=6;
+    if(rk.length&&(!mn||R()<.9)){own=own.filter(b=>b!==rk[0]);shared.push(rk[0])}else if(mn)mn.moon=false;else return null}
+  const w=own.map(()=>R()**2),ws=w.reduce((a,b)=>a+b,R()**2);let o=5;
   own.forEach((b,i)=>{o+=lane(b)+(i?lane(own[i-1])+.5:0)+room*w[i]/ws;b.orbit=o});
-  const list=[],ok=b=>list.every(o=>Math.hypot(o.x-b.x,o.z-b.z)>o.r+b.r+3.4),base=R()*TAU,far=n===2?30:n===3?20:15;
+  const list=[],ok=b=>list.every(o=>Math.hypot(o.x-b.x,o.z-b.z)>o.r+b.r+2.8),base=R()*TAU,far=n===2?24:n===3?16:13;
   // two players can be on the same side of the sun or across it, but always a long shot apart; three or four spread around it, unevenly
   for(let t=0;;t++){if(t>60)return null;
     P.forEach((b,i)=>{b.ang=n===2?base+i*rnd(.6,Math.PI)*(R()<.5?-1:1):base+i*TAU/n+(R()-.5)*(TAU/n-.8);place(b,list)});
@@ -357,16 +357,23 @@ function layout(n,R){
   const hosts=own.filter(b=>b.kind==='planet'||b.kind==='rock');
   // each neutral aims for its own distance from the nearest line between players (one close in, the rest flanking it on either side),
   // somewhere along the middle of that line and away from the neutrals already placed
-  neut.sort(()=>R()-.5).forEach((b,i)=>{const sh=shared.includes(b),want=i?rnd(2.5,8):rnd(0,2);let best=null,bs=1e9;
+  neut.sort(()=>R()-.5).forEach((b,i)=>{const sh=shared.includes(b),want=i?rnd(2.2,6.5):rnd(0,2);let best=null,bs=1e9;
     for(let t=0;t<120;t++){if(sh)b.orbit=hosts[R()*hosts.length|0].orbit;b.ang=R()*TAU;place(b,list);if(!ok(b))continue;
       let s=1e9;for(const [a,c] of pairs){const u=segT(b.x,b.z,a.x,a.z,c.x,c.z);s=Math.min(s,Math.abs(segD(b.x,b.z,a.x,a.z,c.x,c.z)-want)+Math.max(0,.12-u,u-.88)*40)}
-      for(const o of list)if(o.owner<0)s+=Math.max(0,8-Math.hypot(o.x-b.x,o.z-b.z))*.5;
+      for(const o of list)if(o.owner<0)s+=Math.max(0,6.5-Math.hypot(o.x-b.x,o.z-b.z))*.5;
       list.push(b);s+=openPairs(list).length*4+R();list.pop();if(s<bs){bs=s;best=[b.orbit,b.ang]}}
     if(best){[b.orbit,b.ang]=best;place(b,list);list.push(b)}});
   // thin: how far short the system is of a real field (three bodies for two players, one otherwise) along some line between players
-  const inField=(b,[a,c])=>{const u=segT(b.x,b.z,a.x,a.z,c.x,c.z);return u>.08&&u<.92&&segD(b.x,b.z,a.x,a.z,c.x,c.z)<9};
+  const inField=(b,[a,c])=>{const u=segT(b.x,b.z,a.x,a.z,c.x,c.z);return u>.08&&u<.92&&segD(b.x,b.z,a.x,a.z,c.x,c.z)<7.5};
   const thin=Math.max(0,...pairs.map(pr=>(n===2?3:1)-neut.filter(b=>list.includes(b)&&inField(b,pr)).length));
   return{list,thin,beltR:own.find(b=>b.kind==='belt').orbit}}
+// turn the whole system about the sun so its long side runs along the long side of the screen (upright on a phone), which lets the camera sit closer
+function turnToScreen(list){
+  const w=innerWidth-20,h=Math.max(120,innerHeight-60-(dockH||190))/Math.sin(EL);let best=0,bs=1e9;
+  for(let k=0;k<36;k++){const t=k/36*TAU;let x0=-SUN_R,x1=SUN_R,z0=-SUN_R,z1=SUN_R;
+    for(const b of list){const x=Math.cos(b.ang+t)*b.orbit,z=Math.sin(b.ang+t)*b.orbit;x0=Math.min(x0,x-b.r);x1=Math.max(x1,x+b.r);z0=Math.min(z0,z-b.r);z1=Math.max(z1,z+b.r)}
+    const s=Math.max((x1-x0)/w,(z1-z0)/h);if(s<bs){bs=s;best=t}}
+  for(const b of list){b.ang+=best;place(b,list)}}
 function genWorld(n){
   const R=Math.random;let sys=null,best=1e9;
   for(let k=0;k<400||!sys;k++){const L=layout(n,R);if(!L)continue;const o=openPairs(L.list).length*4+L.thin;if(o<best){best=o;sys=L}if(!o)break}
@@ -374,7 +381,8 @@ function genWorld(n){
   // fallback: drop a dead world into any gap that is still open
   let q=0;for(const [a,c] of openPairs(list)){const mx=(a.x+c.x)/2,mz=(a.z+c.z)/2,b={id:'x'+q++,kind:'rock',r:1.05,gm:7,name:'Dead world',owner:-1,alive:true,craters:[],seed:R()*1e9|0,orbit:Math.max(6.5,Math.hypot(mx,mz)),ang:Math.atan2(mz,mx)};
     place(b,list);if(list.every(o=>Math.hypot(o.x-b.x,o.z-b.z)>o.r+b.r+2))list.push(b)}
-  for(const h of list.filter(b=>b.moon)){const m={id:'m'+h.id,kind:'moon',parent:h.id,owner:-1,name:'Moon',orbit:h.r+1.7,r:.5,gm:1.6,alive:true,craters:[],seed:R()*1e9|0};
+  turnToScreen(list);
+  for(const h of list.filter(b=>b.moon)){const m={id:'m'+h.id,kind:'moon',parent:h.id,owner:-1,name:'Moon',orbit:h.r+MOON_D,r:.5,gm:1.6,alive:true,craters:[],seed:R()*1e9|0};
     for(let t=0;t<20;t++){m.ang=R()*TAU;place(m,list);if(list.every(o=>o===h||Math.hypot(o.x-m.x,o.z-m.z)>o.r+m.r+1.5)&&m.x*m.x+m.z*m.z>16){list.push(m);break}}}
   bodies=list;
   beltR=sys.beltR;rocks=[];
@@ -679,7 +687,7 @@ function kick(x,z,p){let dx=camT.x-x,dz=camT.z-z,l=Math.hypot(dx,dz);if(l<.5){co
 const wob=(t,a,b,c)=>Math.sin(t*a)*.55+Math.sin(t*b+1.7)*.3+Math.sin(t*c+4.1)*.15;const camFollow=new THREE.Vector3(0,1,0);const camT=new THREE.Vector3();
 function resize(){const w=innerWidth,h=innerHeight;R3.setSize(w,h,false);cam.aspect=w/h;
   const dk=$('dock'),dh=dk.hidden?0:dk.offsetHeight+14,top=60;dockH=dh;document.documentElement.style.setProperty('--dh',dh+'px');
-  const avail=Math.max(120,h-top-dh),tv=Math.tan(cam.fov/2*D2R),E=37;
+  const avail=Math.max(120,h-top-dh),tv=Math.tan(cam.fov/2*D2R),E=29;
   baseD=Math.max(E/(tv*cam.aspect),E*Math.sin(EL)/(tv*avail/h))*1.04+E*Math.cos(EL)*.3;
   cam.setViewOffset(w,h,0,(dh-top)/2,w,h);cam.updateProjectionMatrix()}
 addEventListener('resize',resize);const dockRO=new ResizeObserver(()=>resize());dockRO.observe($('dock'));
@@ -693,13 +701,13 @@ function frameTurn(){
   // players' planets with room for their labels, plus the sun and the big neutral bodies that bend shots
   const f=fitView([[0,0,SUN_R+.4,0,0],...bodies.filter(b=>b.alive&&b.kind!=='moon').map(b=>{const l=vis[b.id]&&vis[b.id].lab;return[b.x,b.z,b.kind==='giant'&&b.ring!==false?b.r*2.1:b.r+.4,l?l.offsetHeight+8:0,l?l.offsetWidth/2+4:0]})]);
   camFollow.set(f.x,0,f.z);zoomGoal=f.zoom}
-// before the orbits drift: pull back to the sun so every orbit, all the way round, stays in view while the bodies move along them
-function frameSystem(){
-  let R=SUN_R+.4,lift=0;
-  for(const b of bodies){if(!b.alive)continue;const l=vis[b.id]&&vis[b.id].lab;if(l)lift=Math.max(lift,l.offsetHeight+8);
-    if(b.kind==='moon'){const h=bodies.find(o=>o.id===b.parent);if(h)R=Math.max(R,h.orbit+b.orbit+b.r+.2)}
-    else R=Math.max(R,b.orbit+(b.kind==='giant'&&b.ring!==false?b.r*2.1:b.r+.4))}
-  const f=fitView([[0,0,R,lift,0]]);camFollow.set(f.x,0,f.z);zoomGoal=f.zoom}
+// how far a body on this orbit moves in one drift, in radians
+const driftBy=o=>4.4/o**1.5;
+// while the orbits drift: keep every player's planet in view from where it is now to where it ends up, and pull back only if they don't already fit
+function frameDrift(){
+  const P=[];for(const b of bodies)if(b.alive&&b.owner>=0){const l=vis[b.id]&&vis[b.id].lab;
+    for(const e of [0,.5,1]){const a=b.ang+e*driftBy(b.orbit);P.push([Math.cos(a)*b.orbit,Math.sin(a)*b.orbit,b.r+.4,l?l.offsetHeight+8:0,l?l.offsetWidth/2+4:0])}}
+  const f=fitView(P);camFollow.set(f.x,0,f.z);zoomGoal=Math.max(zoom,f.zoom)}
 // find the centre and the closest zoom that keeps every [x,z,radius,label height px,label half-width px] on screen, clear of the top bar and the dock
 function fitView(P){
   const ox=camT.x,oz=camT.z,oZ=zoom,w=innerWidth,h=innerHeight,L=10,R=w-10,T=$('top').offsetHeight+4,B=h-dockH-6;
@@ -709,7 +717,7 @@ function fitView(P){
     for(const [x,z,r,lift,hw] of P){for(const [px,pz] of [[x-r,z],[x+r,z],[x,z+r]]){const p=proj(px,pz);a=Math.min(a,p.x);b=Math.max(b,p.x);d=Math.max(d,p.y)}
       const p=proj(x,z-r);a=Math.min(a,p.x-hw);b=Math.max(b,p.x+hw);c=Math.min(c,p.y-lift)}return[a,b,c,d]};
   const fits=z=>{const [a,b,c,d]=box(z);return a>=L&&b<=R&&c>=T&&d<=B};
-  for(let it=0;it<3;it++){let lo=.5,hi=1.4;for(let k=0;k<14;k++){const m=(lo+hi)/2;if(fits(m))hi=m;else lo=m}best=hi;
+  for(let it=0;it<3;it++){let lo=.4,hi=1.4;for(let k=0;k<14;k++){const m=(lo+hi)/2;if(fits(m))hi=m;else lo=m}best=hi;
     if(it===2)break;
     // perspective squeezes the far side, so nudge the centre until the framed box sits in the middle of the free area
     const [a,b,c,d]=box(best),s=worldAt((a+b)/2,(c+d)/2),t=worldAt((L+R)/2,(T+B)/2);if(!s||!t)break;cx+=s.x-t.x;cz+=s.z-t.z}
@@ -719,8 +727,8 @@ function proj(x,z){v4.set(x,0,z).project(cam);return{x:(v4.x+1)/2*innerWidth,y:(
 
 /* ---------- aim visuals ---------- */
 let aimLine=null,aimTip=null,guideLine=null,guideX=null,guideKey='';
-// how far along the flight path the guide reaches, in world units: the same at any power (a typical hit flies ~30)
-const G_LEN=12;
+// how far along the flight path the guide reaches, in world units: the same at any power (a typical hit flies ~25)
+const G_LEN=9;
 function syncAim(){
   const P=players[cur];if(!P)return;const me=myPlanet(cur);
   $('ang').value=P.angle;$('pow').value=P.power;$('angV').textContent=P.angle.toFixed(1)+'°';$('powV').textContent=P.power.toFixed(1)+'%';
@@ -810,18 +818,18 @@ function endTurn(){
   let n=cur;do{n=(n+1)%players.length}while(!players[n].alive||players[n].type==='dummy');
   const wrapped=n<=cur;cur=n;
   // in practice every shot is a round; orbits drift every third shot there so you can walk shots in
-  if(wrapped){round++;if(cfg.drift&&(mode!=='practice'||(round-1)%3===0)){state='drift';drift={t:0,pre:0,z0:zoom,a:bodies.map(b=>b.ang),r:rocks.map(r=>r.ang)};frameSystem();updDock();return}}
+  if(wrapped){round++;if(cfg.drift&&(mode!=='practice'||(round-1)%3===0)){state='drift';drift={t:0,pre:0,z0:zoom,a:bodies.map(b=>b.ang),r:rocks.map(r=>r.ang)};frameDrift();updDock();return}}
   startTurn();
 }
 function driftTick(dt){
-  // let the camera settle on the whole system first (or give way if the player grabs it), so the drift itself is easy to follow
+  // let the camera settle on the players first (or give way if the player grabs it), so the drift itself is easy to follow
   if(drift.pre>=0){drift.pre+=dt;
     const settled=camFollow.y!==0||Math.hypot(camT.x-camFollow.x,camT.z-camFollow.z)<.3&&(zoomGoal===null||Math.abs(zoomGoal-zoom)<.015);
     if(drift.pre<.35||!settled&&drift.pre<1.4)return;drift.pre=-1}
   drift.t=Math.min(1,drift.t+dt/1.7);const e=drift.t<.5?2*drift.t*drift.t:1-(-2*drift.t+2)**2/2;
-  bodies.forEach((b,i)=>{if(b.kind!=='moon')b.ang=drift.a[i]+e*4.4/b.orbit**1.5});rocks.forEach((r,i)=>r.ang=drift.r[i]+e*4.4/r.orbit**1.5);
+  bodies.forEach((b,i)=>{if(b.kind!=='moon')b.ang=drift.a[i]+e*driftBy(b.orbit)});rocks.forEach((r,i)=>r.ang=drift.r[i]+e*driftBy(r.orbit));
   placeAll();gridTarget();syncAim();
-  // back to the zoom the player had before the pull-back (on narrow screens frameTurn picks its own)
+  // back to the zoom the player had before any pull-back (on narrow screens frameTurn picks its own)
   if(drift.t>=1){const z0=drift.z0;drift=null;if(!ptrs.size)zoomGoal=z0;startTurn()}
 }
 function showOver(p){
