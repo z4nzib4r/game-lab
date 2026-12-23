@@ -8,7 +8,7 @@ ORIGIN = "https://arcade.reidsoftware.com"
 [[d1_databases]]
 binding = "DB"
 database_name = "arcade-scores"
-database_id = "PASTE-ID-FROM-D1-CREATE"
+database_id = "1ad98f65-c4ef-4036-abdb-7d823e199192"
 
 # score posts allowed per player (IP address)
 [[ratelimits]]
