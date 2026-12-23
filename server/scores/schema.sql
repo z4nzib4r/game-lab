@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS scores (
+  id INTEGER PRIMARY KEY,
+  game TEXT NOT NULL,
+  board TEXT NOT NULL,
+  ini TEXT NOT NULL,
+  score INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS top_scores ON scores (game, board, score DESC, id);

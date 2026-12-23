@@ -274,8 +274,29 @@ const store = {
 const settings = Object.assign({ invert: false, muted: false, random: false, flash: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) }, store.get('voltronin.settings', {}));
 const saveSettings = () => store.set('voltronin.settings', settings);
 // the number after dist goes up when the track generator changes, so distances from different layouts never share a table
-const scoreKey = () => 'voltronin.dist4.w' + weekInfo().week;
-const getScores = () => store.get(scoreKey(), []);
+const board = () => 'dist4.w' + trackWeek, scoreKey = () => 'voltronin.' + board();
+let trackWeek = weekInfo().week; // the week of the track being ridden, so a run that crosses Sunday midnight is saved with its own track
+const localScores = () => store.get(scoreKey(), []);
+const getScores = () => shared || localScores();
+const addTo = (list, me) => [...list, me].sort((a, b) => b.score - a.score).slice(0, 10);
+
+// Everyone's top ten comes from the score server (server/scores). While it is blank or can't be reached, the game uses this browser's own scores.
+const SCORES_URL = ''; // e.g. https://arcade-scores.<your-subdomain>.workers.dev/scores
+let shared = null;
+async function syncScores(post) {
+  if (!SCORES_URL) return;
+  const b = board(); let d = null;
+  try {
+    const res = await fetch(SCORES_URL + (post ? '' : '?game=volt-ronin&board=' + b), {
+      signal: AbortSignal.timeout(8000), ...(post && { method: 'POST', body: JSON.stringify({ game: 'volt-ronin', board: b, ...post }) })
+    });
+    if (res.ok) d = await res.json();
+  } catch (e) { }
+  if (b !== board()) return;
+  shared = d && d.scores;
+  if (d && d.me) entry.savedAt = d.me;
+  renderBoards();
+}
 
 /* ============================== track ============================== */
 class Track {
@@ -1082,7 +1103,8 @@ function visHalf() { return camLayout().D * Math.tan(FOV * Math.PI / 360) * came
 function syncU() { const p = track.pt(rider.s, 0); rider.u = (rider.z - p.z) * Math.cos(p.th - Math.PI / 2); }
 function obU(o) { return o.amp ? o.u + o.amp * Math.sin(gameT * o.freq + o.ph) : o.u; }
 function newTrack() {
-  seed = settings.random ? (Math.random() * 1e9) | 0 : weekInfo().week * 7919 + 14;
+  const week = weekInfo().week; if (week !== trackWeek) { trackWeek = week; shared = null; syncScores(); }
+  seed = settings.random ? (Math.random() * 1e9) | 0 : week * 7919 + 14;
   track = new Track(seed); clearChunks();
 }
 function resetRider() {
@@ -1430,7 +1452,7 @@ function toTitle() {
   settingsTrack(); newTrack(); resetRider(); renderBoards();
 }
 function gameOver() {
-  state = 'over'; overT = 0;
+  state = 'over'; overT = 0; syncScores();
   try { document.exitPointerLock && document.exitPointerLock(); } catch (_) { }
   setTimeout(() => {
     if (state !== 'over') return;
@@ -1468,8 +1490,10 @@ function entryKey(e) {
 function saveEntry() {
   const ini = entry.letters.map(l => AZ[l]).join('');
   store.set('voltronin.initials', ini);
-  const sc = getScores(); const me = { ini, score, t: Date.now() };
-  sc.push(me); sc.sort((a, b) => b.score - a.score); store.set(scoreKey(), sc.slice(0, 10));
+  const me = { ini, score, t: Date.now() };
+  store.set(scoreKey(), addTo(localScores(), me));
+  if (shared) shared = addTo(shared, me);
+  syncScores({ ini, score });
   entry.active = false; entry.savedAt = me.t; overT = 0.4;
   $('entry').hidden = true; $('again').hidden = false; AudioSys.chord(); renderBoards();
 }
@@ -1590,7 +1614,8 @@ function draw() { if (useBloom) composer.render(); else renderer.render(scene, c
 function start(data) {
   if (data && data.settings) Object.assign(settings, data.settings);
   resize(); settingsTrack(); newTrack(); resetRider(); renderBoards();
-  setInterval(() => { if (state === 'title') renderBoards(); }, 30000);
+  syncScores();
+  setInterval(() => { if (state !== 'title') return; if (weekInfo().week !== trackWeek) { settingsTrack(); newTrack(); resetRider(); } renderBoards(); }, 30000);
   $('load').hidden = true;
   window.__vr = { cam: () => ({ camS, scrollV, half: visHalf() }), dist: distM, rider, track: () => track, state: () => state, startRun, setState: s => state = s, scene, camera, keys, input };
   requestAnimationFrame(t => { last = t; frame(t); });
