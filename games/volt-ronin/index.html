@@ -281,7 +281,7 @@ const getScores = () => shared || localScores();
 const addTo = (list, me) => [...list, me].sort((a, b) => b.score - a.score).slice(0, 10);
 
 // Everyone's top ten comes from the score server (server/scores). While it is blank or can't be reached, the game uses this browser's own scores.
-const SCORES_URL = ''; // e.g. https://arcade-scores.<your-subdomain>.workers.dev/scores
+const SCORES_URL = 'https://arcade-scores.jacob-23d.workers.dev/scores';
 let shared = null;
 async function syncScores(post) {
   if (!SCORES_URL) return;
