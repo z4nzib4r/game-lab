@@ -160,6 +160,7 @@ a.back:hover{opacity:1;text-shadow:0 0 10px var(--cy)}
         <li>The screen scrolls on its own. Hold the throttle to surge forward, let go to drift back.</li>
         <li>Spin the wheel to steer around missing road. Red stripes mean a gap is coming, but not by much: learn the course to get far.</li>
         <li>Gaps and the ground off the road drag you back hard.</li>
+        <li>Long gaps need a run-up: reach them at full throttle, well over on the right of the screen.</li>
         <li>Fall off the front or back of the screen, or hit a guard rail, and the run is over.</li>
         <li>Your score is how far you get. New track and fresh scores every Sunday at midnight.</li>
         <li>Crashes set off a fast colour strobe. Turn Flashing off below if flashing lights bother you.</li>
@@ -229,7 +230,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 {
 /* ============================== constants ============================== */
 const W0 = 12, CHUNK = 64, VIEW_AHEAD = 380, VIEW_BEHIND = 340;
-const G = 70, VMAX = 140, LS = 5.1, ZMAX = 30, GROUND_FAR = -62, GROUND_D = 170, OFF_DRAG = 0.75, RAIL_OUT = 0.8;
+const G = 70, VMAX = 140, LS = 5.1, ZMAX = 30, GROUND_FAR = -62, GROUND_D = 170, OFF_DRAG = 0.75, OFF_LAG = 12, RAIL_OUT = 0.8;
 const REL_RUSH = 70, REL_BOOST = 80, REL_EASE = -55, STEER_K = 130;
 const KMH = 2.6;
 const PITCH = 28 * Math.PI / 180, FOV = 18;
@@ -274,7 +275,7 @@ const store = {
 const settings = Object.assign({ invert: false, muted: false, random: false, flash: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) }, store.get('voltronin.settings', {}));
 const saveSettings = () => store.set('voltronin.settings', settings);
 // the number after dist goes up when the track generator changes, so distances from different layouts never share a table
-const board = () => 'dist4.w' + trackWeek, scoreKey = () => 'voltronin.' + board();
+const board = () => 'dist5.w' + trackWeek, scoreKey = () => 'voltronin.' + board();
 let trackWeek = weekInfo().week; // the week of the track being ridden, so a run that crosses Sunday midnight is saved with its own track
 const localScores = () => store.get(scoreKey(), []);
 const getScores = () => shared || localScores();
@@ -299,6 +300,10 @@ async function syncScores(post) {
 }
 
 /* ============================== track ============================== */
+// the screen speeds up steadily with distance, reaching its top speed after about two minutes
+const scrollAt = s => Math.min(330, 211 + s * 0.0035);
+// how far back across the screen a long gap drags a bike at full throttle, shortest to longest. The narrowest screen is about 106 wide.
+const VOID_BACK = [82, 95];
 class Track {
   constructor(seed) {
     this.r = mulberry32(seed * 9301 + 49297);
@@ -323,7 +328,7 @@ class Track {
   pick(d) {
     if (this.k < 2) return 'clear';
     if (this.sinceBend >= 3 || (this.sinceBend >= 1 && this.r() < 0.45)) return 'bend';
-    const w = { clear: 0.5 - 0.3 * d, edge: 2, hole: 1.1, beam: 0.5 + 0.6 * d, gap: this.k < 5 ? 0 : 0.6 };
+    const w = { clear: 0.5 - 0.3 * d, edge: 2, hole: 1.1, beam: 0.5 + 0.6 * d, gap: this.k < 5 ? 0 : 0.6, void: this.k < 7 ? 0 : 0.5 };
     if (w[this.lastStraight]) w[this.lastStraight] *= 0.5; // a repeat is allowed, just less likely
     let sum = 0; for (const k in w) sum += w[k];
     let x = this.r() * sum;
@@ -338,11 +343,12 @@ class Track {
     // road width: mostly narrow, now and then a wide stretch; it changes over the first TAPER steps of a straight
     const TAPER = 50, w0 = this.w;
     if (type !== 'start' && type !== 'bend' && (w0 === W0 || r() < 0.65)) this.w = r() < 0.12 ? span(9.5, 11) : span(lerp(6.4, 5.2, d), lerp(8.4, 7, d));
+    if (type === 'hole') this.w = span(11, 12.5); // the road widens before it splits, so each half is wide enough to ride
     // The road is LN lanes across; miss[j] flags the lanes missing at step j. Every feature has whole road before and after it.
     // KEEP is the fewest lanes that leave a rideable strip.
-    const W = this.w, LN = 8, TAIL = 40, KEEP = clamp(Math.ceil(lerp(15, 12, d) / (W * LS / LN)), 2, 4), miss = [];
+    const W = this.w, LN = 8, KEEP = clamp(Math.ceil(lerp(15, 12, d) / (W * LS / LN)), 2, 4), miss = [];
     // open road before the feature: usually short, now and then long
-    let L = Math.round(lerp(120, 90, d) + 280 * r() ** 2);
+    let L = Math.round(lerp(120, 90, d) + 280 * r() ** 2), TAIL = 40, WARN = 25;
     const cut = (len, gone) => { const m = Array.from({ length: LN }, (_, q) => gone(q)); for (const e = L + Math.round(len); L < e; L++) miss[L] = m; };
     switch (type) {
       case 'start': L = 650; break;
@@ -354,14 +360,21 @@ class Track {
         if (r() < 0.4) cut(span(50, 150), side(clamp(n + (r() < 0.5 ? -1 : 1) * int(1, 2), 1, LN - KEEP)));
         break;
       }
-      case 'hole': { // a hole inside the road, rarely dead centre; at least one side is wide enough to ride
-        const n = int(2, 3); let a = int(1, LN - 1 - n); if (Math.max(a, LN - a - n) < KEEP) a = 1;
-        cut(span(50, 190), q => q >= a && q < a + n); break;
-      }
+      case 'hole': // the middle half of the road is missing, leaving a quarter on each side
+        cut(span(50, 190), q => q >= LN / 4 && q < LN * 3 / 4); break;
       case 'beam': { // only a strip of road is left
         const n = KEEP + int(0, 1), a = int(0, LN - n); cut(span(110, 280), q => q < a || q >= a + n); break;
       }
       case 'gap': cut(span(10, lerp(15, 22, d)), () => true); break; // the whole road drops out: carry speed across
+      case 'void': { // a long stretch with no road at all. It drags the bike most of the way back across the screen, so the only
+        // way over is to reach it at full throttle from the right-hand side. Its length is set by how far back it drags, which
+        // depends on how fast the screen is scrolling this far into the course.
+        const v = scrollAt(i0), t = span(VOID_BACK[0], VOID_BACK[1]) / (OFF_DRAG * v - REL_RUSH); // seconds spent over the gap
+        L = Math.round(v * span(1.6, 2.2)); // a long run-up to get into position, the last of it striped red
+        cut(((1 - OFF_DRAG) * v + REL_RUSH) * t + OFF_DRAG * v * (1 - Math.exp(-OFF_LAG * t)) / OFF_LAG, () => true);
+        TAIL = Math.round(v); WARN = Math.round(v * 0.8); // and room to climb back from the left edge afterwards
+        break;
+      }
     }
     if (miss.length) L += TAIL;
     // only a bend changes the road's height on the screen
@@ -376,7 +389,7 @@ class Track {
     for (let j = 0; j < L; j++) {
       const z = zf(j / L), th = Math.PI / 2 + Math.atan(zf((j + 1) / L) - z), m = miss[j];
       // split into lanes from one step before a cut to one step after it, so the hole's edges are drawn square
-      const split = m || miss[j + 1] || miss[j - 1], warn = !m && miss.slice(j, j + 25).some(q => q);
+      const split = m || miss[j + 1] || miss[j - 1], warn = !m && miss.slice(j, j + WARN).some(q => q);
       const wj = lerp(w0, W, smooth(0, TAPER, j)), H = wj / 2, LW = wj / LN;
       let slots = [[-H, H]];
       if (split) { slots = []; for (let q = 0; q < LN; q++) slots.push(m && m[q] ? null : [-H + q * LW, -H + (q + 1) * LW]); }
@@ -1097,8 +1110,7 @@ let camS = 0, scrollV = 0, countdown = 0, overT = 0, shake = 0, wind = 0, gameT 
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 const skyTarget = { hor: new THREE.Color(), fog: new THREE.Color() };
 
-// the screen speeds up steadily with distance, reaching its top speed after about two minutes
-const scrollBase = () => Math.min(330, 211 + rider.s * 0.0035);
+const scrollBase = () => scrollAt(rider.s);
 function visHalf() { return camLayout().D * Math.tan(FOV * Math.PI / 360) * camera.aspect; }
 function syncU() { const p = track.pt(rider.s, 0); rider.u = (rider.z - p.z) * Math.cos(p.th - Math.PI / 2); }
 function obU(o) { return o.amp ? o.u + o.amp * Math.sin(gameT * o.freq + o.ph) : o.u; }
@@ -1152,7 +1164,7 @@ function stepRider(dt, thr, steer) {
     const relT = state === 'over' ? 0 : thr ? REL_RUSH : P.invul > 0 ? 0 : REL_EASE;
     P.rel += (relT - P.rel) * Math.min(1, (thr ? 6 : 5) * dt);
     const onRoad = T.solid(P.s, P.u, 0);
-    P.off += ((onRoad ? 0 : 1) - P.off) * Math.min(1, dt * 12);
+    P.off += ((onRoad ? 0 : 1) - P.off) * Math.min(1, dt * OFF_LAG);
     P.speed = Math.max(0, scrollV + P.rel - P.off * OFF_DRAG * scrollV);
     P.z = clamp(P.z + steer, -ZMAX - 55, ZMAX + 55); P.du = steer / Math.max(dt, 1e-4);
     P.s += P.speed * dt; syncU();
