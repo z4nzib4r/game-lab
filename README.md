@@ -54,6 +54,24 @@ While a game is open the arcade floor stops drawing, since the game's frame shar
 
 Adding `?touchlog` to the arcade's address shows a small log in the corner of what the guard saw: cancelled touches, repaired ones, lost focus, page zoom, a lost WebGL context.
 
+## Portal builds
+
+`node tools/portal/build.js` packages games for [CrazyGames](https://developer.crazygames.com/). Each game in the script's `GAMES` list comes out as a self-contained folder in `dist/portal/crazygames/<folder>/`, with a zip beside it; the folder (or zip) is what gets uploaded. Name games on the command line to build only those. `dist/` is not committed.
+
+A portal build is the arcade page with a few changes: it loads the CrazyGames SDK, drops analytics, favicons, link-preview tags and every link back to the arcade, and ships three.js and the web fonts inside the folder instead of loading them from CDNs. The script stops if anything but the SDK still points outside the folder.
+
+Games talk to the portal through `portal.js` at the root, loaded right after `touch-guard.js`. On the arcade every call does nothing, so the same game code runs in both places:
+
+- `Portal.start()` and `Portal.stop()` mark when play begins and breaks off (a run starts, a menu opens, the game ends);
+- `Portal.afterAd(fn)` asks for an ad at a natural break and then runs `fn`: on the arcade it runs `fn` straight away;
+- `Portal.onQuiet(fn)` and `Portal.quiet` say when the game must be silent, because the portal's mute is on or an ad is showing; apply it on top of the game's own sound setting;
+- `Portal.happy()` marks a rare big moment, such as a new best;
+- `Portal.on` is true in a portal build, and anything marked `data-arcade` is hidden there.
+
+To try a build, serve `dist/portal/crazygames` on localhost and open `/<folder>/`. On localhost the SDK runs in a test mode that logs each call to the console and shows a placeholder for ads; add `?muteAudio=true` to test the portal's mute.
+
+To prepare another game: load `portal.js`, add those calls, and add its folder to `GAMES`.
+
 ## Favicon and tab titles
 
 `favicon.svg` at the root is the arcade's icon (a neon joystick), with `favicon.ico` and the 180×180 `apple-touch-icon.png` rendered from it for browsers and home screens that don't take SVG. Every page links all three right after its `<title>`; the `play/` pages get them from `tools/share-pages/build.js`. When you add a game, copy those three `<link>` tags from another game's `index.html`.

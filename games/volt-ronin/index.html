@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <script src="../../analytics.js"></script>
 <script src="../../touch-guard.js"></script>
+<script src="../../portal.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Volt Rōnin</title>
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
@@ -390,7 +391,7 @@ const AudioSys = {
     if (this.ctx) { this.ctx.resume?.().catch(() => { }); return; }
     try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     const c = this.ctx;
-    this.master = c.createGain(); this.master.gain.value = settings.muted ? 0 : 0.7;
+    this.master = c.createGain(); this.master.gain.value = settings.muted || Portal.quiet ? 0 : 0.7;
     const comp = c.createDynamicsCompressor(); this.master.connect(comp); comp.connect(c.destination);
     this.music = c.createGain(); this.music.gain.value = 0.42; this.music.connect(this.master);
     this.sfx = c.createGain(); this.sfx.gain.value = 0.85; this.sfx.connect(this.master);
@@ -1404,14 +1405,14 @@ function onThrottlePress() {
   AudioSys.init();
   const now = performance.now();
   if (state === 'title') { if (!$('howto').hidden || !$('hs').hidden) return; startRun(); }
-  else if (state === 'over' && !entry.active && overT > 1.0 && now - lastThrPress > 300) startRun();
+  else if (state === 'over' && !entry.active && overT > 1.0 && now - lastThrPress > 300) Portal.afterAd(startRun);
   lastThrPress = now;
 }
 function startRun() {
   AudioSys.init();
   fxT = -1; fxc.hidden = true;
   newTrack(); resetRider();
-  state = 'countdown'; countdown = 3.2; lastCountShown = -1;
+  state = 'countdown'; countdown = 3.2; lastCountShown = -1; Portal.start();
   score = 0; startS = rider.s; topSpeed = 0; gameT = 0; paused = false;
   $('title').hidden = true; $('howto').hidden = true; $('hs').hidden = true; $('over').hidden = true; $('pause').hidden = true; $('hud').hidden = false; showTouchHint();
   const best = getScores()[0];
@@ -1419,18 +1420,18 @@ function startRun() {
   $('best').textContent = settings.random ? '—' : (best ? (+best.score).toLocaleString() + ' m' : '0 m');
 }
 function setPaused(p) {
-  paused = p; $('pause').hidden = !p;
+  paused = p; $('pause').hidden = !p; if (p) Portal.stop(); else if (state === 'play' || state === 'countdown') Portal.start();
   if (p) { try { document.exitPointerLock && document.exitPointerLock(); } catch (_) { } AudioSys.ctx && AudioSys.ctx.suspend().catch(() => { }); }
   else AudioSys.ctx && AudioSys.ctx.resume().catch(() => { });
 }
 function toTitle() {
-  state = 'title'; paused = false;
+  state = 'title'; paused = false; Portal.stop();
   $('over').hidden = true; $('pause').hidden = true; $('hud').hidden = true; $('title').hidden = false; $('touchhint').hidden = true;
   try { document.exitPointerLock && document.exitPointerLock(); } catch (_) { }
   settingsTrack(); newTrack(); resetRider(); renderBoards();
 }
 function gameOver() {
-  state = 'over'; overT = 0;
+  state = 'over'; overT = 0; Portal.stop();
   try { document.exitPointerLock && document.exitPointerLock(); } catch (_) { }
   setTimeout(() => {
     if (state !== 'over') return;
@@ -1469,7 +1470,7 @@ function saveEntry() {
   const ini = entry.letters.map(l => AZ[l]).join('');
   store.set('voltronin.initials', ini);
   const sc = getScores(); const me = { ini, score, t: Date.now() };
-  sc.push(me); sc.sort((a, b) => b.score - a.score); store.set(scoreKey(), sc.slice(0, 10));
+  sc.push(me); sc.sort((a, b) => b.score - a.score); if (sc[0] === me) Portal.happy(); store.set(scoreKey(), sc.slice(0, 10));
   entry.active = false; entry.savedAt = me.t; overT = 0.4;
   $('entry').hidden = true; $('again').hidden = false; AudioSys.chord(); renderBoards();
 }
@@ -1490,7 +1491,8 @@ function settingsTrack() {
   $('bSnd').textContent = settings.muted ? 'Sound: off' : 'Sound: on';
   $('bFlash').textContent = settings.flash ? 'Flashing: on' : 'Flashing: off';
 }
-function toggleMute() { settings.muted = !settings.muted; saveSettings(); AudioSys.setMute(settings.muted); settingsTrack(); }
+function toggleMute() { settings.muted = !settings.muted; saveSettings(); AudioSys.setMute(settings.muted || Portal.quiet); settingsTrack(); }
+Portal.onQuiet(q => AudioSys.setMute(settings.muted || q));
 $('bStart').onclick = () => startRun();
 $('bHow').onclick = () => { $('title').hidden = true; $('howto').hidden = false; renderBoards(); $('bBack').focus(); };
 $('bBack').onclick = () => { $('howto').hidden = true; $('title').hidden = false; $('bHow').focus(); };
@@ -1500,7 +1502,7 @@ $('bTrack').onclick = () => { settings.random = !settings.random; saveSettings()
 $('bInv').onclick = () => { settings.invert = !settings.invert; saveSettings(); settingsTrack(); };
 $('bSnd').onclick = () => { AudioSys.init(); toggleMute(); };
 $('bFlash').onclick = () => { settings.flash = !settings.flash; saveSettings(); settingsTrack(); };
-$('bAgain').onclick = () => startRun();
+$('bAgain').onclick = () => Portal.afterAd(startRun);
 $('bMenu').onclick = () => toTitle();
 $('bResume').onclick = () => setPaused(false);
 $('bQuit').onclick = () => { setPaused(false); toTitle(); };

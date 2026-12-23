@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <script src="../../analytics.js"></script>
 <script src="../../touch-guard.js"></script>
+<script src="../../portal.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Dead Miles</title>
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
@@ -713,13 +714,13 @@ const saved=()=>{const d=store.get(SAVE);return d&&d.screen==='trip'&&Array.isAr
 function resetStops(){STOPS.forEach(st=>STOPK.forEach(k=>delete st[k]))}
 function resume(d,msg){killPack();clearProps();clearDeaths();resetStops();S=Object.assign(fresh(),d);
  S0.uid=Math.max(S.uid||0,...S.fam.map(p=>p.id+1));S.uid=S0.uid;(d.stops||[]).forEach((o,i)=>{if(STOPS[i])Object.assign(STOPS[i],o)});
- S.screen='trip';if(S.camp&&S.camp.done)S.camp=0;curB=biome();hk='';buildParty();menu(S.camp?'':msg)}
+ S.screen='trip';Portal.start();if(S.camp&&S.camp.done)S.camp=0;curB=biome();hk='';buildParty();menu(S.camp?'':msg)}
 function exitArcade(){
  // a real link click, so the arcade (which watches for clicks on links back to "/") can close the game layer;
  // played on its own, the click just navigates to the arcade
  const a=document.createElement('a');a.href='../../';a.hidden=true;document.body.append(a);a.click();a.remove();
  setTimeout(()=>{try{location.href='../../'}catch(e){}},500)}
-const exitBtn=()=>({t:'Exit to arcade',s:S.screen==='trip'?'Your run is saved':'',i:'exit',k:'x',fn:S.screen==='trip'?confirmExit:exitArcade});
+const exitBtn=()=>!Portal.on&&{t:'Exit to arcade',s:S.screen==='trip'?'Your run is saved':'',i:'exit',k:'x',fn:S.screen==='trip'?confirmExit:exitArcade};
 function confirmExit(){S.mode='menu';ui(`<div class="art">${art('gate')}<h2>Leave for the arcade?</h2></div><p>Your run is saved at mile ${Math.round(S.mi).toLocaleString()}, ${dateStr()}. Come back to Dead Miles and pick it up from the title screen.</p>`,[
  {t:'Exit to arcade',s:'Save and leave',k:'y',i:'exit',fn:()=>{checkpoint();exitArcade()}},{t:'Back',fn:()=>menu()}])}
 function confirmReset(back){S.mode=S.screen==='trip'?'menu':'title';ui(`<div class="art">${art('skull')}<h2>Reset this run?</h2></div><p>This throws away the saved run${S.screen==='trip'?` at mile ${Math.round(S.mi).toLocaleString()}`:''} and starts over from Boston. It can't be undone.</p>`,[
@@ -733,7 +734,7 @@ function scoreBox(won){const sc0=scoreOf(won),best=store.get(BESTK),nb=!best||sc
  return`${sc0.rows.map(r=>`<div class="row"><span class="grow">${r[0]}</span><b>${r[1].toLocaleString()}</b></div>`).join('')}<div class="row"><span class="grow">${BG[S.bg].n} multiplier</span><b>×${sc0.mult}</b></div><div class="row tot"><span class="grow">Score</span><b>${sc0.score.toLocaleString()}</b></div><div class="row"><span class="grow">Personal best</span><b class="${nb?'':'sm'}" style="${nb?'color:var(--tox)':''}">${nb?'New best!':best.score.toLocaleString()}</b></div>`}
 
 /* ================= screens ================= */
-function titleScreen(){S.mode='title';const sv=saved();
+function titleScreen(){S.mode='title';Portal.stop();const sv=saved();
  ui(`<div class="logo">Dead<em>Miles</em></div><div class="tag">3,150 miles to the last safe zone</div><div class="fams">${(sv?sv.fam.filter(p=>!p.out):S.fam).map(portrait).join('')}</div>${sv?`<div class="tick">Your run is saved: <b>${dateStr(sv.t)}</b>, mile ${Math.round(sv.mi).toLocaleString()} of ${TOTAL.toLocaleString()}. The last ship leaves at noon on Day 14.</div>`:`<p>Boston is gone. A looping radio broadcast says the <b>Coronado Safe Zone</b> in San Diego is taking survivors until the evacuation ships leave at <b>noon on Day 14</b>.</p><p>You have a plated-up station wagon, a dog, room for three more, and not nearly enough of anything. Lose the car and you'll be on bikes, or on foot.</p><p class="sm">Fuel, food and bullets are scarce. Bites are a death sentence. People will die.</p>`}${(()=>{const b=store.get(BESTK);return b?`<p class="sm">Personal best: <b>${b.score.toLocaleString()}</b>${b.won?' · made it to Coronado':` · mile ${b.mi.toLocaleString()}`}</p>`:''})()}`,
   sv?[{t:'Continue the run',s:`${dateStr(sv.t)}, ${timeStr(sv.t)} · mile ${Math.round(sv.mi).toLocaleString()} · ${sv.fam.filter(p=>!p.out).length} alive`,k:'y',i:'car',fn:()=>resume(sv,'Back on the road where you left it.')},{t:'Start a new run',s:'Throws away the saved run',i:'grave',fn:()=>confirmReset(titleScreen)},sndItem(titleScreen),exitBtn()]
    :[{t:'Get in the car',k:'y',i:'car',fn:bgPick},sndItem(titleScreen),exitBtn()])}
@@ -746,7 +747,7 @@ function partyPick(){S.mode='setup';const sel=S.pick,full=sel.length>=3;
 function names(){S.mode='setup';ui(`<div class="art">${art('car')}<h2>Who's in the car?</h2></div><p class="sm">Rename anyone you like.</p>${S.fam.map((p,i)=>`<div class="nmr"><div class="pf">${portrait(p)}</div><label for="n${i}">${ROLEN[p.role]}${i===0&&BG[S.bg].role?' · '+ROLEN[BG[S.bg].role]:''} · <span style="font-weight:500">${ROLED[p.role]}</span><input type="text" id="n${i}" maxlength="10" value="${esc(p.n)}" autocomplete="off"></label></div>`).join('')}`,
  [{t:'Hit the black market',k:'y',i:'trade',fn:()=>{saveNames();shop('Boston harbor black market',1,{fuel:4,food:8,ammo:5,meds:3,parts:4},depart,1)}},{t:'Back',fn:()=>{saveNames();partyPick()}}])}
 function saveNames(){S.fam.forEach((p,i)=>{const e=$('n'+i),v=e&&e.value.trim();if(v)p.n=v.slice(0,10)})}
-function depart(){S.screen='trip';log(`${dateStr()}, 7:00 AM. Boston burns in the mirror. ${TOTAL.toLocaleString()} miles to Coronado.`);go();toast(S.log[0]);
+function depart(){S.screen='trip';Portal.start();log(`${dateStr()}, 7:00 AM. Boston burns in the mirror. ${TOTAL.toLocaleString()} miles to Coronado.`);go();toast(S.log[0]);
  toast(`Tap the <b>pace</b> sign to change speed on the move. <b>Creep</b> stretches the fuel, <b>Floor it</b> buys days.`);paceEl.classList.add('hint')}
 function shop(title,mult,stock,back,start){
  const cart={};ITEMS.forEach(i=>cart[i.k]=0);
@@ -908,10 +909,10 @@ function snap(p){p.st++;
  const f=Math.round(S.food*.25),a=Math.round(S.ammo*.25);S.food-=f;S.ammo-=a;gone(p,'Walked off','Walked off into the dark','people');all(q=>dM(q,-12));
  ev(`${esc(p.n)} is gone`,`<p>Sometime in the night ${N(p)} walked off with a bag of food and a box of shells. ${f} rations and ${a} rounds. Nobody blames them, exactly.</p>${famBox()}`,[{t:'Keep going',k:'y',i:V().ic,fn:go}],'people')}
 function epitaph(){const d=S.fam.filter(p=>p.out);return d.length?`<div class="epi"><b>Left on the road</b>${d.map(p=>`${esc(p.n)} · ${esc(lc1(p.why))}`).join('<br>')}</div>`:''}
-function over(title,text){S.screen='end';S.mode='over';sfx('over');store.del(SAVE);
- ui(`<div class="art">${art('skull')}<h2 style="font-size:28px">${title}</h2></div><p>${text}</p>${epitaph()}<p class="sm">Made it ${Math.round(S.mi).toLocaleString()} of ${TOTAL.toLocaleString()} miles. ${dateStr()}, ${timeStr()}.</p>${scoreBox(0)}`,[{t:'Try again',k:'y',i:'car',fn:restart},exitBtn()])}
-function win(){S.screen='end';S.mode='win';sfx('win');spawnProp('safezone');store.del(SAVE);const A=alive();
- ui(`<div class="art">${art('gate')}<h2 style="font-size:28px">The gates open</h2></div><p>${dateStr()}, ${timeStr()}. You arrive ${{car:'in '+CS(),bike:'on bicycles',foot:'on foot, barely standing'}[S.veh]}. Floodlights, rifles, a long look at every arm and neck. Then the gates of the Coronado Safe Zone grind open.</p><p>${A.length===S.fam.length?'Somehow, everyone made it.':`${A.map(N).join(', ')} walk through. The rest are somewhere back on the road.`}</p>${famBox()}${epitaph()}${scoreBox(1)}`,[{t:'Go back out there',k:'y',i:'car',fn:restart},exitBtn()])}
+function over(title,text){S.screen='end';S.mode='over';Portal.stop();sfx('over');store.del(SAVE);
+ ui(`<div class="art">${art('skull')}<h2 style="font-size:28px">${title}</h2></div><p>${text}</p>${epitaph()}<p class="sm">Made it ${Math.round(S.mi).toLocaleString()} of ${TOTAL.toLocaleString()} miles. ${dateStr()}, ${timeStr()}.</p>${scoreBox(0)}`,[{t:'Try again',k:'y',i:'car',fn:()=>Portal.afterAd(restart)},exitBtn()])}
+function win(){S.screen='end';S.mode='win';Portal.stop();Portal.happy();sfx('win');spawnProp('safezone');store.del(SAVE);const A=alive();
+ ui(`<div class="art">${art('gate')}<h2 style="font-size:28px">The gates open</h2></div><p>${dateStr()}, ${timeStr()}. You arrive ${{car:'in '+CS(),bike:'on bicycles',foot:'on foot, barely standing'}[S.veh]}. Floodlights, rifles, a long look at every arm and neck. Then the gates of the Coronado Safe Zone grind open.</p><p>${A.length===S.fam.length?'Somehow, everyone made it.':`${A.map(N).join(', ')} walk through. The rest are somewhere back on the road.`}</p>${famBox()}${epitaph()}${scoreBox(1)}`,[{t:'Go back out there',k:'y',i:'car',fn:()=>Portal.afterAd(restart)},exitBtn()])}
 function restart(){killPack();resetStops();clearDeaths();clearToast();S=fresh();clearProps();titleScreen();buildParty()}
 
 /* ================= stops ================= */
@@ -1887,7 +1888,10 @@ function sndInit(){if(A_.ac){if(A_.ac.state==='suspended'&&!document.hidden)A_.a
  A_.next=ac.currentTime+.2;sndLevels(1)}
 // bus levels from the sound setting
 function sndLevels(now){const ac=A_.ac;if(!ac)return;const t=ac.currentTime,r=now?.01:.4;
- A_.sfx.gain.setTargetAtTime(sndMode>0?1:0,t,r);A_.amb.gain.setTargetAtTime(sndMode>0?1:0,t,r)}
+ A_.sfx.gain.setTargetAtTime(sndOn()>0?1:0,t,r);A_.amb.gain.setTargetAtTime(sndOn()>0?1:0,t,r)}
+// the sound setting in force: a portal can mute the game (its own setting, or while an ad plays)
+function sndOn(){return Portal.quiet?0:sndMode}
+Portal.onQuiet(()=>sndLevels());
 function setSnd(m){sndMode=(m+3)%3;try{localStorage.setItem(SNDK,String(sndMode))}catch(e){}sndInit();sndLevels()}
 const sndItem=back=>({t:`Sound: ${SNDN[sndMode]}`,s:'Tap to change · M on a keyboard',i:'radio',fn:()=>{setSnd(sndMode-1);back()}});
 addEventListener('pointerdown',sndInit,{passive:true});
@@ -1939,22 +1943,22 @@ function musStep(t,camp){const st=A_.step%4,sec=FORM[A_.sec%FORM.length],ch=CH[V
 function heart(t){[[0,.42],[.26,.28]].forEach(([d,v])=>{const ac=A_.ac,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(70,t+d);o.frequency.exponentialRampToValueAtTime(38,t+d+.15);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(v,t+d+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d+.2);o.connect(g);g.connect(A_.mus);o.start(t+d);o.stop(t+d+.25)})}
 
 /* ---- effects ---- */
-function hiss(dur,type,f0,f1,vol,att=.004,q=1,dl=0,bus){const ac=A_.ac;if(!ac||!sndMode)return;const t=ac.currentTime+dl,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+function hiss(dur,type,f0,f1,vol,att=.004,q=1,dl=0,bus){const ac=A_.ac;if(!ac||!sndOn())return;const t=ac.currentTime+dl,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
  s.buffer=A_.nb;s.loop=true;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
  s.connect(f);f.connect(g);g.connect(bus||A_.sfx);s.start(t,Math.random()*1.5);s.stop(t+dur+.05)}
-function tone(f0,f1,dur,vol,type='sine',dl=0,att=.006,bus){const ac=A_.ac;if(!ac||!sndMode)return;const t=ac.currentTime+dl,o=ac.createOscillator(),g=ac.createGain();
+function tone(f0,f1,dur,vol,type='sine',dl=0,att=.006,bus){const ac=A_.ac;if(!ac||!sndOn())return;const t=ac.currentTime+dl,o=ac.createOscillator(),g=ac.createGain();
  o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(bus||A_.sfx);o.start(t);o.stop(t+dur+.05)}
 // a groan: a buzzy voice through a moving vowel formant, with breath
-function groan(dur,vol,f0=R(85,130),dl=0){const ac=A_.ac;if(!ac||!sndMode)return;const t=ac.currentTime+dl,o=ac.createOscillator(),f=ac.createBiquadFilter(),f2=ac.createBiquadFilter(),g=ac.createGain();
+function groan(dur,vol,f0=R(85,130),dl=0){const ac=A_.ac;if(!ac||!sndOn())return;const t=ac.currentTime+dl,o=ac.createOscillator(),f=ac.createBiquadFilter(),f2=ac.createBiquadFilter(),g=ac.createGain();
  o.type='sawtooth';o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f0*R(1.05,1.2),t+dur*.3);o.frequency.exponentialRampToValueAtTime(f0*R(.55,.75),t+dur);
  const j=ac.createOscillator(),jg=ac.createGain();j.frequency.value=R(9,16);jg.gain.value=f0*.08;j.connect(jg);jg.connect(o.frequency);
  f.type='bandpass';f.Q.value=5;f.frequency.setValueAtTime(R(450,650),t);f.frequency.linearRampToValueAtTime(R(800,1000),t+dur*.4);f.frequency.linearRampToValueAtTime(R(350,500),t+dur);
  f2.type='lowpass';f2.frequency.value=1800;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.12);g.gain.setValueAtTime(vol,t+dur*.6);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
  o.connect(f);f.connect(f2);f2.connect(g);g.connect(A_.sfx);o.start(t);j.start(t);o.stop(t+dur+.05);j.stop(t+dur+.05);hiss(dur*.8,'bandpass',900,500,vol*.35,.1,2,dl)}
-function bell(m,vol,dl=0){const ac=A_.ac;if(!ac||!sndMode)return;const f=mtf(m);[[1,1,4.5],[2.01,.5,3],[2.76,.35,2.4],[5.4,.15,1.2],[.5,.4,5]].forEach(([r,a,d])=>tone(f*r,f*r*.998,d,vol*a,'sine',dl,.004))}
-function sfx(k,a){const ac=A_.ac;if(!ac||!sndMode)return;const t=ac.currentTime;
+function bell(m,vol,dl=0){const ac=A_.ac;if(!ac||!sndOn())return;const f=mtf(m);[[1,1,4.5],[2.01,.5,3],[2.76,.35,2.4],[5.4,.15,1.2],[.5,.4,5]].forEach(([r,a,d])=>tone(f*r,f*r*.998,d,vol*a,'sine',dl,.004))}
+function sfx(k,a){const ac=A_.ac;if(!ac||!sndOn())return;const t=ac.currentTime;
  switch(k){
   case'click':tone(620,380,.05,.06,'triangle');hiss(.03,'highpass',2500,2000,.03);break;
   case'shot':hiss(.32,'lowpass',4200,260,.6,.002);hiss(.09,'highpass',3000,1800,.3,.001);tone(140,42,.18,.5,'sine',0,.002);hiss(.7,'lowpass',500,120,.09,.05,1,.08);break;
@@ -1979,7 +1983,7 @@ function sfx(k,a){const ac=A_.ac;if(!ac||!sndMode)return;const t=ac.currentTime;
 /* ---- per frame: pick the scene, keep the music scheduled, move the ambience ---- */
 function sndFrame(dt){const ac=A_.ac;if(!ac||ac.state!=='running')return;const t=ac.currentTime;
  const scav=S.mode==='scav'&&!!sc,camp=!scav&&!!S.camp&&S.screen==='trip',ov=S.mode==='over',drive=S.mode==='drive'&&S.screen==='trip',road=S.screen==='trip'&&!scav&&!camp;
- const scene=scav?'scav':camp?'camp':ov?'over':'road';const mOn=sndMode===2,duck=t<A_.duckT?.25:1;
+ const scene=scav?'scav':camp?'camp':ov?'over':'road';const mOn=sndOn()===2,duck=t<A_.duckT?.25:1;
  if(scene!==A_.scene){A_.scene=scene;if(scene==='scav')A_.hb=t+.4}
  A_.mus.gain.setTargetAtTime(mOn?(scene==='scav'?1.2:scene==='camp'?1.4:scene==='over'?1:1.8)*duck:0,t,.6);
  A_.mfl.frequency.setTargetAtTime(scene==='camp'?2200:scene==='scav'?900:5200,t,.8);
