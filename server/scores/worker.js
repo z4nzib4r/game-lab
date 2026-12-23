@@ -17,6 +17,17 @@ const GAMES = {
   'volt-ronin': { max: 500000, board: b => { const m = /^dist\d{1,2}\.w(\d{1,4})$/.exec(b); return !!m && weekIsOpen(+m[1]); } },
 };
 
+// Offensive initials show up as AAA on every board. Scores are stored as typed and cleaned when read, so adding to this list also fixes old scores.
+// Digits that pass for letters are read as those letters first, so F4G counts as FAG: list letters only.
+const BLOCKED = new Set(`
+  KKK NAZ NZI JEW KYS RPE
+  NIG NGR NGA NGG FAG FGT FGG DYK KYK KIK GUK GOK JAP WOP PKI SPC RTD
+  FUK FUC FCK FUQ FUX FKU SHT ASS AZZ BCH CNT CUN KNT SLT WHR HOE
+  CUM KUM JIZ DIK DCK DIC COK COC KOK CUK CUC TIT VAG PUS PNS TWT SEX PIS
+`.trim().split(/\s+/));
+const LOOKS_LIKE = { 0: 'O', 1: 'I', 3: 'E', 4: 'A', 5: 'S', 6: 'G', 7: 'T', 8: 'B' };
+const clean = ini => BLOCKED.has(ini.replace(/\d/g, d => LOOKS_LIKE[d] || d)) ? 'AAA' : ini;
+
 export default {
   async fetch(req, env) {
     const reply = (body, status = 200) => Response.json(body, {
@@ -24,7 +35,7 @@ export default {
     });
     const top = async (game, board) => (await env.DB.prepare(
       'SELECT id AS t, ini, score FROM scores WHERE game = ? AND board = ? ORDER BY score DESC, id LIMIT 10',
-    ).bind(game, board).all()).results;
+    ).bind(game, board).all()).results.map(row => ({ ...row, ini: clean(row.ini) }));
 
     const url = new URL(req.url);
     if (url.pathname !== '/scores') return reply({ error: 'not found' }, 404);

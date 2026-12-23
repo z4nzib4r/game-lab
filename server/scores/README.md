@@ -25,7 +25,9 @@ Then set `SCORES_URL` to `http://localhost:8787/scores` while you test. The live
 
 ## What it checks
 
-Scores are worked out in the player's browser, so someone determined can fake one. The Worker turns away the easy cases: bad initials, impossible scores, boards for other weeks, posts from other sites, and more than about five posts a minute from one address. To remove a score by hand:
+Scores are worked out in the player's browser, so someone determined can fake one. The Worker turns away the easy cases: bad initials, impossible scores, boards for other weeks, posts from other sites, and more than about five posts a minute from one address. Offensive initials (the `BLOCKED` list in `worker.js`) show as AAA on every board, including scores saved before a word was added.
+
+To remove a score by hand:
 
 ```sh
 npx wrangler d1 execute arcade-scores --remote --command "SELECT * FROM scores ORDER BY id DESC LIMIT 20"
