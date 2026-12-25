@@ -159,8 +159,8 @@ a.back:hover{opacity:1;text-shadow:0 0 10px var(--cy)}
       <ul>
         <li>The screen scrolls on its own. Hold the throttle to surge forward, let go to drift back.</li>
         <li>Spin the wheel to steer around missing road. Red stripes mean a gap is coming, but not by much: learn the course to get far.</li>
-        <li>Gaps and the ground off the road drag you back hard.</li>
-        <li>Long gaps need a run-up: reach them at full throttle, well over on the right of the screen.</li>
+        <li>Gaps and the ground off the road slow you by a fixed amount until you are back on it.</li>
+        <li>Long gaps need full throttle all the way over, and room behind you: don't start one from the left edge.</li>
         <li>Fall off the front or back of the screen, or hit a guard rail, and the run is over.</li>
         <li>Your score is how far you get. New track and fresh scores every Sunday at midnight.</li>
         <li>Crashes set off a fast colour strobe. Turn Flashing off below if flashing lights bother you.</li>
@@ -230,7 +230,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 {
 /* ============================== constants ============================== */
 const W0 = 12, CHUNK = 64, VIEW_AHEAD = 380, VIEW_BEHIND = 340;
-const G = 70, VMAX = 140, LS = 5.1, ZMAX = 30, GROUND_FAR = -62, GROUND_D = 170, OFF_DRAG = 0.75, OFF_LAG = 12, RAIL_OUT = 0.8;
+const G = 70, VMAX = 140, LS = 5.1, ZMAX = 30, GROUND_FAR = -62, GROUND_D = 170, OFF_SLOW = 150, RAIL_OUT = 0.8, BIKE = 5.52;
+// OFF_SLOW: speed lost while off the road. It is one fixed amount, the same for the whole course, on or off with nothing building up.
 const REL_RUSH = 70, REL_BOOST = 80, REL_EASE = -55, STEER_K = 130;
 const KMH = 2.6;
 const PITCH = 28 * Math.PI / 180, FOV = 18;
@@ -275,7 +276,7 @@ const store = {
 const settings = Object.assign({ invert: false, muted: false, random: false, flash: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) }, store.get('voltronin.settings', {}));
 const saveSettings = () => store.set('voltronin.settings', settings);
 // the number after dist goes up when the track generator changes, so distances from different layouts never share a table
-const board = () => 'dist5.w' + trackWeek, scoreKey = () => 'voltronin.' + board();
+const board = () => 'dist6.w' + trackWeek, scoreKey = () => 'voltronin.' + board();
 let trackWeek = weekInfo().week; // the week of the track being ridden, so a run that crosses Sunday midnight is saved with its own track
 const localScores = () => store.get(scoreKey(), []);
 const getScores = () => shared || localScores();
@@ -302,8 +303,8 @@ async function syncScores(post) {
 /* ============================== track ============================== */
 // the screen speeds up steadily with distance, reaching its top speed after about two minutes
 const scrollAt = s => Math.min(330, 211 + s * 0.0035);
-// how far back across the screen a long gap drags a bike at full throttle, shortest to longest. The narrowest screen is about 106 wide.
-const VOID_BACK = [82, 95];
+// how long the long gaps are, shortest to longest. At full throttle one drags the bike back 20 to 40 across the screen, which is at least 106 wide.
+const VOID_LEN = [50, 65];
 class Track {
   constructor(seed) {
     this.r = mulberry32(seed * 9301 + 49297);
@@ -366,12 +367,10 @@ class Track {
         const n = KEEP + int(0, 1), a = int(0, LN - n); cut(span(110, 280), q => q < a || q >= a + n); break;
       }
       case 'gap': cut(span(10, lerp(15, 22, d)), () => true); break; // the whole road drops out: carry speed across
-      case 'void': { // a long stretch with no road at all. It drags the bike most of the way back across the screen, so the only
-        // way over is to reach it at full throttle from the right-hand side. Its length is set by how far back it drags, which
-        // depends on how fast the screen is scrolling this far into the course.
-        const v = scrollAt(i0), t = span(VOID_BACK[0], VOID_BACK[1]) / (OFF_DRAG * v - REL_RUSH); // seconds spent over the gap
+      case 'void': { // a longer stretch with no road at all: the way over is to hold full throttle and not start from the left edge
+        const v = scrollAt(i0);
         L = Math.round(v * span(1.6, 2.2)); // a long run-up to get into position, the last of it striped red
-        cut(((1 - OFF_DRAG) * v + REL_RUSH) * t + OFF_DRAG * v * (1 - Math.exp(-OFF_LAG * t)) / OFF_LAG, () => true);
+        cut(span(VOID_LEN[0], VOID_LEN[1]), () => true);
         TAIL = Math.round(v); WARN = Math.round(v * 0.8); // and room to climb back from the left edge afterwards
         break;
       }
@@ -624,8 +623,8 @@ const towerMat = new THREE.ShaderMaterial({
 const trailMat = new THREE.ShaderMaterial({
   uniforms: { uCol: { value: new THREE.Color(0xff2bd6) }, uOp: { value: 1 } },
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-  vertexShader: `attribute float aA; varying float vA; void main(){ vA=aA; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-  fragmentShader: `uniform vec3 uCol; uniform float uOp; varying float vA; void main(){ gl_FragColor=vec4(uCol*vA*uOp*2.0,1.0);
+  vertexShader: `attribute float aA; attribute float aE; varying float vA; varying float vE; void main(){ vA=aA; vE=aE; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: `uniform vec3 uCol; uniform float uOp; varying float vA; varying float vE; void main(){ float e=smoothstep(0.86,0.97,abs(vE)); gl_FragColor=vec4(uCol*vA*uOp*(0.17+1.1*e),1.0); // a see-through wall with a bright top and bottom edge
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`
@@ -753,9 +752,10 @@ const trailTips = [];
   // under-glow
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; const cx = cv.getContext('2d');
   const gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(8, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), color: 0xff2bd6, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 18.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), color: 0xff2bd6, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
   glow.renderOrder = 3; scene.add(glow); bikeParts.shadow = glow;
-  bike.scale.setScalar(4.8);
+  bikeParts.box = new THREE.Box3().setFromObject(bike); // measured before scaling, so in the bike's own units
+  bike.scale.setScalar(BIKE);
   bike.rotation.order = 'YXZ';
   scene.add(bike);
 }
@@ -763,25 +763,26 @@ const trailTips = [];
 const TRN = 220;
 const trails = trailTips.map(() => {
   const g = new THREE.BufferGeometry();
-  const pos = new Float32Array(TRN * 2 * 3), a = new Float32Array(TRN * 2), idx = [];
+  const pos = new Float32Array(TRN * 2 * 3), a = new Float32Array(TRN * 2), e = Float32Array.from({ length: TRN * 2 }, (_, i) => i & 1 ? -1 : 1), idx = [];
   for (let i = 0; i < TRN; i++) { a[i * 2] = a[i * 2 + 1] = 0; if (i < TRN - 1) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aA', new THREE.BufferAttribute(a, 1)); g.setIndex(idx);
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aA', new THREE.BufferAttribute(a, 1)); g.setAttribute('aE', new THREE.BufferAttribute(e, 1)); g.setIndex(idx);
   const m = new THREE.Mesh(g, trailMat); m.frustumCulled = false; scene.add(m);
   return { g, pos, a, pts: [], m };
 });
 const tmpV = new THREE.Vector3();
 function updateTrails(reset) {
+  const top = bikeParts.box.max.y * BIKE; // a wall of light from the road to the top of the bike
   bike.updateMatrixWorld();
   trails.forEach((t, k) => {
-    tmpV.copy(trailTips[k]).applyMatrix4(bike.matrixWorld);
+    tmpV.copy(trailTips[k]).setY(0).applyMatrix4(bike.matrixWorld); tmpV.y = rider.y;
     if (reset) t.pts.length = 0;
     const last = t.pts[0];
-    // the head follows the pipe tip; a new fixed point is dropped every ~1.5 units, so the ribbon stays where you rode
+    // the head follows the tail of the bike; a new fixed point is dropped every ~1.5 units, so the ribbon stays where you rode
     if (!last || t.pts.length < 2 || t.pts[1].distanceToSquared(tmpV) > 2.25) { t.pts.unshift(tmpV.clone()); if (t.pts.length > TRN) t.pts.pop(); } else last.copy(tmpV);
     const n = t.pts.length;
     for (let i = 0; i < TRN; i++) {
-      const p = t.pts[Math.min(i, n - 1)] || tmpV, hw = 0.75;
-      t.pos.set([p.x, p.y + hw, p.z, p.x, p.y - hw, p.z], i * 6);
+      const p = t.pts[Math.min(i, n - 1)] || tmpV;
+      t.pos.set([p.x, p.y + top, p.z, p.x, p.y, p.z], i * 6);
       const al = i >= n - 1 ? 0 : Math.min(1, i / 3 + 0.4) * (1 - smooth(TRN * 0.75, TRN - 1, i)); t.a[i * 2] = t.a[i * 2 + 1] = al;
     }
     t.g.attributes.aA.needsUpdate = true;
@@ -1138,6 +1139,16 @@ function addScore() { }
 const distM = () => Math.max(0, Math.floor((rider.s - startS) * 0.722));
 
 /* ---------- physics ---------- */
+// Which side of the screen the whole bike has gone past, as last drawn: 1 right, -1 left, 0 if any of it can still be seen.
+function offScreen() {
+  const { min, max } = bikeParts.box; let lo = Infinity, hi = -Infinity;
+  bike.updateMatrixWorld(); camera.updateMatrixWorld();
+  for (let i = 0; i < 8; i++) {
+    const x = tmpV.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).applyMatrix4(bike.matrixWorld).project(camera).x;
+    lo = Math.min(lo, x); hi = Math.max(hi, x);
+  }
+  return lo > 1.01 ? 1 : hi < -1.01 ? -1 : 0;
+}
 function crash(why) {
   if (rider.mode === 'crashed') return;
   const p = track.pt(rider.s, 0);
@@ -1164,8 +1175,8 @@ function stepRider(dt, thr, steer) {
     const relT = state === 'over' ? 0 : thr ? REL_RUSH : P.invul > 0 ? 0 : REL_EASE;
     P.rel += (relT - P.rel) * Math.min(1, (thr ? 6 : 5) * dt);
     const onRoad = T.solid(P.s, P.u, 0);
-    P.off += ((onRoad ? 0 : 1) - P.off) * Math.min(1, dt * OFF_LAG);
-    P.speed = Math.max(0, scrollV + P.rel - P.off * OFF_DRAG * scrollV);
+    P.off = onRoad ? 0 : 1;
+    P.speed = Math.max(0, scrollV + P.rel - P.off * OFF_SLOW);
     P.z = clamp(P.z + steer, -ZMAX - 55, ZMAX + 55); P.du = steer / Math.max(dt, 1e-4);
     P.s += P.speed * dt; syncU();
     P.y = T.gy(P.s); P.vy = 0; P.grounded = true; P.air = 0;
@@ -1181,8 +1192,7 @@ function stepRider(dt, thr, steer) {
     if ((state === 'play' || state === 'title') && P.mode === 'ride') {
       const rel = P.s - camS, half = visHalf();
       if (P.invul > 0 && state === 'play') { const lim = half - 6; if (Math.abs(rel) > lim) { P.s = camS + Math.sign(rel) * lim; P.rel = Math.max(0, -Math.sign(rel) * 4) || P.rel * 0; } }
-      else if (rel - 7 > half) { crash('front'); return; }
-      else if (rel + 7 < -half) { crash('back'); return; }
+      else { const out = offScreen(); if (out) { crash(out > 0 ? 'front' : 'back'); return; } }
     }
   } else if (P.mode === 'fall') {
     P.s += P.speed * dt; syncU(); P.speed *= 1 - 0.6 * dt; P.vy -= G * dt; P.y += P.vy * dt; P.ft += dt;
@@ -1221,7 +1231,7 @@ function updateBike(dt) {
   P.wh += (whT - P.wh) * Math.min(1, dt * (whT > P.wh ? 9 : 5) || 1);
   bike.rotation.y = -yaw;
   bike.rotation.x += (Math.atan(slope) + P.wh - bike.rotation.x) * k;
-  bike.position.set(p.x, P.y + 4.1 * Math.sin(Math.max(0, bike.rotation.x)), P.z);
+  bike.position.set(p.x, P.y + 0.85 * BIKE * Math.sin(Math.max(0, bike.rotation.x)), P.z);
   P.lean += (clamp(-P.vz * 0.006, -0.5, 0.5) - P.lean) * Math.min(1, dt * 8);
   bike.rotation.z = P.lean;
   const spin = P.speed * dt / 0.5; bikeParts.wf.rotation.x -= spin; bikeParts.wr.rotation.x -= spin;
