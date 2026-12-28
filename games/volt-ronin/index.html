@@ -161,7 +161,8 @@ a.back:hover{opacity:1;text-shadow:0 0 10px var(--cy)}
       <ul>
         <li>The screen scrolls on its own. Hold the throttle to surge forward, let go to drift back.</li>
         <li>Spin the wheel to steer around missing road. Red stripes mean a gap is coming, but not by much: learn the course to get far.</li>
-        <li>Gaps and the ground off the road drag you back hard.</li>
+        <li>Gaps and the ground off the road slow you by a fixed amount until you are back on it.</li>
+        <li>Long gaps need full throttle all the way over, and room behind you: don't start one from the left edge.</li>
         <li>Fall off the front or back of the screen, or hit a guard rail, and the run is over.</li>
         <li>Your score is how far you get. New track and fresh scores every Sunday at midnight.</li>
         <li>Crashes set off a fast colour strobe. Turn Flashing off below if flashing lights bother you.</li>
@@ -232,7 +233,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 {
 /* ============================== constants ============================== */
 const W0 = 12, CHUNK = 64, VIEW_AHEAD = 380, VIEW_BEHIND = 340;
-const G = 70, VMAX = 140, LS = 5.1, ZMAX = 30, GROUND_FAR = -62, GROUND_D = 170, OFF_DRAG = 0.75, RAIL_OUT = 0.8;
+const G = 70, VMAX = 140, LS = 5.1, ZMAX = 30, GROUND_FAR = -62, GROUND_D = 170, OFF_SLOW = 150, RAIL_OUT = 0.8, BIKE = 5.52;
+// OFF_SLOW: speed lost while off the road. It is one fixed amount, the same for the whole course, on or off with nothing building up.
 const REL_RUSH = 70, REL_BOOST = 80, REL_EASE = -55, STEER_K = 130;
 const KMH = 2.6;
 const PITCH = 28 * Math.PI / 180, FOV = 18;
@@ -277,10 +279,35 @@ const store = {
 const settings = Object.assign({ invert: false, muted: false, random: false, flash: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) }, store.get('voltronin.settings', {}));
 const saveSettings = () => store.set('voltronin.settings', settings);
 // the number after dist goes up when the track generator changes, so distances from different layouts never share a table
-const scoreKey = () => 'voltronin.dist4.w' + weekInfo().week;
-const getScores = () => store.get(scoreKey(), []);
+const board = () => 'dist6.w' + trackWeek, scoreKey = () => 'voltronin.' + board();
+let trackWeek = weekInfo().week; // the week of the track being ridden, so a run that crosses Sunday midnight is saved with its own track
+const localScores = () => store.get(scoreKey(), []);
+const getScores = () => shared || localScores();
+const addTo = (list, me) => [...list, me].sort((a, b) => b.score - a.score).slice(0, 10);
+
+// Everyone's top ten comes from the score server (server/scores). While it is blank or can't be reached, the game uses this browser's own scores.
+const SCORES_URL = 'https://arcade-scores.jacob-23d.workers.dev/scores';
+let shared = null;
+async function syncScores(post) {
+  if (!SCORES_URL || Portal.on) return; // the score server only answers the arcade's own address, so a portal build keeps a personal best instead
+  const b = board(); let d = null;
+  try {
+    const res = await fetch(SCORES_URL + (post ? '' : '?game=volt-ronin&board=' + b), {
+      signal: AbortSignal.timeout(8000), ...(post && { method: 'POST', body: JSON.stringify({ game: 'volt-ronin', board: b, ...post }) })
+    });
+    if (res.ok) d = await res.json();
+  } catch (e) { }
+  if (b !== board()) return;
+  shared = d && d.scores;
+  if (d && d.me) entry.savedAt = d.me;
+  renderBoards();
+}
 
 /* ============================== track ============================== */
+// the screen speeds up steadily with distance, reaching its top speed after about two minutes
+const scrollAt = s => Math.min(330, 211 + s * 0.0035);
+// how long the long gaps are, shortest to longest. At full throttle one drags the bike back 20 to 40 across the screen, which is at least 106 wide.
+const VOID_LEN = [50, 65];
 class Track {
   constructor(seed) {
     this.r = mulberry32(seed * 9301 + 49297);
@@ -305,7 +332,7 @@ class Track {
   pick(d) {
     if (this.k < 2) return 'clear';
     if (this.sinceBend >= 3 || (this.sinceBend >= 1 && this.r() < 0.45)) return 'bend';
-    const w = { clear: 0.5 - 0.3 * d, edge: 2, hole: 1.1, beam: 0.5 + 0.6 * d, gap: this.k < 5 ? 0 : 0.6 };
+    const w = { clear: 0.5 - 0.3 * d, edge: 2, hole: 1.1, beam: 0.5 + 0.6 * d, gap: this.k < 5 ? 0 : 0.6, void: this.k < 7 ? 0 : 0.5 };
     if (w[this.lastStraight]) w[this.lastStraight] *= 0.5; // a repeat is allowed, just less likely
     let sum = 0; for (const k in w) sum += w[k];
     let x = this.r() * sum;
@@ -320,11 +347,12 @@ class Track {
     // road width: mostly narrow, now and then a wide stretch; it changes over the first TAPER steps of a straight
     const TAPER = 50, w0 = this.w;
     if (type !== 'start' && type !== 'bend' && (w0 === W0 || r() < 0.65)) this.w = r() < 0.12 ? span(9.5, 11) : span(lerp(6.4, 5.2, d), lerp(8.4, 7, d));
+    if (type === 'hole') this.w = span(11, 12.5); // the road widens before it splits, so each half is wide enough to ride
     // The road is LN lanes across; miss[j] flags the lanes missing at step j. Every feature has whole road before and after it.
     // KEEP is the fewest lanes that leave a rideable strip.
-    const W = this.w, LN = 8, TAIL = 40, KEEP = clamp(Math.ceil(lerp(15, 12, d) / (W * LS / LN)), 2, 4), miss = [];
+    const W = this.w, LN = 8, KEEP = clamp(Math.ceil(lerp(15, 12, d) / (W * LS / LN)), 2, 4), miss = [];
     // open road before the feature: usually short, now and then long
-    let L = Math.round(lerp(120, 90, d) + 280 * r() ** 2);
+    let L = Math.round(lerp(120, 90, d) + 280 * r() ** 2), TAIL = 40, WARN = 25;
     const cut = (len, gone) => { const m = Array.from({ length: LN }, (_, q) => gone(q)); for (const e = L + Math.round(len); L < e; L++) miss[L] = m; };
     switch (type) {
       case 'start': L = 650; break;
@@ -336,14 +364,19 @@ class Track {
         if (r() < 0.4) cut(span(50, 150), side(clamp(n + (r() < 0.5 ? -1 : 1) * int(1, 2), 1, LN - KEEP)));
         break;
       }
-      case 'hole': { // a hole inside the road, rarely dead centre; at least one side is wide enough to ride
-        const n = int(2, 3); let a = int(1, LN - 1 - n); if (Math.max(a, LN - a - n) < KEEP) a = 1;
-        cut(span(50, 190), q => q >= a && q < a + n); break;
-      }
+      case 'hole': // the middle half of the road is missing, leaving a quarter on each side
+        cut(span(50, 190), q => q >= LN / 4 && q < LN * 3 / 4); break;
       case 'beam': { // only a strip of road is left
         const n = KEEP + int(0, 1), a = int(0, LN - n); cut(span(110, 280), q => q < a || q >= a + n); break;
       }
       case 'gap': cut(span(10, lerp(15, 22, d)), () => true); break; // the whole road drops out: carry speed across
+      case 'void': { // a longer stretch with no road at all: the way over is to hold full throttle and not start from the left edge
+        const v = scrollAt(i0);
+        L = Math.round(v * span(1.6, 2.2)); // a long run-up to get into position, the last of it striped red
+        cut(span(VOID_LEN[0], VOID_LEN[1]), () => true);
+        TAIL = Math.round(v); WARN = Math.round(v * 0.8); // and room to climb back from the left edge afterwards
+        break;
+      }
     }
     if (miss.length) L += TAIL;
     // only a bend changes the road's height on the screen
@@ -358,7 +391,7 @@ class Track {
     for (let j = 0; j < L; j++) {
       const z = zf(j / L), th = Math.PI / 2 + Math.atan(zf((j + 1) / L) - z), m = miss[j];
       // split into lanes from one step before a cut to one step after it, so the hole's edges are drawn square
-      const split = m || miss[j + 1] || miss[j - 1], warn = !m && miss.slice(j, j + 25).some(q => q);
+      const split = m || miss[j + 1] || miss[j - 1], warn = !m && miss.slice(j, j + WARN).some(q => q);
       const wj = lerp(w0, W, smooth(0, TAPER, j)), H = wj / 2, LW = wj / LN;
       let slots = [[-H, H]];
       if (split) { slots = []; for (let q = 0; q < LN; q++) slots.push(m && m[q] ? null : [-H + q * LW, -H + (q + 1) * LW]); }
@@ -593,8 +626,8 @@ const towerMat = new THREE.ShaderMaterial({
 const trailMat = new THREE.ShaderMaterial({
   uniforms: { uCol: { value: new THREE.Color(0xff2bd6) }, uOp: { value: 1 } },
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-  vertexShader: `attribute float aA; varying float vA; void main(){ vA=aA; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-  fragmentShader: `uniform vec3 uCol; uniform float uOp; varying float vA; void main(){ gl_FragColor=vec4(uCol*vA*uOp*2.0,1.0);
+  vertexShader: `attribute float aA; attribute float aE; varying float vA; varying float vE; void main(){ vA=aA; vE=aE; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: `uniform vec3 uCol; uniform float uOp; varying float vA; varying float vE; void main(){ float e=smoothstep(0.86,0.97,abs(vE)); gl_FragColor=vec4(uCol*vA*uOp*(0.17+1.1*e),1.0); // a see-through wall with a bright top and bottom edge
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`
@@ -722,9 +755,10 @@ const trailTips = [];
   // under-glow
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; const cx = cv.getContext('2d');
   const gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(8, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), color: 0xff2bd6, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 18.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), color: 0xff2bd6, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
   glow.renderOrder = 3; scene.add(glow); bikeParts.shadow = glow;
-  bike.scale.setScalar(4.8);
+  bikeParts.box = new THREE.Box3().setFromObject(bike); // measured before scaling, so in the bike's own units
+  bike.scale.setScalar(BIKE);
   bike.rotation.order = 'YXZ';
   scene.add(bike);
 }
@@ -732,25 +766,26 @@ const trailTips = [];
 const TRN = 220;
 const trails = trailTips.map(() => {
   const g = new THREE.BufferGeometry();
-  const pos = new Float32Array(TRN * 2 * 3), a = new Float32Array(TRN * 2), idx = [];
+  const pos = new Float32Array(TRN * 2 * 3), a = new Float32Array(TRN * 2), e = Float32Array.from({ length: TRN * 2 }, (_, i) => i & 1 ? -1 : 1), idx = [];
   for (let i = 0; i < TRN; i++) { a[i * 2] = a[i * 2 + 1] = 0; if (i < TRN - 1) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aA', new THREE.BufferAttribute(a, 1)); g.setIndex(idx);
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aA', new THREE.BufferAttribute(a, 1)); g.setAttribute('aE', new THREE.BufferAttribute(e, 1)); g.setIndex(idx);
   const m = new THREE.Mesh(g, trailMat); m.frustumCulled = false; scene.add(m);
   return { g, pos, a, pts: [], m };
 });
 const tmpV = new THREE.Vector3();
 function updateTrails(reset) {
+  const top = bikeParts.box.max.y * BIKE; // a wall of light from the road to the top of the bike
   bike.updateMatrixWorld();
   trails.forEach((t, k) => {
-    tmpV.copy(trailTips[k]).applyMatrix4(bike.matrixWorld);
+    tmpV.copy(trailTips[k]).setY(0).applyMatrix4(bike.matrixWorld); tmpV.y = rider.y;
     if (reset) t.pts.length = 0;
     const last = t.pts[0];
-    // the head follows the pipe tip; a new fixed point is dropped every ~1.5 units, so the ribbon stays where you rode
+    // the head follows the tail of the bike; a new fixed point is dropped every ~1.5 units, so the ribbon stays where you rode
     if (!last || t.pts.length < 2 || t.pts[1].distanceToSquared(tmpV) > 2.25) { t.pts.unshift(tmpV.clone()); if (t.pts.length > TRN) t.pts.pop(); } else last.copy(tmpV);
     const n = t.pts.length;
     for (let i = 0; i < TRN; i++) {
-      const p = t.pts[Math.min(i, n - 1)] || tmpV, hw = 0.75;
-      t.pos.set([p.x, p.y + hw, p.z, p.x, p.y - hw, p.z], i * 6);
+      const p = t.pts[Math.min(i, n - 1)] || tmpV;
+      t.pos.set([p.x, p.y + top, p.z, p.x, p.y, p.z], i * 6);
       const al = i >= n - 1 ? 0 : Math.min(1, i / 3 + 0.4) * (1 - smooth(TRN * 0.75, TRN - 1, i)); t.a[i * 2] = t.a[i * 2 + 1] = al;
     }
     t.g.attributes.aA.needsUpdate = true;
@@ -1079,13 +1114,13 @@ let camS = 0, scrollV = 0, countdown = 0, overT = 0, shake = 0, wind = 0, gameT 
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 const skyTarget = { hor: new THREE.Color(), fog: new THREE.Color() };
 
-// the screen speeds up steadily with distance, reaching its top speed after about two minutes
-const scrollBase = () => Math.min(330, 211 + rider.s * 0.0035);
+const scrollBase = () => scrollAt(rider.s);
 function visHalf() { return camLayout().D * Math.tan(FOV * Math.PI / 360) * camera.aspect; }
 function syncU() { const p = track.pt(rider.s, 0); rider.u = (rider.z - p.z) * Math.cos(p.th - Math.PI / 2); }
 function obU(o) { return o.amp ? o.u + o.amp * Math.sin(gameT * o.freq + o.ph) : o.u; }
 function newTrack() {
-  seed = settings.random ? (Math.random() * 1e9) | 0 : weekInfo().week * 7919 + 14;
+  const week = weekInfo().week; if (week !== trackWeek) { trackWeek = week; shared = null; syncScores(); }
+  seed = settings.random ? (Math.random() * 1e9) | 0 : week * 7919 + 14;
   track = new Track(seed); clearChunks();
 }
 function resetRider() {
@@ -1107,6 +1142,16 @@ function addScore() { }
 const distM = () => Math.max(0, Math.floor((rider.s - startS) * 0.722));
 
 /* ---------- physics ---------- */
+// Which side of the screen the whole bike has gone past, as last drawn: 1 right, -1 left, 0 if any of it can still be seen.
+function offScreen() {
+  const { min, max } = bikeParts.box; let lo = Infinity, hi = -Infinity;
+  bike.updateMatrixWorld(); camera.updateMatrixWorld();
+  for (let i = 0; i < 8; i++) {
+    const x = tmpV.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).applyMatrix4(bike.matrixWorld).project(camera).x;
+    lo = Math.min(lo, x); hi = Math.max(hi, x);
+  }
+  return lo > 1.01 ? 1 : hi < -1.01 ? -1 : 0;
+}
 function crash(why) {
   if (rider.mode === 'crashed') return;
   const p = track.pt(rider.s, 0);
@@ -1133,8 +1178,8 @@ function stepRider(dt, thr, steer) {
     const relT = state === 'over' ? 0 : thr ? REL_RUSH : P.invul > 0 ? 0 : REL_EASE;
     P.rel += (relT - P.rel) * Math.min(1, (thr ? 6 : 5) * dt);
     const onRoad = T.solid(P.s, P.u, 0);
-    P.off += ((onRoad ? 0 : 1) - P.off) * Math.min(1, dt * 12);
-    P.speed = Math.max(0, scrollV + P.rel - P.off * OFF_DRAG * scrollV);
+    P.off = onRoad ? 0 : 1;
+    P.speed = Math.max(0, scrollV + P.rel - P.off * OFF_SLOW);
     P.z = clamp(P.z + steer, -ZMAX - 55, ZMAX + 55); P.du = steer / Math.max(dt, 1e-4);
     P.s += P.speed * dt; syncU();
     P.y = T.gy(P.s); P.vy = 0; P.grounded = true; P.air = 0;
@@ -1150,8 +1195,7 @@ function stepRider(dt, thr, steer) {
     if ((state === 'play' || state === 'title') && P.mode === 'ride') {
       const rel = P.s - camS, half = visHalf();
       if (P.invul > 0 && state === 'play') { const lim = half - 6; if (Math.abs(rel) > lim) { P.s = camS + Math.sign(rel) * lim; P.rel = Math.max(0, -Math.sign(rel) * 4) || P.rel * 0; } }
-      else if (rel - 7 > half) { crash('front'); return; }
-      else if (rel + 7 < -half) { crash('back'); return; }
+      else { const out = offScreen(); if (out) { crash(out > 0 ? 'front' : 'back'); return; } }
     }
   } else if (P.mode === 'fall') {
     P.s += P.speed * dt; syncU(); P.speed *= 1 - 0.6 * dt; P.vy -= G * dt; P.y += P.vy * dt; P.ft += dt;
@@ -1190,7 +1234,7 @@ function updateBike(dt) {
   P.wh += (whT - P.wh) * Math.min(1, dt * (whT > P.wh ? 9 : 5) || 1);
   bike.rotation.y = -yaw;
   bike.rotation.x += (Math.atan(slope) + P.wh - bike.rotation.x) * k;
-  bike.position.set(p.x, P.y + 4.1 * Math.sin(Math.max(0, bike.rotation.x)), P.z);
+  bike.position.set(p.x, P.y + 0.85 * BIKE * Math.sin(Math.max(0, bike.rotation.x)), P.z);
   P.lean += (clamp(-P.vz * 0.006, -0.5, 0.5) - P.lean) * Math.min(1, dt * 8);
   bike.rotation.z = P.lean;
   const spin = P.speed * dt / 0.5; bikeParts.wf.rotation.x -= spin; bikeParts.wr.rotation.x -= spin;
@@ -1433,7 +1477,7 @@ function toTitle() {
   settingsTrack(); newTrack(); resetRider(); renderBoards();
 }
 function gameOver() {
-  state = 'over'; overT = 0; Portal.stop();
+  state = 'over'; overT = 0; Portal.stop(); syncScores();
   try { document.exitPointerLock && document.exitPointerLock(); } catch (_) { }
   setTimeout(() => {
     if (state !== 'over') return;
@@ -1481,8 +1525,11 @@ function entryKey(e) {
 function saveEntry() {
   const ini = entry.letters.map(l => AZ[l]).join('');
   store.set('voltronin.initials', ini);
-  const sc = getScores(); const me = { ini, score, t: Date.now() };
-  sc.push(me); sc.sort((a, b) => b.score - a.score); if (sc[0] === me) Portal.happy(); store.set(scoreKey(), sc.slice(0, 10));
+  const me = { ini, score, t: Date.now() };
+  const mine = addTo(localScores(), me); if (mine[0] === me) Portal.happy();
+  store.set(scoreKey(), mine);
+  if (shared) shared = addTo(shared, me);
+  syncScores({ ini, score });
   entry.active = false; entry.savedAt = me.t; overT = 0.4;
   $('entry').hidden = true; $('again').hidden = false; AudioSys.chord(); renderBoards();
 }
@@ -1605,7 +1652,8 @@ function draw() { if (useBloom) composer.render(); else renderer.render(scene, c
 function start(data) {
   if (data && data.settings) Object.assign(settings, data.settings);
   resize(); settingsTrack(); newTrack(); resetRider(); renderBoards();
-  setInterval(() => { if (state === 'title') renderBoards(); }, 30000);
+  syncScores();
+  setInterval(() => { if (state !== 'title') return; if (weekInfo().week !== trackWeek) { settingsTrack(); newTrack(); resetRider(); } renderBoards(); }, 30000);
   $('load').hidden = true;
   window.__vr = { cam: () => ({ camS, scrollV, half: visHalf() }), dist: distM, rider, track: () => track, state: () => state, startRun, setState: s => state = s, scene, camera, keys, input };
   requestAnimationFrame(t => { last = t; frame(t); });
