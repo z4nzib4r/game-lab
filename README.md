@@ -72,6 +72,8 @@ To try a build, serve `dist/portal/crazygames` on localhost and open `/<folder>/
 
 To prepare another game: load `portal.js`, add those calls, and add its folder to `GAMES`.
 
+CrazyGames also asks for three covers and two silent preview videos. For Volt Rōnin, `node tools/portal/media/cover.js` renders the covers and `node tools/portal/media/video.js land port` records the videos, both into `dist/portal/crazygames/volt-ronin-media/`. They drive the game itself in headless Chromium (Playwright; the videos also need ffmpeg): the covers use a close camera on the bike with the title set over it, and the videos are 18 seconds of the autopilot riding, captured frame by frame. Run them again after the game's look changes.
+
 ## Favicon and tab titles
 
 `favicon.svg` at the root is the arcade's icon (a neon joystick), with `favicon.ico` and the 180×180 `apple-touch-icon.png` rendered from it for browsers and home screens that don't take SVG. Every page links all three right after its `<title>`; the `play/` pages get them from `tools/share-pages/build.js`. When you add a game, copy those three `<link>` tags from another game's `index.html`.
