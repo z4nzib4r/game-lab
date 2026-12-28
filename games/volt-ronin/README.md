@@ -21,6 +21,8 @@ The track is generated from a seed tied to the week, so everyone gets the same t
 
 The top ten distances for the week, with three initials each, are saved in the browser's local storage, along with the settings. A run that makes the table goes straight to initial entry, then shows the table; the High scores button on the title screen shows it any time.
 
+In a portal build (see Portal builds in the root README) there is no initials table: the crash screen and the title screen show a personal best for the week, kept in the same storage key.
+
 ## Tech
 
 One self-contained `index.html`: three.js 0.160 (from jsDelivr, through an import map) with bloom post-processing, custom shaders for the road, towers and sky, blurred building shapes that sweep past in front of the ground below the road (hidden when the system asks for reduced motion), and a soundtrack synthesized live with the Web Audio API. If the frame rate drops, it lowers the pixel ratio and then turns bloom off.

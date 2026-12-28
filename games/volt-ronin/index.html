@@ -144,9 +144,10 @@ a.back:hover{opacity:1;text-shadow:0 0 10px var(--cy)}
   <h1 class="logo">VOLT RŌNIN</h1>
   <div class="kana">ボルト・ローニン</div>
   <div class="start" id="startp">Hold throttle to ride</div>
+  <div class="lbl" id="tBest" hidden></div>
   <div class="btns">
     <button class="go" id="bStart">Ride</button>
-    <button id="bHs">High scores</button>
+    <button id="bHs" data-arcade>High scores</button>
     <button id="bHow">How to play</button>
   </div>
   <a class="back" href="../../">← Exit to arcade</a>
@@ -179,7 +180,7 @@ a.back:hover{opacity:1;text-shadow:0 0 10px var(--cy)}
         <button id="bFlash">Flashing: on</button>
       </div>
     </div>
-    <div class="card">
+    <div class="card" data-arcade>
       <h3 id="boardh">This week's riders</h3>
       <div class="wk" id="wk"></div>
       <ol class="board" id="board"></ol>
@@ -198,10 +199,11 @@ a.back:hover{opacity:1;text-shadow:0 0 10px var(--cy)}
     <div id="wreck" class="box" hidden>
       <h2 class="over-h">WRECKED</h2>
       <b class="dist" id="oScore">0</b>
+      <div class="lbl" id="oBest" hidden></div>
     </div>
     <div id="again" class="box" hidden>
-      <h2 class="hs-h">HIGH SCORES</h2>
-      <ol class="board" id="board2"></ol>
+      <h2 class="hs-h" data-arcade>HIGH SCORES</h2>
+      <ol class="board" id="board2" data-arcade></ol>
       <div class="btns"><button class="go" id="bAgain">Ride again</button><button id="bMenu">Title screen</button></div>
     </div>
   </div>
@@ -1439,10 +1441,20 @@ function gameOver() {
     const m = score.toLocaleString() + ' m';
     $('oScore').textContent = m; $('eScore').textContent = m;
     const sc = getScores();
-    if (!settings.random && score > 0 && (sc.length < 10 || score > sc[sc.length - 1].score)) startEntry();
+    if (Portal.on) soloOver(sc);
+    else if (!settings.random && score > 0 && (sc.length < 10 || score > sc[sc.length - 1].score)) startEntry();
     else { entry.active = false; $('entry').hidden = true; $('wreck').hidden = false; $('again').hidden = false; }
     renderBoards();
   }, 1700);
+}
+// On a game portal there is one player per browser, so the initials table gives way to a personal best for the week.
+function soloOver(sc) {
+  const prev = sc[0] ? +sc[0].score : 0, nb = !settings.random && score > prev;
+  if (nb) { store.set(scoreKey(), [{ ini: '', score, t: Date.now() }]); Portal.happy(); AudioSys.chord(); }
+  entry.active = false; $('entry').hidden = true; $('wreck').hidden = false; $('again').hidden = false;
+  $('wreck').querySelector('h2').textContent = nb ? 'NEW BEST' : 'WRECKED';
+  $('oBest').hidden = settings.random || (nb && !prev);
+  $('oBest').textContent = nb ? 'Old best ' + prev.toLocaleString() + ' m' : 'Weekly best ' + prev.toLocaleString() + ' m';
 }
 /* ---------- initials ---------- */
 const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -1483,6 +1495,7 @@ function renderBoards() {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const html = sc.length ? sc.map(r => `<li class="${r.t === entry.savedAt ? 'me' : ''}"><b>${esc(r.ini)}</b><span>${(+r.score).toLocaleString()} m</span></li>`).join('') : '<div class="empty">No scores yet.</div>';
   $('wk').textContent = wk;
+  if (Portal.on) { $('tBest').hidden = !sc.length; if (sc.length) $('tBest').textContent = 'Weekly best ' + (+sc[0].score).toLocaleString() + ' m'; }
   for (const id of ['board', 'board2', 'board3']) $(id).innerHTML = html;
 }
 function settingsTrack() {
