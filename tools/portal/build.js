@@ -1,21 +1,31 @@
 #!/usr/bin/env node
-// Packages games for a web game portal (CrazyGames). Usage, from the repo root:
+// Packages games for a web game portal (CrazyGames or Y8). Usage, from the repo root:
 //
 //   node tools/portal/build.js                 every game in GAMES
 //   node tools/portal/build.js volt-ronin      just the ones named
+//   node tools/portal/build.js --portal y8 volt-ronin     the same for Y8 (the default is crazygames)
 //
-// Each game comes out as a self-contained folder, dist/portal/crazygames/<game>/, plus <game>.zip beside it (when the
+// Each game comes out as a self-contained folder, dist/portal/<portal>/<game>/, plus <game>.zip beside it (when the
 // `zip` command is installed). The folder is what gets uploaded. Compared with the arcade page it:
 //   - loads the portal's SDK and switches portal.js on (window.PORTAL), which also hides links back to the arcade;
 //   - drops analytics, favicons and link-preview tags;
 //   - bundles three.js and the web fonts instead of loading them from CDNs.
-// Downloads are cached in tools/portal/.cache. To try a build: serve dist/portal/crazygames and open
+// Downloads are cached in tools/portal/.cache. To try a build: serve dist/portal/<portal> and open
 // http://localhost:<port>/<game>/ — on localhost the SDK runs in its test mode and shows placeholder ads.
+//
+// Y8 gives each game an App ID and a Game ID when it is created in its developer portal. Put them in
+// tools/portal/y8-ids.json, as {"<game>": {"appId": "...", "gameId": "..."}}, before making the build that gets uploaded.
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 
 const GAMES = ['volt-ronin', 'nukeshot', 'dead-miles', 'mukbang-asmr', 'load-out'];
-const PORTAL = 'crazygames';
-const SDK = '<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>';
+const SDKS = {
+  crazygames: '<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>',
+  y8: '<script src="https://cdn.y8.com/minimal-sdk/2-0/y8.min.js" async></script>',
+};
+const args = process.argv.slice(2), flag = args.indexOf('--portal');
+const PORTAL = flag < 0 ? 'crazygames' : args.splice(flag, 2)[1], SDK = SDKS[PORTAL];
+if (!SDK) { console.error('--portal must be one of: ' + Object.keys(SDKS).join(', ')); process.exit(1); }
+const Y8_IDS = JSON.parse(fs.readFileSync(path.join(__dirname, 'y8-ids.json'), 'utf8'));
 const ROOT = path.join(__dirname, '..', '..'), CACHE = path.join(__dirname, '.cache'), OUT = path.join(ROOT, 'dist', 'portal', PORTAL);
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
 
@@ -91,7 +101,8 @@ async function build(game) {
     .replace(/<meta (?:property="og:|name="twitter:)[^>]*>\n?/g, '');
   html = await vendorFonts(await vendorScripts(await vendorModules(html, dir), dir), dir);
   // the SDK goes in after the bundling pass: it has to come from the portal's own server
-  html = html.replace('<script src="../../portal.js"></script>', `<script>window.PORTAL=${JSON.stringify(PORTAL)}</script>\n${SDK}\n<script src="portal.js"></script>`);
+  const ids = PORTAL === 'y8' ? Y8_IDS[game] || {} : null;
+  html = html.replace('<script src="../../portal.js"></script>', `<script>window.PORTAL=${JSON.stringify(PORTAL)}${ids ? ';window.PORTAL_IDS=' + JSON.stringify(ids) : ''}</script>\n${SDK}\n<script src="portal.js"></script>`);
 
   // nothing but the SDK may be left pointing off the bundle
   const stray = [...html.matchAll(/(?:src|href)="((?:https?:)?\/\/[^"]+|\.\.\/[^"]*)"/g)].map(m => m[1]).filter(u => !SDK.includes(u));
@@ -115,10 +126,11 @@ async function build(game) {
     zipped = `, ${game}.zip`;
   } catch (e) {}
   console.log(`${game}: ${files.length} files, ${kb} KB${zipped}`);
+  if (ids && !(ids.appId && ids.gameId)) console.log(`  not ready to upload: no Y8 App ID and Game ID for ${game} in tools/portal/y8-ids.json, so the SDK and ads are off`);
 }
 
 (async () => {
-  const pick = process.argv.slice(2);
+  const pick = args;
   for (const g of pick.length ? pick : GAMES) await build(g);
   console.log('→ ' + path.relative(ROOT, OUT));
 })().catch(e => { console.error(e.message); process.exit(1); });

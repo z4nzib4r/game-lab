@@ -1,12 +1,16 @@
-// Renders Volt Ronin's three CrazyGames covers (1920x1080, 800x1200, 800x800) to dist/portal/crazygames/volt-ronin-media.
-// Usage: node tools/portal/media/cover.js [land|port|square ...]   (needs Playwright)
+// Renders Volt Ronin's covers to dist/portal/<portal>/volt-ronin-media. Needs Playwright.
+//   node tools/portal/media/cover.js [land|port|square ...]            CrazyGames: 1920x1080, 800x1200, 800x800
+//   PORTAL=y8 node tools/portal/media/cover.js [land|tall|card ...]    Y8 promos: 1920x1080, 1080x1920, 760x570
 const rig = require('./rig.js'); const fs = require('fs'), path = require('path');
 // cam: [dx,dy,dz, lookdx,lookdy,lookdz, fov]; logo: css for the title block
-const F = {
+const ALL = {
   land:   { w: 1920, h: 1080, cam: [13.5, 6.5, 27, -16, 4.6, -10.8, 40], logo: 'left:70px;bottom:60px;font-size:180px;text-align:left' },
   port:   { w: 800, h: 1200, cam: [10, 9.5, 40, 0, 0.9, -8, 46], logo: 'left:0;right:0;bottom:70px;font-size:150px;text-align:center' },
   square: { w: 800, h: 800, cam: [12, 8, 31, -1.3, 0.5, -8, 44], logo: 'left:0;right:0;bottom:30px;font-size:122px;text-align:center' },
+  tall:   { w: 1080, h: 1920, cam: [10, 9.5, 44, 0, 0.9, -8, 50], logo: 'left:0;right:0;bottom:150px;font-size:200px;text-align:center' },
+  card:   { w: 760, h: 570, cam: [12.5, 7, 28, -7, 2.6, -9.5, 42], logo: 'left:0;right:0;bottom:24px;font-size:104px;text-align:center' },
 };
+const F = Object.fromEntries((rig.PORTAL === 'y8' ? ['land', 'tall', 'card'] : ['land', 'port', 'square']).map(n => [n, ALL[n]]));
 const only = process.argv.slice(2);
 (async () => {
   for (const [name, f] of Object.entries(F)) {
