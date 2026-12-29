@@ -1381,7 +1381,7 @@ addEventListener('keydown', e => {
   if (['Space', 'ArrowRight', 'KeyD', 'Enter'].includes(e.code)) onThrottlePress();
 });
 addEventListener('keyup', e => keys.delete(e.code));
-const dropInput = () => { keys.clear(); fingers.clear(); input.mouseThr = input.touchThr = false; if (state === 'play') setPaused(true); };
+const dropInput = () => { keys.clear(); fingers.clear(); input.mouseThr = input.touchThr = false; if (state === 'play' || (Portal.on && state === 'countdown')) setPaused(true); };
 addEventListener('blur', dropInput); addEventListener('pagehide', dropInput);
 document.addEventListener('visibilitychange', () => { if (document.hidden) dropInput(); });
 // Touch screens: every touch event lists all the fingers still on the canvas, so the set is rebuilt from that list

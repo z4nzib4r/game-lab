@@ -6,7 +6,9 @@
 // itself changes; if one of those lines is edited, the rig stops with "patch miss" and the match here needs updating.
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..', '..');
-exports.OUT = path.join(ROOT, 'dist', 'portal', 'crazygames', 'volt-ronin-media');
+// Files go to the media folder of one portal: PORTAL=y8 for Y8, CrazyGames otherwise.
+exports.PORTAL = process.env.PORTAL || 'crazygames';
+exports.OUT = path.join(ROOT, 'dist', 'portal', exports.PORTAL, 'volt-ronin-media');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
 function patch(h) {
   const rep = (a, b) => { if (!h.includes(a)) throw new Error('patch miss: ' + a); h = h.replace(a, b); };

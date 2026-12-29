@@ -1,5 +1,5 @@
-// Records Volt Ronin's two silent CrazyGames preview videos (1920x1080 and 1080x1620, 30 fps) to
-// dist/portal/crazygames/volt-ronin-media. Usage: node tools/portal/media/video.js land port   (needs Playwright and ffmpeg)
+// Records Volt Ronin's silent preview videos (land 1920x1080, port 1080x1620, 30 fps) to
+// dist/portal/<portal>/volt-ronin-media. CrazyGames takes both; for Y8 make `land` with PORTAL=y8 set. Usage: node tools/portal/media/video.js land port   (needs Playwright and ffmpeg)
 // SECS=<n> sets the length (default 18). Frames are captured one at a time on the rig's virtual clock, so the video is
 // smooth however slowly the machine renders.
 const rig = require('./rig.js'); const fs = require('fs'), path = require('path'), os = require('os'); const { execFileSync } = require('child_process');
