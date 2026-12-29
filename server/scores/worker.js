@@ -25,7 +25,7 @@ const BLOCKED = new Set(`
   FUK FUC FCK FUQ FUX FKU SHT ASS AZZ BCH CNT CUN KNT SLT WHR HOE
   CUM KUM JIZ DIK DCK DIC COK COC KOK CUK CUC TIT VAG PUS PNS TWT SEX PIS
 `.trim().split(/\s+/));
-const LOOKS_LIKE = { 0: 'O', 1: 'I', 3: 'E', 4: 'A', 5: 'S', 6: 'G', 7: 'T', 8: 'B' };
+const LOOKS_LIKE = { 0: 'O', 1: 'I', 2: 'Z', 3: 'E', 4: 'A', 5: 'S', 6: 'G', 7: 'T', 8: 'B', 9: 'G' };
 const clean = ini => BLOCKED.has(ini.replace(/\d/g, d => LOOKS_LIKE[d] || d)) ? 'AAA' : ini;
 
 export default {
