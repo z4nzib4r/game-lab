@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <script src="../../analytics.js"></script>
 <script src="../../touch-guard.js"></script>
+<script src="../../portal.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Nukeshot</title>
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
@@ -187,7 +188,7 @@ kbd{font:600 13px Rubik,sans-serif;background:var(--p2);border:1px solid var(--l
     <button class="btn go" id="play">Play</button>
     <div class="two"><button class="btn" id="practiceBtn">Practice</button><button class="btn" id="howBtn">How to play</button></div>
     <button class="btn" id="resumeBtn" style="margin-top:10px" hidden>Resume</button>
-    <a class="back" href="../../">← Exit to arcade</a>
+    <a class="back" data-arcade href="../../">← Exit to arcade</a>
   </div>
 </div>
 <div id="help" class="modal" hidden>
@@ -671,14 +672,14 @@ let AC=null,NB=null;
 function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume().catch(()=>{});return AC}
 function nb(a){if(!NB){NB=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return NB}
 function env(a,g,t,peak,dur){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+dur)}
-function sfxBoom(s,tsar){if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime,src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=nb(a);f.type='lowpass';f.frequency.setValueAtTime(1100,t);f.frequency.exponentialRampToValueAtTime(50,t+1+s*.25);env(a,g,t,Math.min(.7,.25+.1*s),1.2+s*.3);src.connect(f).connect(g).connect(a.destination);src.start(t);src.stop(t+2);
+function sfxBoom(s,tsar){if(!sound||Portal.quiet)return;const a=ac();if(!a)return;const t=a.currentTime,src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=nb(a);f.type='lowpass';f.frequency.setValueAtTime(1100,t);f.frequency.exponentialRampToValueAtTime(50,t+1+s*.25);env(a,g,t,Math.min(.7,.25+.1*s),1.2+s*.3);src.connect(f).connect(g).connect(a.destination);src.start(t);src.stop(t+2);
   const o=a.createOscillator(),g2=a.createGain();o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(28,t+.7);env(a,g2,t,.55,.9);o.connect(g2).connect(a.destination);o.start(t);o.stop(t+1);
   if(tsar)setTimeout(()=>{sfxTail(2.6,.45);const o2=a.createOscillator(),g3=a.createGain(),t2=a.currentTime;o2.frequency.setValueAtTime(70,t2);o2.frequency.exponentialRampToValueAtTime(22,t2+1.2);env(a,g3,t2,.5,1.4);o2.connect(g3).connect(a.destination);o2.start(t2);o2.stop(t2+1.5)},280)}
 function noiseThrough(a,type,f0,f1,t,dur,q=1){const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=nb(a);src.loop=true;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);src.connect(f).connect(g).connect(a.destination);src.start(t);src.stop(t+dur+.05);return g.gain}
-function sfxTail(d,v){if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime,gn=noiseThrough(a,'lowpass',260,60,t,d);gn.setValueAtTime(.0001,t);gn.exponentialRampToValueAtTime(v,t+.35);gn.exponentialRampToValueAtTime(.0001,t+d)}
-function sfxLaunch(){if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime,src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=nb(a);f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(300,t);f.frequency.exponentialRampToValueAtTime(2400,t+.6);env(a,g,t,.32,.9);src.connect(f).connect(g).connect(a.destination);src.start(t);src.stop(t+1);
+function sfxTail(d,v){if(!sound||Portal.quiet)return;const a=ac();if(!a)return;const t=a.currentTime,gn=noiseThrough(a,'lowpass',260,60,t,d);gn.setValueAtTime(.0001,t);gn.exponentialRampToValueAtTime(v,t+.35);gn.exponentialRampToValueAtTime(.0001,t+d)}
+function sfxLaunch(){if(!sound||Portal.quiet)return;const a=ac();if(!a)return;const t=a.currentTime,src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=nb(a);f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(300,t);f.frequency.exponentialRampToValueAtTime(2400,t+.6);env(a,g,t,.32,.9);src.connect(f).connect(g).connect(a.destination);src.start(t);src.stop(t+1);
   const o=a.createOscillator(),g2=a.createGain();o.type='sawtooth';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(60,t+.4);env(a,g2,t,.12,.45);o.connect(g2).connect(a.destination);o.start(t);o.stop(t+.5)}
-function sfxBlip(fr=660){if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=fr;env(a,g,t,.06,.09);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.1)}
+function sfxBlip(fr=660){if(!sound||Portal.quiet)return;const a=ac();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=fr;env(a,g,t,.06,.09);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.1)}
 
 /* ---------- camera ---------- */
 const zd=()=>cam.aspect<.8?.6:.82;let zoom=.82,baseD=60,shake=0,shX=0,shZ=0,shVX=0,shVZ=0,zk=0;
@@ -783,7 +784,7 @@ function newMatch(m){
   genWorld(players.length);
   players.forEach((p,i)=>{const me=myPlanet(i);let best=null,bd=1e9;for(const b of bodies)if(b.owner>=0&&b.owner!==i){const d=Math.hypot(b.x-me.x,b.z-me.z);if(d<bd){bd=d;best=b}}
     p.angle=Math.round((Math.atan2(best.x-me.x,-(best.z-me.z))/D2R+360)%360)});
-  cur=0;round=1;resetView();showModal(null);$('dock').hidden=false;build();resize();startTurn();
+  cur=0;round=1;resetView();showModal(null);$('dock').hidden=false;build();resize();startTurn();Portal.start();
 }
 function startTurn(quiet){
   state='aim';fast=false;log=newLog();frameTurn();
@@ -813,7 +814,7 @@ function skipReplay(){if(!replay)return;if(endSnap)restoreWorld(endSnap);endRepl
 function endTurn(){
   missiles=[];roster();
   const alive=players.filter(p=>p.alive);
-  if(alive.length<=1){state='over';ai=null;updDock();endSnap=snapWorld();const id=matchId;
+  if(alive.length<=1){state='over';Portal.stop();ai=null;updDock();endSnap=snapWorld();const id=matchId;
     setTimeout(()=>{if(state!=='over'||matchId!==id)return;if(shotSnap&&!openModal)startReplay();else showOver(alive[0])},1400);return}
   let n=cur;do{n=(n+1)%players.length}while(!players[n].alive||players[n].type==='dummy');
   const wrapped=n<=cur;cur=n;
@@ -915,6 +916,7 @@ sndLabel();
 /* ---------- modals ---------- */
 let openModal='title',prevModal=null;
 function showModal(id){for(const m of ['title','help','menu','over'])$(m).hidden=m!==id;prevModal=openModal;openModal=id;
+  if(id)Portal.stop();else if(state!=='title'&&state!=='over')Portal.start();
   if(id){const b=$(id).querySelector('.btn.go');b&&setTimeout(()=>b.focus({preventScroll:true}),30)}}
 function renderSlots(){
   $('slots').innerHTML=cfg.slots.map((t,i)=>`<div class="slot${t==='off'?' off':''}" style="--c:${PC[i].c}"><i></i><b>${PC[i].n}</b><button data-i="${i}" aria-label="${PC[i].n}: ${TLAB[t]}">${TLAB[t]}</button></div>`).join('');
@@ -930,12 +932,12 @@ $('helpClose').addEventListener('click',()=>showModal(prevModal==='menu'?'menu':
 $('resumeBtn').addEventListener('click',()=>{showModal(null);$('dock').hidden=false;resize()});
 $('menuBtn').addEventListener('click',()=>{if(state==='title')return;showModal(openModal==='menu'?null:'menu')});
 $('mResume').addEventListener('click',()=>showModal(null));
-$('mNew').addEventListener('click',()=>newMatch());
+$('mNew').addEventListener('click',()=>Portal.afterAd(()=>newMatch()));
 $('mHow').addEventListener('click',()=>showModal('help'));
 $('mTitle').addEventListener('click',toTitle);
 $('oTitle').addEventListener('click',toTitle);
 $('oLook').addEventListener('click',()=>{showModal(null);toast('Press <b>Menu</b> for a rematch.')});
-$('rematch').addEventListener('click',()=>newMatch());
+$('rematch').addEventListener('click',()=>Portal.afterAd(()=>newMatch()));
 function toTitle(){state='title';ai=null;drift=null;replay=null;shotSnap=endSnap=null;matchId++;mode='match';clearWorld();bodies=[];rocks=[];players=[];gridTarget();$('dock').hidden=true;$('roster').innerHTML='';$('turn').textContent='Pick your commanders';renderSlots();showModal('title');resize()}
 
 /* ---------- loop ---------- */

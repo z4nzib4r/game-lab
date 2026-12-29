@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <script src="../../analytics.js"></script>
 <script src="../../touch-guard.js"></script>
+<script src="../../portal.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mukbang ASMR</title>
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
@@ -145,7 +146,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
     <p>Six huge dishes, one very hungry mouth. Hold to sink your teeth in, chew it slow, swallow, repeat.</p>
     <button class="cta" id="startBtn">Start eating</button>
     <div class="keys"><span>Drag · turn food</span><span>Space · bite</span><span>C · chew</span><span>S · swallow</span><span>D · dip in sauce</span></div>
-    <a class="arcx" href="../../">← Exit to arcade</a>
+    <a class="arcx" data-arcade href="../../">← Exit to arcade</a>
   </div>
 </div>
 <div class="overlay hide" id="menu">
@@ -158,10 +159,10 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
     <label class="tog">Sound-cue words<input type="checkbox" id="sWords" checked></label>
     <label class="tog">Show sound event names<input type="checkbox" id="sEvents"></label>
     <label class="tog">Vibration (phones that support it)<input type="checkbox" id="sHaptic" checked></label>
-    <h3>Sound hooks</h3>
-    <p class="note">Built-in sounds play out of the box. To use your own, put audio files next to this page (for example in an <code>sfx/</code> folder) and list them in <code>SOUND_BANK</code> at the top of the script; a file replaces the built-in sound for that event, e.g. <code>'bite_snap.crispy': ['sfx/chicken_bite1.mp3']</code>. Turn on “Show sound event names” to see which event fires when.</p>
+    <h3 data-arcade>Sound hooks</h3>
+    <p class="note" data-arcade>Built-in sounds play out of the box. To use your own, put audio files next to this page (for example in an <code>sfx/</code> folder) and list them in <code>SOUND_BANK</code> at the top of the script; a file replaces the built-in sound for that event, e.g. <code>'bite_snap.crispy': ['sfx/chicken_bite1.mp3']</code>. Turn on “Show sound event names” to see which event fires when.</p>
     <div class="row"><button id="wipeBtn">Wipe face</button><button id="closeMenu">Back to eating</button></div>
-    <a class="arcx" href="../../">← Exit to arcade</a>
+    <a class="arcx" data-arcade href="../../">← Exit to arcade</a>
   </div>
 </div>
 <div class="overlay hide" id="end">
@@ -1222,6 +1223,7 @@ let toastT = 0; function toast(title, sub) { const el = $('toast'); el.textConte
 
 // dishes
 function loadDish(i, fromMenu) {
+  Portal.start();
   if (G.food) { G.food.dispose(); G.food = null; }
   G.di = i; const def = DISHES[i]; G.food = new Food(def);
   G.enterFrom.copy(PRESENT).add(new V3(-3.2, -1.2, 0.4)); G.food.holder.position.copy(G.enterFrom); G.state = 'enter'; G.t0 = G.t;
@@ -1229,7 +1231,7 @@ function loadDish(i, fromMenu) {
 }
 function nextDish() { let n = -1; for (let k = 1; k <= DISHES.length; k++) { const j = (G.di + k) % DISHES.length; if (!G.done.has(DISHES[j].id)) { n = j; break; } }
   if (n < 0) { endGame(); return; } loadDish(n); }
-function endGame() { G.state = 'over'; $('endStats').textContent = `${Math.round(G.grams).toLocaleString()} g eaten in ${G.bites} bites.`; $('end').classList.remove('hide'); }
+function endGame() { G.state = 'over'; Portal.stop(); Portal.happy(); $('endStats').textContent = `${Math.round(G.grams).toLocaleString()} g eaten in ${G.bites} bites.`; $('end').classList.remove('hide'); }
 
 function startBite() {
   const f = G.food; if (!f || G.state !== 'ready' || G.action) return;
@@ -1308,13 +1310,15 @@ function renderDishList() { const L = $('dishList'); L.textContent = '';
   DISHES.forEach((d, i) => { const b = document.createElement('button'); if (i === G.di && G.state !== 'title') b.className = 'cur';
     const img = document.createElement('img'); img.alt = ''; if (THUMBS[i]) img.src = THUMBS[i]; else img.className = 'ph'; const nm = document.createElement('span'); nm.textContent = d.name; b.append(img, nm); const s = document.createElement('small'); s.textContent = `${d.grams} g · ${d.texture}${G.done.has(d.id) ? ' · eaten' : ''}`; b.appendChild(s);
     b.addEventListener('click', () => { SFX.play('ui_tap'); toggleMenu(false); if (G.state === 'title') return; loadDish(i, true); }); L.appendChild(b); }); }
-function toggleMenu(force) { const m = $('menu'); const show = force ?? m.classList.contains('hide'); m.classList.toggle('hide', !show); if (show) renderDishList(); }
+function toggleMenu(force) { const m = $('menu'); const show = force ?? m.classList.contains('hide'); m.classList.toggle('hide', !show); if (show) renderDishList();
+  if (G.state !== 'title' && G.state !== 'over') show ? Portal.stop() : Portal.start(); }
 $('menuBtn').addEventListener('click', () => { SFX.play('ui_tap'); toggleMenu(); }); $('closeMenu').addEventListener('click', () => toggleMenu(false)); $('wipeBtn').addEventListener('click', () => { wipeFace(); toggleMenu(false); toast('Fresh face', 'Ready to get messy again'); });
-SFX.setMuted(!settings.sound);
+SFX.setMuted(!settings.sound || Portal.quiet);
+Portal.onQuiet(q => SFX.setMuted(!settings.sound || q));
 for (const [id, k] of [['sSound', 'sound'], ['sOpen', 'open'], ['sWords', 'words'], ['sEvents', 'events'], ['sHaptic', 'haptic']]) { const el = $(id); el.checked = settings[k];
-  el.addEventListener('change', () => { settings[k] = el.checked; if (k === 'sound') SFX.setMuted(!el.checked); try { localStorage.setItem('mukbang-settings', JSON.stringify(settings)); } catch (e) {} }); }
+  el.addEventListener('change', () => { settings[k] = el.checked; if (k === 'sound') SFX.setMuted(!el.checked || Portal.quiet); try { localStorage.setItem('mukbang-settings', JSON.stringify(settings)); } catch (e) {} }); }
 $('startBtn').addEventListener('click', () => { SFX.unlock(); $('start').classList.add('hide'); G.t = G.t || 0; loadDish(0); });
-$('againBtn').addEventListener('click', () => { $('end').classList.add('hide'); G.done.clear(); G.grams = 0; G.bites = 0; loadDish(0); });
+$('againBtn').addEventListener('click', () => Portal.afterAd(() => { $('end').classList.add('hide'); G.done.clear(); G.grams = 0; G.bites = 0; loadDish(0); }));
 
 /* ---------------- main update ---------------- */
 const tgt = {}; for (const k in M) tgt[k] = M[k];
@@ -1365,7 +1369,7 @@ function update(dt) {
       if (u >= 1) { const rest = f.V / f.V0; G.grams += f.def.grams * rest; G.fill = Math.min(1.25, G.fill + rest * 1.2); G.chewed *= 0.7; mashBolus(f.def.palette, true); G.bolusTex = f.def.texture;
         cue('bite_snap', { texture: f.def.texture }, 'GOBBLE', 'big'); cue('finish_dish', { texture: f.def.texture }); G.done.add(f.def.id); toast('Dish cleared!', f.def.name);
         f.dispose(); G.food = null; G.state = 'swap'; G.t0 = t; } }
-  } else if (G.state === 'swap' && t - G.t0 > 1.3) { nextDish(); }
+  } else if (G.state === 'swap' && t - G.t0 > 1.3) { Portal.afterAd(nextDish); }
 
   // mouth actions
   const A = G.action;
